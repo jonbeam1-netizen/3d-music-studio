@@ -18,7 +18,7 @@ const dials = [
   { id: 'bright', x: -SIDE, z: SY[0], s: 1, label: 'BRIGHT', def: 0.5, tip: 'How strong the beam is' },
   { id: 'updown', x: -SIDE, z: SY[1], s: 1, label: 'UP / DOWN', min: -5, max: 5, def: 0, tip: 'Moves the picture up or down' },
   { id: 'light', x: -SIDE, z: SY[2], s: 1, label: 'SCALE LIGHT', def: 0.45, tip: 'The little lamp behind the squares' },
-  { id: 'focus', x: SIDE, z: SY[0], s: 1, label: 'FOCUS', def: 0.8, tip: 'Sharp or soft line' },
+  { id: 'sharp', x: SIDE, z: SY[0], s: 1, label: 'FOCUS', def: 0.5, old: ['focus', 0.8], tip: 'Left: soft and puffy. Right: thinner and finer, down to a hair. Double click: as it was' },
   { id: 'across', x: SIDE, z: SY[1], s: 1, label: 'LEFT / RIGHT', min: -5, max: 5, def: 0, tip: 'Moves the picture sideways' },
   { id: 'after', x: SIDE, z: SY[2], s: 1, label: 'AFTERGLOW', def: 0.35, tip: 'How long the light stays on the glass' },
   { id: 'height', x: X[0], z: ROW[0], s: 0, label: 'HEIGHT', def: 0.5, cap: '#ffffff', tip: 'Makes the wave taller' },
@@ -33,7 +33,7 @@ const dials = [
   { id: 'cents', x: X[1] - 0.012, z: ROW[2], s: 1, label: 'FINE TUNE', min: -1, max: 1, def: 0, gear: 0.4, tip: 'A hair higher or lower: the loops start to turn' },
   { id: 'draw', x: X[2] - 0.018, z: ROW[2], s: 1, label: 'DRAWING', steps: PICTURE_NAMES, plain: true, marks: PICTURES.length - 1, def: 1, show: (v) => PICTURE_NAMES[v].toLowerCase(), tip: 'A picture made of sound, for SIDEWAYS on DRAW. The PICTURES key goes through them' },
 ];
-const V = { bright: 0.5, updown: 0, light: 0.45, focus: 0.8, across: 0, after: 0.35, height: 0.5, source: 0, sweep: 2, width: 0.5, sync: 0.8, fine: 0.4, side: 0, phase: 0, tone: 33, cents: 0, draw: 1, hear: 0 };
+const V = { bright: 0.5, updown: 0, light: 0.45, sharp: 0.5, across: 0, after: 0.35, height: 0.5, source: 0, sweep: 2, width: 0.5, sync: 0.8, fine: 0.4, side: 0, phase: 0, tone: 33, cents: 0, draw: 1, hear: 0 };
 const views = [
   { name: 'WAVE', tip: 'The music as a wave', params: { ...V } },
   { name: 'CATCH IT', tip: 'The wave runs away. Hunt with SWEEP FINE, hold it with SYNC', params: { ...V, source: 7, sync: 0, sweep: 1, fine: 0.09, after: 0.2 } },
@@ -82,8 +82,8 @@ export class RoundScope extends Machine {
   }
   trace(dt) {
     const { v, feed, tube } = this, pen = tube.pens[0].start(), a = this.from, b = feed.head, rate = feed.rate, gy = 0.375 * Math.pow(256, v.height), gx = 0.375 * Math.pow(256, v.width);
-    tube.power = 2.2 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); tube.sigma = 0.026 + 0.16 * Math.pow(1 - v.focus, 2) * 1.0 + 0.012 * v.bright; tube.fast = 0.030; tube.slow = 0.05 * Math.pow(90, v.after);
-    const clip = tube.u.clip.value, sweep = v.side === 0; clip.x = sweep ? -5.3 : -99; clip.y = sweep ? 5.3 : 99; this.gu.glowK.value = 1;
+    tube.power = 2.2 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); this.line(0.8, 0.026, 0.16, 0.012); tube.fast = 0.030; tube.slow = 0.05 * Math.pow(90, v.after);
+    const clip = tube.u.clip.value, sweep = v.side === 0; clip.x = sweep ? -5.3 : -99; clip.y = sweep ? 5.3 : 99;
     if (sweep) { if (v.source === TEST) this.own.set('sine', 110, 0.6); this.sweeps(pen, this.source(v.source), a, b, rate, gy); }
     else if (v.side === 1) { const src = v.source === TEST ? this.test(rate) : this.source(v.source); this.own.set('sine', this.freq, 0.6, v.phase).fill(); across(pen, this.own, a, b, 0, gx, 0.5 * gy, 0.5 * gy, v.across, v.updown, src); }
     else if (v.side === 2) { if (v.source === TEST) this.own.set('sides', 110, 0.6); const xy = v.source === XY ? 1 : 0; across(pen, this.source(v.source), a, b, xy * gx, (1 - xy) * gx, (1 - xy) * gy, xy * gy, v.across, v.updown); } // music: right sideways, left up; the synth: SCOPE X sideways, Y up

@@ -29,14 +29,14 @@ export function body(parent, looks) {
 }
 /** The low lamp over the table: a long dark bar with three teal bells, warm inside. y = 0 is the cloth, top: the ceiling. Uses the room's own materials. */
 export function lamp(parent, materials, top = 1.9) {
-  const B = new Batch(), Y = 0.98, r = 0.17, wood = '#2a211e', teal = '#2f6d74', brass = '#a98a52'; const bar = Y + 0.31;
+  const B = new Batch(), Y = 0.98, r = 0.17, wood = '#2a211e', teal = '#4a98b6', brass = '#a98a52'; const bar = Y + 0.31;
   B.add('lacquer', rbox(0.05, 0.036, 1.34, 0.012), { p: [0, bar, 0], c: wood }); for (const s of [-1, 1]) { B.add('metal', cyl(0.028, 0.028, 0.014, 18), { p: [0, bar, s * 0.677], r: [Math.PI / 2, 0, 0], c: brass }); B.add('matte', rod([0, bar, s * 0.45], [0, top, s * 0.45], 0.004, 6), { c: '#1b1514' }); }
   for (const z of [-0.5, 0, 0.5]) B.within([0, Y, z], [0, 0, 0], 1, () => {
     B.add('satin', lathe([[r, 0], [r * 1.005, 0.008], [r * 0.95, 0.03], [r * 0.8, 0.078], [r * 0.56, 0.128], [r * 0.34, 0.165], [r * 0.24, 0.2], [r * 0.2, 0.225], [0.0, 0.23]], 32), { c: teal });
     B.add('shade', lathe([[r * 0.985, 0.001], [r * 0.93, 0.029], [r * 0.78, 0.076], [r * 0.54, 0.124], [r * 0.3, 0.158], [0, 0.17]], 32), { c: '#ff9a48', uv: [0.01, 0.01, 0, 0], tint: (x, y) => 1.1 + y * 11 });
     B.add('metal', cyl(0.012, 0.02, 0.085, 12), { p: [0, 0.265, 0], c: brass }); B.add('bulb', new T.SphereGeometry(0.032, 12, 10), { p: [0, 0.055, 0], c: '#ffdfae', tint: () => 9 });
   });
-  const made = B.build(materials, parent, { lod: false, cast: false }); return { height: Y, meshes: Object.values(made) };
+  const made = B.build(materials, parent, { lod: false, cast: false }); for (const m of Object.values(made)) m.receiveShadow = false; return { height: Y, meshes: Object.values(made) }; // so near its own light every shadow would be a pattern of dots
 }
 /** The light of that lamp, in the words of world/room.js spot(p, to, color, i, angle, pen, dist, shadow, decay); from the floor at the table's middle, along its length */
 export const LIGHTS = [-0.5, 0.5].map((z) => [[0, TOP + 1.03, z], [0, 0, z * 1.15], '#ffdcb4', 5.2, 1.22, 0.9, 7, 1024, 1.3]);

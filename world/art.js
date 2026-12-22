@@ -5,14 +5,14 @@ import { canvas, toTex } from '../core/textures.js';
 import { rng, TAU } from '../core/util.js';
 
 const CW = 400, CH = 500, COLS = 5, ROWS = 4;
-const disc = (x, a, b, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); };
-const ring = (x, a, b, r, c, w) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); };
-const path = (x, pts, c, w = 0) => { x.beginPath(); pts.forEach((p, i) => (p.length === 2 ? (i ? x.lineTo(...p) : x.moveTo(...p)) : p.length === 4 ? x.quadraticCurveTo(...p) : x.bezierCurveTo(...p))); if (w) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
-const word = (x, t, b, size, c, { font = 'Impact, "Arial Black", "DejaVu Sans Condensed", sans-serif', weight = 400, wide = 340, a = 200, align = 'center' } = {}) => {
+export const disc = (x, a, b, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); };
+export const ring = (x, a, b, r, c, w) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); };
+export const path = (x, pts, c, w = 0) => { x.beginPath(); pts.forEach((p, i) => (p.length === 2 ? (i ? x.lineTo(...p) : x.moveTo(...p)) : p.length === 4 ? x.quadraticCurveTo(...p) : x.bezierCurveTo(...p))); if (w) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); } else { x.fillStyle = c; x.fill(); } };
+export const word = (x, t, b, size, c, { font = 'Impact, "Arial Black", "DejaVu Sans Condensed", sans-serif', weight = 400, wide = 340, a = 200, align = 'center' } = {}) => {
   x.fillStyle = c; x.textAlign = align; x.textBaseline = 'alphabetic'; x.font = `${weight} ${size}px ${font}`; const w = x.measureText(t).width; x.save(); x.translate(a, b); if (w > wide) x.scale(wide / w, 1); x.fillText(t, 0, 0); x.restore();
 };
-const SERIF = 'Georgia, "DejaVu Serif", serif', PLAIN = '"Trebuchet MS", "Segoe UI", "DejaVu Sans", sans-serif';
-const bg = (x, c) => { x.fillStyle = c; x.fillRect(0, 0, CW, CH); };
+export const SERIF = 'Georgia, "DejaVu Serif", serif', PLAIN = '"Trebuchet MS", "Segoe UI", "DejaVu Sans", sans-serif';
+export const bg = (x, c) => { x.fillStyle = c; x.fillRect(0, 0, CW, CH); };
 
 const ART = [
   (x) => { bg(x, '#e7d6b1'); for (let i = 6; i > 0; i--) { x.fillStyle = ['#c4562f', '#20413f', '#d99b3a'][i % 3]; x.beginPath(); x.arc(200, 320, i * 30, Math.PI, TAU); x.fill(); } x.fillStyle = '#20413f'; x.fillRect(20, 320, 360, 9); disc(x, 292, 86, 30, '#c4562f'); },
@@ -78,16 +78,19 @@ const ART = [
 export const ARTS = ART.length;
 
 export class Wall {
-  constructor(small = false) {
+  /** list: the pictures, on a sheet of cols by rows */
+  constructor(small = false, list = ART, COLS = 5, ROWS = 4) {
+    this.cols = COLS; this.rows = ROWS;
     const k = small ? 0.5 : 1, r = rng(3);
     this.tex = toTex(canvas(CW * COLS * k, CH * ROWS * k, (x) => {
-      x.scale(k, k); ART.forEach((draw, i) => { x.save(); x.translate((i % COLS) * CW, Math.floor(i / COLS) * CH); x.beginPath(); x.rect(0, 0, CW, CH); x.clip(); draw(x); x.restore(); });
+      x.scale(k, k); list.forEach((draw, i) => { x.save(); x.translate((i % COLS) * CW, Math.floor(i / COLS) * CH); x.beginPath(); x.rect(0, 0, CW, CH); x.clip(); draw(x); x.restore(); });
       for (let i = 0; i < 5200; i++) { x.globalAlpha = 0.02 + r() * 0.07; x.fillStyle = r() < 0.55 ? '#1a120e' : '#fff6e0'; const s = r.range(1, 3.4); x.fillRect(r() * CW * COLS, r() * CH * ROWS, s, s); } x.globalAlpha = 1; // worn print
     }), { repeat: false });
     this.parts = [];
   }
   /** Hangs picture i at p, turned by r, w by h metres. */
   hang(i, p, r, w, h) {
+    const COLS = this.cols, ROWS = this.rows;
     const g = new T.PlaneGeometry(w, h), u = g.attributes.uv, c = i % COLS, q = Math.floor(i / COLS), pad = 0.004, want = w / h, have = CW / CH, cx = want < have ? (1 - want / have) / 2 : 0, cy = want > have ? (1 - have / want) / 2 : 0;
     for (let k = 0; k < 4; k++) u.setXY(k, (c + pad + cx + u.getX(k) * (1 - 2 * (pad + cx))) / COLS, 1 - (q + 1 - pad - cy - u.getY(k) * (1 - 2 * (pad + cy))) / ROWS);
     g.applyMatrix4(new T.Matrix4().compose(p, new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(1, 1, 1))); this.parts.push(g);

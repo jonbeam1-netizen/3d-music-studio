@@ -75,12 +75,12 @@ export class Beats {
   }
   /** What the usual controls do and say. A piece adds where they are and how they look. */
   common(kit) {
-    this.kit = kit; const say = (l, t, u) => kit.say(l, t, u), id = () => this.ids[this.drum], name = () => this.drums[this.drum].name, { clock } = this, unit = (key, label, tip, x) => ({ id: key, label, tip, get: () => this[key], put: (u) => { this[key] = u; say(label, String(Math.round(u * 100)), u); this.port?.changed(); } });
+    this.kit = kit; const say = (l, t, u) => kit.say(l, t, u), id = () => this.ids[this.drum], name = () => this.drums[this.drum].name, { clock } = this, unit = (key, label, tip, x) => ({ id: key, label, tip, home: { swing: 0, accent: 0.6 }[key], get: () => this[key], put: (u) => { this[key] = u; say(label, String(Math.round(u * 100)), u); this.port?.changed(); } });
     const mode = (m) => ({ id: 'mode-' + m, label: MODE[m][0], tip: MODE[m][1], text: MODE[m][0], act: () => { this.mode = m; say(m === 'note' ? 'A NOTE FOR EACH HIT' : 'THE KEYS WRITE', m !== 'note' ? MODE[m][0] + ' HITS' : this.tunable ? 'DRAG A KEY UP OR DOWN' : this.drums[this.drum].name + ' HAS NONE'); }, on: undefined });
     const out = {
       step: (i) => ({ id: 'step' + i, kind: 'key', label: 'STEP ' + (i + 1), tip: 'Puts the chosen drum on this step, or takes it off', act: () => this.write(i), touch: () => { this.pulled = 0; this.bend(i, 0); }, drag: (dy) => { const n = this.pull(dy); if (n) this.bend(i, n); } }),
       drum: (d) => ({ id: 'drum' + d, label: this.drums[d].name, tip: 'Hear this drum and write its steps', text: this.drums[d].name, act: () => this.pick(d) }),
-      tempo: { id: 'tempo', kind: 'knob', label: 'TEMPO', tip: 'Speed of the whole studio, in beats a minute', get: () => (clock.bpm - BPM.min) / (BPM.max - BPM.min), put: (u) => { clock.setBpm(BPM.min + u * (BPM.max - BPM.min)); say('TEMPO', String(clock.bpm)); } },
+      tempo: { id: 'tempo', kind: 'knob', label: 'TEMPO', tip: 'Speed of the whole studio, in beats a minute', home: BPM.home, get: () => (clock.bpm - BPM.min) / (BPM.max - BPM.min), put: (u) => { clock.setBpm(BPM.min + u * (BPM.max - BPM.min)); say('TEMPO', String(clock.bpm)); } },
       swing: unit('swing', 'SWING', 'Every second step comes a little late, so it dances'), accent: unit('accent', 'ACCENT', 'How much louder the loud hits are than the others'),
       hit: mode('hit'), loud: mode('loud'), two: mode('two'), note: mode('note'),
       run: { id: 'run', label: 'START / STOP', tip: 'Starts and stops the beat (space bar)', texts: ['START', 'STOP', 'WAIT'], says: () => (this.waiting ? 'WAIT' : this.running ? 'STOP' : 'START'), act: () => (this.running ? this.stop() : this.start()), lit: () => (this.waiting ? (this.time * 3.2 % 1 < 0.5 ? 1.4 : 0) : this.running ? 0.55 + 0.5 * Math.pow(1 - (this.place / 4 % 1), 2) : 0.05) },

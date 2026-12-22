@@ -12,6 +12,7 @@ export const SECTIONS = [
     bar('volume', 'Volume', 0, 1, 0.01, 0.8, pc), on('muted', 'Mute everything', false),
     { id: 'level', type: 'loud', label: 'Coming out now' },
     { id: 'sound', type: 'choice', label: 'Sound quality', start: 'auto', of: [['auto', 'Auto'], ['light', 'Light'], ['full', 'Full']], note: '' },
+    { id: 'other', type: 'choice', label: 'Sound from the other floor', start: 'off', of: [['off', 'Off'], ['quiet', 'Quiet'], ['full', 'Full']], note: 'Studio and basement. Quiet: as if through the ceiling. Only changes what you hear yourself' },
     on('away', 'Keep playing in the background', true, 'When you look at another tab or window'),
     { id: 'loudness', type: 'button', icon: 'loudness', label: 'Level meter', text: 'How loud it is right now in dB, a red light when it is too loud, and whether the song fits streaming, clubs or TV' },
     { id: 'stopAll', type: 'button', label: 'Stop everything', text: 'Stops all machines and notes' }] },
@@ -24,7 +25,7 @@ export const SECTIONS = [
   { id: 'camera', name: 'Camera', items: [
     bar('mouse', 'Mouse speed', 0.3, 2.5, 0.05, 1, pc), on('flip', 'Swap up and down', false, 'Drag down to look up'), bar('wheel', 'Zoom speed', 0.3, 2.5, 0.05, 1, pc), bar('fov', 'Width of view', 36, 64, 1, 46, (v) => v + '\u00b0'),
     { id: 'pace', type: 'choice', label: 'Moving in at the gear', start: 1, of: [[1.5, 'Calm'], [1, 'Normal'], [0.6, 'Quick']] }, on('swing', 'Follow round behind the robot', true, 'Off: the view turns only with the mouse')] },
-  { id: 'robot', name: 'Robot', items: [{ id: 'color', type: 'swatches', label: 'Colour', start: COLORS[0][1], of: COLORS, free: true }] },
+  { id: 'robot', name: 'Robot', items: [{ id: 'color', type: 'swatches', label: 'Colour', start: COLORS[0][1], of: COLORS, free: true }, { id: 'look', type: 'look', label: 'Head and hair', start: '' }] }, // look: robot/look.js
   { id: 'friends', name: 'Friends', items: [{ id: 'name', type: 'text', label: 'Your name', start: '', max: 20 }, on('hear', 'Hear friends live', true, 'What friends play by hand sounds in your studio at once')] },
   { id: 'room', name: 'Room', items: [
     { id: 'mood', type: 'cards', label: 'Light', start: 'evening', of: MOODS }, on('lamps', 'Lamps', true), on('strings', 'String lights', true),
@@ -32,12 +33,12 @@ export const SECTIONS = [
   { id: 'controls', name: 'Controls', items: [] },
   { id: 'help', name: 'Help', items: [] },
 ];
-export const KEYS = [['forward', 'Walk forward', 'KeyW'], ['left', 'Walk left', 'KeyA'], ['back', 'Walk back', 'KeyS'], ['right', 'Walk right', 'KeyD'], ['use', 'Play the gear', 'KeyF'], ['before', 'Gear before', 'KeyQ'], ['next', 'Next gear', 'KeyE'], ['stop', 'Stop everything', 'Backspace'], ['meter', 'Loudness meter', 'KeyM'], ['settings', 'Settings', 'KeyO']];
+export const KEYS = [['forward', 'Walk forward', 'KeyW'], ['left', 'Walk left', 'KeyA'], ['back', 'Walk back', 'KeyS'], ['right', 'Walk right', 'KeyD'], ['use', 'Play the gear', 'KeyF'], ['before', 'Gear before', 'KeyQ'], ['next', 'Next gear', 'KeyE'], ['dance', 'Dance the robot', 'KeyG'], ['stop', 'Stop everything', 'Backspace'], ['meter', 'Loudness meter', 'KeyM'], ['settings', 'Settings', 'KeyO']];
 const NAMES = { BracketLeft: '[', BracketRight: ']', Backspace: 'Backspace', Space: 'Space', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Delete: 'Delete', Enter: 'Enter', Tab: 'Tab' };
 export const keyName = (code) => NAMES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 
 const KEY = 'studio3d.settings', ITEMS = SECTIONS.flatMap((s) => s.items).filter((i) => 'start' in i), HEX = /^#[0-9a-f]{6}$/i;
-const good = (i, v) => i.type === 'toggle' ? typeof v === 'boolean' : i.type === 'text' ? typeof v === 'string' && v.length <= i.max : i.type === 'slider' ? Number.isFinite(v) && v >= i.min && v <= i.max : i.type === 'choice' ? i.of.some((o) => o[0] === v) : i.type === 'cards' ? i.of.some((o) => o.id === v) : HEX.test(v || '');
+const good = (i, v) => i.type === 'toggle' ? typeof v === 'boolean' : i.type === 'look' ? typeof v === 'string' && /^[a-z]{0,24}$/.test(v) : i.type === 'text' ? typeof v === 'string' && v.length <= i.max : i.type === 'slider' ? Number.isFinite(v) && v >= i.min && v <= i.max : i.type === 'choice' ? i.of.some((o) => o[0] === v) : i.type === 'cards' ? i.of.some((o) => o.id === v) : HEX.test(v || '');
 export class Settings {
   constructor() {
     this.v = {}; this.keys = {}; let k = {}; const read = (n) => { try { return JSON.parse(localStorage.getItem(n)) || {}; } catch { return {}; } };

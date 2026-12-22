@@ -257,11 +257,11 @@ export function tapeMachine(B) { // small reel deck standing on a shelf
   for (let i = 0; i < 5; i++) B.add('satin', rbox(0.026, 0.02, 0.014, 0.004), { p: [-0.07 + i * 0.035, 0.04, 0.095], c: i === 4 ? '#b8452e' : CREAM });
 }
 // Hanging bulbs between two points.
-export function stringLights(B, a, b, sag = 0.3, n = 12, k = 7) {
+export function stringLights(B, a, b, sag = 0.3, n = 12, k = 7, r = 0.02) {
   a = V(...a); b = V(...b); const pts = [];
   for (let i = 0; i <= 20; i++) { const t = i / 20, p = a.clone().lerp(b, t); p.y -= sag * 4 * t * (1 - t); pts.push(p); }
   B.add('matte', tube(pts, 0.0035, 30, 4), { c: '#1a1412' });
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = a.clone().lerp(b, t); p.y -= sag * 4 * t * (1 - t); B.add('matte', cyl(0.009, 0.009, 0.028, 8), { p: [p.x, p.y - 0.012, p.z], c: '#1a1412' }); B.add('strings', new T.SphereGeometry(0.02, 8, 6), { p: [p.x, p.y - 0.045, p.z], s: [1, 1.25, 1], c: i % 5 === 2 ? '#ffb765' : '#ffc987', tint: () => k }); }
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = a.clone().lerp(b, t); p.y -= sag * 4 * t * (1 - t); B.add('matte', cyl(0.009, 0.009, 0.028, 8), { p: [p.x, p.y - 0.012, p.z], c: '#1a1412' }); B.add('strings', new T.SphereGeometry(r, r < 0.02 ? 12 : 8, r < 0.02 ? 9 : 6), { p: [p.x, p.y - 0.045, p.z], s: [1, 1.25, 1], c: i % 5 === 2 ? '#ffb765' : '#ffc987', tint: () => k }); }
 }
 export function drumKit(B, c = '#7d2f2b') {
   const shell = (r, d, p, rot) => B.within(p, rot, 1, () => { B.add('gloss', cyl(r, r, d, 30, true), { c }); for (const y of [-1, 1]) { B.add('matte', cyl(r * 0.985, r * 0.985, 0.004, 30), { p: [0, y * d * 0.49, 0], c: '#e4dccb' }); B.add('metal', new T.TorusGeometry(r, 0.011, 6, 32), { p: [0, y * d / 2, 0], r: [Math.PI / 2, 0, 0], c: STEEL }); } });

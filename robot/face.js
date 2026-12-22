@@ -95,7 +95,8 @@ function bar(head) {
   const [u] = head.eye, w = u * 1.62, tall = 0.0125 * head.wide, o = head.on(0, head.eye[1], 1.062);
   return net(36, 6, (i, j) => { const x = i * 2 - 1, y = j * 2 - 1, end = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (Math.abs(x) - 0.86) / 0.14), 2))), p = head.on(x * w, head.eye[1], 1.062).sub(o); p.y += y * tall * Math.max(0.02, end); return p; }, [18, 2]);
 }
-export function faceParts(look, on, a, B, headPoints) {
+/** on(bone, fn) and a(material, shape, where) put things on the head; index(bone): its number */
+export function faceParts(look, on, a, index) {
   const head = headOf(look.head), glass = head.glass, usual = look.head === 'usual', phones = look.ears === 'phones', hat = look.hat !== 'none', dx = head.a - 0.085, y0 = head.y;
   on('face', () => {
     // ---- shell ----
@@ -148,18 +149,22 @@ export function faceParts(look, on, a, B, headPoints) {
     on(q, () => { a('metal', cyl(0.0017, 0.0024, 0.1, 8), { p: [0, 0.046, 0], c: STEEL }); a('glow', new T.SphereGeometry(0.0115, 16, 12), { p: [0, 0.1, 0] }); });
   }
   if (look.eyes === 'bar') on('eyeL', () => a('glow', bar(head))); else for (const [n, s] of [['L', 1], ['R', -1]]) on('eye' + n, () => a('glow', head.lay(EYES[look.eyes](head, s), s * Math.tan(head.eye[0]) * head.c, Math.tan(head.eye[1]) * head.c)));
-  const dim = { tint: () => 0.55 }, m = head.mouth, w = head.wide, f = 0.36 / Math.max(head.c, 0.085) * 0.095;
+  const dim = { tint: () => 0.55 }, m = head.mouth, w = head.wide;
   if (look.mouth === 'dots') for (let i = 0; i < 5; i++) on('mouth' + i, () => a('glow', pill(0.0052, 0.013, head.flat), dim));
   else if (look.mouth === 'smile') on('mouth0', () => a('glow', stroke(head, m, (t) => [t * 0.27 * w, m + 0.115 * t * t - 0.05], 0.0030), dim));
   else if (look.mouth === 'cat') on('mouth0', () => a('glow', stroke(head, m, (t) => [t * 0.22 * w, m + 0.055 - 0.085 * Math.abs(Math.sin(t * Math.PI))], 0.0028, 40), dim));
-  else if (look.mouth === 'wave') for (let i = 0; i < 5; i++) on('mouth' + i, () => a('glow', lying(WAVE * w + 0.0052, 0.0052, head.flat), dim));
+  else if (look.mouth === 'wave') on('face', () => { // one line the five bones pull up and down, so it stays round everywhere
+    const l = [], step = WAVE * w; for (let i = 0; i <= 36; i++) l.push(head.find((i / 36 - 0.5) * 5 * step, head.on(0, m, 1.06).y - head.y, 1.058));
+    const soft = (x) => { const at = Math.min(4.499, Math.max(-0.5, x / step + 2)), i = Math.round(at), t = at - i + 0.5, k = [[i - 1, (1 - t) ** 2 / 2], [i, 0.75 - (t - 0.5) ** 2], [i + 1, t * t / 2]]; const o = new Map(); for (const [b, q] of k) { const n = Math.min(4, Math.max(0, b)); o.set(n, (o.get(n) || 0) + q); } return [...o].map(([n, q]) => [index('mouth' + n), q]); };
+    a('glow', tube(l, 0.0027, 72, 7), { ...dim, bones: soft }); for (const e of [l[0], l[36]]) a('glow', new T.SphereGeometry(0.0027, 8, 6), { ...dim, p: [e.x, e.y, e.z], bones: () => soft(e.x) });
+  });
   else if (look.mouth === 'grille') {
     const mid = head.on(0, m, 1.055), sink = (x, y) => head.find(x, mid.y - head.y + y, 1.055).z - mid.z;
     on('mouth0', () => { const g = lying(0.056 * w, 0.0165, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, sink(p.getX(i), p.getY(i))); a('glow', g, { tint: () => 0.42 }); });
     on('mouth1', () => { const l = []; for (let i = 0; i < 40; i++) { const t = i / 40 * TAU, r = 0.0105, x = 0.0205 * w; const px = Math.cos(t) * r + (i <= 10 || i >= 30 ? x : -x), py = Math.sin(t) * r; l.push(V(px, py, 0.0010 + sink(px, py))); } a('metal', tube(l, 0.0021, 80, 6, true), { c: BRASS }); for (let i = -3; i <= 3; i++) { const px = i * 0.0076 * w; a('matte', rbox(0.0030, 0.0195, 0.003, 0.001), { p: [px, 0, 0.0010 + sink(px, 0)], c: INK }); } });
   }
 }
-const WAVE = 0.0092; // length of one piece of the wave
+const WAVE = 0.0096; // from one bone of the wave to the next
 
 /** Puts eyes, mouth and antennas where they belong right now. l: where the eyes look (ex, ey); shut: 1 open .. 0 closed */
 export function moveFace(B, head, look, { l, shut, soft, beat, pulse, time, music, an, as }) {
@@ -174,8 +179,8 @@ export function moveFace(B, head, look, { l, shut, soft, beat, pulse, time, musi
   else if (look.mouth === 'smile' || look.mouth === 'cat') { const b = B.mouth0; b.position.copy(head.on(0, m, 1.06)); b.rotation.set(0, 0, music ? 0.10 * Math.sin(beat * Math.PI) : 0); b.scale.set(1 + (music ? 0.10 * pulse : 0.02 * Math.sin(time * 1.3)), 1 + (music ? 0.55 * pulse : 0.05 * Math.sin(time * 1.3)), 1); }
   else if (look.mouth === 'grille') { const p = head.on(0, m, 1.055); for (const i of [0, 1]) { const b = B['mouth' + i]; b.position.copy(p); b.rotation.set(0, 0, 0); if (i === 0) b.scale.set(1, music ? 0.35 + 0.8 * pulse * (0.75 + 0.25 * Math.sin(beat * 5.1)) : 0.5 + 0.15 * Math.sin(time * 2.2), 1); } }
   else if (look.mouth === 'wave') {
-    const high = music ? 0.0035 + 0.0085 * pulse : 0.0026, y = (i) => high * Math.sin(i * 2.05 + (music ? beat * TAU : time * 2.4)) * (i === 0 || i === 5 ? 0.35 : 1);
-    for (let i = 0; i < 5; i++) { const y0 = y(i), y1 = y(i + 1), d = WAVE * w, b = B['mouth' + i], q = Math.atan2((i - 2) * d, head.c * 1.06), p = head.on(q, m, 1.06); b.position.set(p.x, p.y + (y0 + y1) / 2, p.z); b.rotation.set(0.25 * flat, q * 0.9 * flat, Math.atan2(y1 - y0, d)); b.scale.set(Math.hypot(d, y1 - y0) / d, 1, 1); }
+    const high = music ? 0.0040 + 0.0100 * pulse : 0.0036;
+    for (let i = 0; i < 5; i++) { const b = B['mouth' + i]; b.position.set(0, high * Math.sin(i * 1.75 + (music ? beat * TAU : time * 2.4)) * (i === 0 || i === 4 ? 0.55 : 1), 0); b.rotation.set(0, 0, 0); b.scale.set(1, 1, 1); }
   }
   B.ant1.rotation.set(an * 0.6 - 0.12, 0, 0.14 + as * 0.6); B.ant2.rotation.set(an * 0.9 - 0.06, 0, as * 0.9); B.ant3.rotation.set(an * 0.6 - 0.12, 0, -0.14 + as * 0.6); B.ant4.rotation.set(an * 0.9 - 0.06, 0, as * 0.9);
 }

@@ -5,7 +5,8 @@ import { KIND_NAMES, KINDS, deskOf, engineReady, makeGear } from '../kinds.js';
 import { KIT_IDS } from '../kits.js';
 import { BLOCK, LiveDesk, WAYS } from './desk.js';
 import { looksOf } from './looks.js';
-import { LEVELS, PLACES, levelsFor, outputAt } from './places.js';
+import { LEVELS, PLACES, levelsFor, outputAt, floorOf } from './places.js';
+import { OTHER } from './floors.js';
 
 const KITS = KIT_IDS.map((k) => 'kit:' + k), ALL = [...KIND_NAMES, ...KITS]; // names of all there is to make: a drum machine with a kit is a piece of its own
 import { Tape } from './recorder.js';
@@ -63,7 +64,7 @@ export class Player {
     let s = this.spot(id); if (s) return s;
     const beside = PLACES.includes(id); if (!beside) s = this.spots.find((v) => v.id === null) || this.spots.find((v) => !v.gear && !v.next && !PLACES.includes(v.id)); // what stands beside the tables gets a channel behind theirs, so they keep their ways to the board
     if (!s) { s = { id, gear: null, next: null, held: [], mix: null, base: 0.8 }; this.spots.push(s); this.desk.add(); this.ways.push(this.out(id)); const p = new Uint8Array(this.spots.length); p.set(this.playing); this.playing = p; const o = new Float64Array(this.spots.length); o.set(this.own); this.own = o; }
-    s.id = id; return s;
+    s.id = id; this.desk.strips[this.spots.indexOf(s)].floor = floorOf(id); return s;
   }
 
   /** Which output carries this alone ('spot...' excepted): the list is in places.js; -1 = none. For what stands beside the tables. */
@@ -86,6 +87,7 @@ export class Player {
       case 'plug': this.plug(m); break;
       case 'board': if (this.desk.board) this.desk.board.load({ params: m.values }, !!m.snap); break;
       case 'record': case 'lend': case 'cut': this.tape.take(m); break;
+      case 'floor': { const e = this.desk.ears; e.ready(); if (Number.isFinite(m.how)) e.goal = Math.max(0, Math.min(1, m.how)); if (OTHER[m.other]) e.want = OTHER[m.other]; if (m.now) { e.at = e.goal; e.other = [...e.want]; } break; } // where the player stands, and what he wants to hear of the other floor
       case 'watch': this.watched = m.on; break;
       case 'levels': this.levels = m.data; break;
     }
@@ -147,7 +149,7 @@ export class Player {
       at += m;
     }
     if (tape.on) for (let i = 0; i < spots.length; i++) { const c = strips[i]; if (!c.clean) { c.L.fill(0); c.R.fill(0); } if (spots[i].id) tape.spot(spots[i].id, true, c.L, c.R, n); }
-    const out = outputs[0], heard = desk.run(out[0], out[1], n, playing, own, tape.on ? tape : null);
+    const out = outputs[0], heard = desk.run(out[0], out[1], n, playing, own, tape.on ? tape : null, outputs[this.out('heard')] || null);
     for (let i = 0; i < spots.length; i++) {
       const o = outputs[this.ways[i]], c = strips[i], on = playing[i] || c.awake;
       if (o && o.length > 1) { if (on) { o[0].set(c.outL); o[1].set(c.outR); } else { o[0].fill(0); o[1].fill(0); } }
@@ -159,11 +161,11 @@ export class Player {
     if (this.tending && !heard) this.store.tend(n);
     return heard;
   }
-  /** For level lights: [peak left, peak right, turned down by the limiter 0..1, turned down to make room in dB, then peak and auto level in dB for each spot, then for LEVELS of places.js]. */
+  /** For level lights: [of what this player hears: peak left, peak right, turned down by the limiter 0..1, turned down to make room in dB, then peak and auto level in dB for each spot, then for LEVELS of places.js]. */
   tell(n) {
-    this.top ||= new Float32Array(levelsFor(this.size)); const t = this.top, d = this.desk; t[0] = Math.max(t[0], d.peakL); t[1] = Math.max(t[1], d.peakR); t[2] = Math.max(t[2], 1 - d.least); t[3] = d.ride;
-    for (let i = 0; i < this.size; i++) { t[4 + 2 * i] = Math.max(t[4 + 2 * i], d.strips[i].peak); t[5 + 2 * i] = d.strips[i].fix; }
-    for (let i = this.size; i <= this.spots.length; i++) { const last = i === this.spots.length, at = LEVELS.indexOf(last ? 'board' : this.spots[i].id), s = last ? d.ret : d.strips[i], k = 4 + 2 * (this.size + at); if (at >= 0) { t[k] = Math.max(t[k], s.peak); t[k + 1] = s.fix; } }
+    this.top ||= new Float32Array(levelsFor(this.size)); const t = this.top, desk = this.desk, d = desk.ears.heard; t[0] = Math.max(t[0], d.peakL); t[1] = Math.max(t[1], d.peakR); t[2] = Math.max(t[2], 1 - d.least); t[3] = d.ride;
+    for (let i = 0; i < this.size; i++) { t[4 + 2 * i] = Math.max(t[4 + 2 * i], desk.strips[i].peak); t[5 + 2 * i] = desk.strips[i].fix; }
+    for (let i = this.size; i <= this.spots.length; i++) { const last = i === this.spots.length, at = LEVELS.indexOf(last ? 'board' : this.spots[i].id), s = last ? desk.ret : desk.strips[i], k = 4 + 2 * (this.size + at); if (at >= 0) { t[k] = Math.max(t[k], s.peak); t[k + 1] = s.fix; } }
     if ((this.count += n) < 0.03 * this.sr || !this.levels) return;
     this.count = 0; const b = this.levels; this.levels = null; b.set(b.length < t.length ? t.subarray(0, b.length) : t); /* a list from somebody who knows fewer places */ t.fill(0); this.say({ type: 'levels', data: b }, [b.buffer]);
   }

@@ -88,7 +88,7 @@ export function buildLounge(k) {
   // wall: guitars and pictures
   B.within([-6, 1.98, 1.75], [0, Math.PI / 2, 0], 1, () => P.guitarWall(B, 'round', '#e0a862'));
   B.within([-6, 1.95, 2.42], [0, Math.PI / 2, 0], 1, () => P.guitarWall(B, 'slab', '#4f8f8a'));
-  frame([-6, 2.15, 3.15], [0, Math.PI / 2, 0], 0.46, 0.58, 0); frame([-6, 1.78, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 11); frame([-6, 2.4, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 10); frame([-2.2, 1.78, -5], [0, 0, 0], 0.46, 0.58, 13); frame([-6, 2.3, -3.25], [0, Math.PI / 2, 0], 0.5, 0.63, 4);
+  frame([-6, 2.15, 3.15], [0, Math.PI / 2, 0], 0.46, 0.58, 0); frame([-6, 1.78, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 11); frame([-6, 2.4, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 10); frame([-1.53, 0.78, -6.75], [0, -Math.PI / 2, 0], 0.46, 0.58, 13); /* on the way down to the basement */ frame([-6, 2.3, -3.25], [0, Math.PI / 2, 0], 0.5, 0.63, 4);
   B = k.zone('west'); B.within([-2.2, 2.48, -5], [0, 0, 0], 1, () => k.ticking.push(clockFace(B, k.place)));
 
   B = k.zone('north');

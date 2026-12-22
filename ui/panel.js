@@ -1,6 +1,7 @@
 // The settings panel: tabs with small drawings on the left, the settings of one tab on the right.
 import { SECTIONS, KEYS, keyName } from './settings.js';
 import { icon, drawing } from './icons.js';
+import { lookRows } from './look.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 export class Panel {
@@ -20,9 +21,10 @@ export class Panel {
     if (id === 'controls') this.controls(b); else if (id === 'friends') this.act.friends(b); else if (id === 'help') this.help(b); else for (const i of s.items) b.append(this.row(i)); b.scrollTop = 0; this.act.tab?.(id);
   }
   row(i) {
+    if (i.type === 'look') return lookRows(this, i);
     const S = this.settings, v = () => S.v[i.id], r = el('div', 'row ' + i.type), text = el('div', 'text', `<span id="l-${i.id}">${i.label}</span>`), small = el('small'); if (i.note !== undefined) { small.textContent = i.note; text.append(small); } r.append(text);
     const by = (e) => { e.setAttribute('aria-labelledby', 'l-' + i.id); return e; };
-    if (i.type === 'slider') { const box = el('div', 'slide'), e = by(el('input')), o = el('output'); Object.assign(e, { type: 'range', min: i.min, max: i.max, step: i.step }); e.oninput = () => S.set(i.id, +e.value); e.onchange = () => e.blur(); box.append(e, o); r.append(box); this.show[i.id] = () => { e.value = v(); o.textContent = i.text(v()); e.style.setProperty('--k', (v() - i.min) / (i.max - i.min)); }; }
+    if (i.type === 'slider') { const box = el('div', 'slide'), e = by(el('input')), o = el('output'); Object.assign(e, { type: 'range', min: i.min, max: i.max, step: i.step }); e.oninput = () => S.set(i.id, +e.value); e.onchange = () => e.blur(); e.ondblclick = () => S.set(i.id, i.start); e.title = 'Double click: back to the start'; box.append(e, o); r.append(box); this.show[i.id] = () => { e.value = v(); o.textContent = i.text(v()); e.style.setProperty('--k', (v() - i.min) / (i.max - i.min)); }; }
     else if (i.type === 'toggle') { const e = by(el('button', 'switch', '<i></i>')); e.setAttribute('role', 'switch'); e.onclick = () => S.set(i.id, !v()); r.append(e); text.onclick = () => e.click(); this.show[i.id] = () => e.setAttribute('aria-checked', String(v())); }
     else if (i.type === 'choice') { const box = by(el('div', 'picks')); box.setAttribute('role', 'radiogroup'); for (const [val, name] of i.of) { const e = el('button', '', name); e.setAttribute('role', 'radio'); e.onclick = () => S.set(i.id, val); e.val = val; box.append(e); } r.append(box); this.show[i.id] = () => { for (const e of box.children) e.setAttribute('aria-checked', String(e.val === v())); if (i.id in this.notes) small.textContent = this.notes[i.id]; }; }
     else if (i.type === 'cards') { const box = by(el('div', 'cards')); box.setAttribute('role', 'radiogroup'); for (const o of i.of) { const e = el('button', '', `<svg viewBox="0 0 96 50" aria-hidden="true"><defs><linearGradient id="g-${o.id}" x2="0" y2="1"><stop stop-color="${o.c[0]}"/><stop offset="1" stop-color="${o.c[1]}"/></linearGradient></defs><rect width="96" height="50" fill="url(#g-${o.id})"/><rect x="11" y="9" width="24" height="20" rx="1.500" fill="${o.moonC}" opacity=".85"/><path d="M23 9v20M11 19h24" stroke="#2a1810" stroke-width="1.600"/><path d="M68 0v11" stroke="#2a1810" stroke-width="1.600"/><path d="M58 19c0-5 4-8 10-8s10 3 10 8z" fill="#2a1810"/><path d="M58 19h20l10 31H48z" fill="#fff0c0" opacity="${0.12 + 0.36 * o.lamps}"/><rect y="42" width="96" height="8" fill="#2a1810" opacity=".55"/></svg><span>${o.name}</span>`); e.setAttribute('role', 'radio'); e.val = o.id; e.onclick = () => S.set(i.id, o.id); box.append(e); } r.append(box); this.show[i.id] = () => { for (const e of box.children) e.setAttribute('aria-checked', String(e.val === v())); }; }

@@ -11,6 +11,7 @@ export const light = {
   mode: 'full', lite: false,
   uniforms: {
     keptA: U(null), keptB: U(null), keptFloor: U(null), keptMin: U(new T.Vector3()), keptInv: U(new T.Vector3(1, 1, 1)), keptTop: U(new T.Vector4()), keptTopY: U(0),
+    keptMin2: U(new T.Vector3()), keptInv2: U(new T.Vector3(1, 1, 1)), keptCut: U(-1e4), /** how far the light of the second room is turned up */ keptDim: U(1), keptBase: U(0), keptPart: U(new T.Vector4(1, 0, 1, 0)), // the second room: beyond keptCut; its floor; where its part of the pictures begins, and half a row of them
     moverMap: U(null), moverMatrix: U(new T.Matrix4()), moverPos: U(new T.Vector3()), moverDir: U(new T.Vector3()), moverColor: U(new T.Vector3()), moverCone: U(new T.Vector4()), moverK: U(new T.Vector3()),
     envCube: U(Array.from({ length: 6 }, () => new T.Vector3())),
   },
@@ -52,7 +53,7 @@ swap('lights_fragment_begin', 'vSpotLightCoord[ i ] )', 'spotLightMatrix[ i ] * 
 // ---- kept: look the light up ----
 C.lights_pars_begin += `
 #ifdef KEPT_LIGHT
-uniform highp sampler3D keptA; uniform highp sampler3D keptB; uniform sampler2D keptFloor; uniform vec3 keptMin; uniform vec3 keptInv; uniform vec4 keptTop; uniform float keptTopY;
+uniform highp sampler3D keptA; uniform highp sampler3D keptB; uniform sampler2D keptFloor; uniform vec3 keptMin; uniform vec3 keptInv; uniform vec4 keptTop; uniform float keptTopY; uniform vec3 keptMin2; uniform vec3 keptInv2; uniform float keptCut; uniform float keptDim; uniform float keptBase; uniform vec4 keptPart;
 uniform sampler2D moverMap; uniform mat4 moverMatrix; uniform vec3 moverPos; uniform vec3 moverDir; uniform vec3 moverColor; uniform vec4 moverCone; uniform vec3 moverK;
 uniform vec3 envCube[ 6 ];
 // how much of the kept light falls on a surface looking along n: d = where it mostly comes from, f = how much it agrees
@@ -74,12 +75,14 @@ vec3 worldAt = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz,
 C.lights_fragment_begin += `
 #ifdef KEPT_LIGHT
 {
-  vec3 n = inverseTransformDirection( normal, viewMatrix ), q = ( worldAt + worldFlat * 0.11 - keptMin ) * keptInv;
-  vec4 a = texture( keptA, q.xzy ), b = texture( keptB, q.xzy );
+  vec3 n = inverseTransformDirection( normal, viewMatrix ), q = worldAt + worldFlat * 0.11; bool low = worldAt.z < keptCut; vec2 ground;
+  if ( low ) { q = ( q - keptMin2 ) * keptInv2; ground = vec2( q.x, mix( keptPart.z, 1.0, clamp( q.z, 0.002, 1.0 ) ) ); q.y = mix( keptPart.x, 1.0, clamp( q.y, 0.0, 1.0 ) ); q.y = max( q.y, keptPart.x + keptPart.y ); }
+  else { q = ( q - keptMin ) * keptInv; ground = vec2( q.x, keptPart.z * clamp( q.z, 0.0, 0.998 ) ); q.y = min( q.y * keptPart.x, keptPart.x - keptPart.y ); }
+  vec4 a = texture( keptA, q.xzy ), b = texture( keptB, q.xzy ); float dim = low ? keptDim : 1.0; a.rgb *= dim;
   vec3 d = b.xyz / max( b.w, 1e-4 ); float f = clamp( length( d ), 1e-3, 0.995 ); d /= f;
   float share = keptShare( n, d, f ); vec3 e = a.rgb * share, sheen = a.rgb;
-  vec2 in2 = keptTop.zw - abs( worldAt.xz - keptTop.xy ); float top = min( in2.x, in2.y ) > 0.0 ? keptTopY : 0.0;
-  if ( abs( worldAt.y - top - 0.02 ) < 0.045 && worldFlat.y > 0.6 ) { vec3 g = texture2D( keptFloor, q.xz ).rgb; float s0 = max( keptShare( worldFlat, d, f ), 0.02 ); e = g * clamp( share / s0, 0.0, 1.8 ); sheen = min( g / s0, a.rgb * 2.0 ); }
+  vec2 in2 = keptTop.zw - abs( worldAt.xz - keptTop.xy ); float top = low ? keptBase : min( in2.x, in2.y ) > 0.0 ? keptTopY : 0.0;
+  if ( abs( worldAt.y - top - 0.02 ) < 0.045 && worldFlat.y > 0.6 ) { vec3 g = texture2D( keptFloor, ground ).rgb * dim; float s0 = max( keptShare( worldFlat, d, f ), 0.02 ); e = g * clamp( share / s0, 0.0, 1.8 ); sheen = min( g / s0, a.rgb * 2.0 ); }
   if ( moverK.x > 0.0 && receiveShadow ) { // the shadow of whoever walks here, in the light of the nearest lamp
     vec3 l = moverPos - worldAt; float far = length( l ); l /= far; float c = dot( l, moverDir );
     if ( c > moverCone.x && dot( worldFlat, l ) > 0.0 && far < moverCone.z ) {

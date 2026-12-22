@@ -3,6 +3,7 @@
 // the same level as in the liked clips (tools/engines_clips.js). No delay anywhere; silence costs next to nothing.
 import { Band, Ear, Echo, Limiter, Space, clamp, db, lufs } from './parts.js';
 import { AIM, SEATS, Strip, stages, tamed } from './strip.js';
+import { Ears } from './floors.js';
 import { ECHO_TIMES, WHOLE, keep, startsOf } from './controls.js';
 
 export const BLOCK = 128, WAYS = 6; // WAYS: how many channels the pedal board can hear
@@ -21,7 +22,7 @@ export class LiveDesk {
     this.airs = [stages(sr)]; this.air = this.airs[0]; this.strips = []; for (let i = 0; i < spots; i++) this.add();
     this.L = f32(); this.R = f32(); this.sL = [buf(), buf(), buf()]; this.sR = [buf(), buf(), buf()]; this.dryL = f32(); this.dryR = f32(); this.wL = f32(); this.wR = f32(); this.fed = [false, false, false];
     this.room = new Space(sr, ROOM); this.hall = new Space(sr, HALL); this.echo = new Echo(sr);
-    this.cut = new Band(sr); this.cut.set('cut', 28); this.limiter = new Limiter(sr, TOP); /** What comes back from the effects board: a channel like the others, but nothing is changed on it before somebody turns a knob. */ this.ret = new Strip(sr, BLOCK, this.air, 8, HERE); this.ret.set('width', 0.1); this.ret.look(0, []); this.ear = new Ear(sr);
+    this.cut = new Band(sr); this.cut.set('cut', 28); this.limiter = new Limiter(sr, TOP); /** What comes back from the effects board: a channel like the others, but nothing is changed on it before somebody turns a knob. */ this.ret = new Strip(sr, BLOCK, this.air, 8, HERE); this.ret.set('width', 0.1); this.ret.look(0, []); this.ret.floor = 0; /** what this player hears of it all */ this.ears = new Ears(this, () => new LiveDesk(sr, 0)); this.ear = new Ear(sr);
     this.quick = null; this.numbers = null; this.board = null; this.bpm = 92; this.beats = 0; this.light = false; this.awake = false; this.still = 0; this.ride = 0; this.gRide = 1; this.back = 1; this.backTo = 1; this.least = 1; this.peakL = 0; this.peakR = 0; this.problems = 0;
     this.want = startsOf(WHOLE); this.now = { ...this.want }; this.moving = 0; this.had = new Float64Array(4); this.mix = this.tape = this.glued = 0; this.after = 1; this.sit(); this.settle(); this.timing(); this.hold();
   }
@@ -34,7 +35,7 @@ export class LiveDesk {
   longs() { const m = Math.pow(2, (this.want.roomSize - 0.5) * 2.6); this.room.time(ROOM.time * m); this.hall.time(HALL.time * m); if (this.quick) { this.quick.room_time(0, ROOM.time * m); this.quick.room_time(1, HALL.time * m); } }
   /** How the stages at the end stand now, to glide from there in the next block. */
   hold() { const h = this.had; h[0] = this.mix; h[1] = this.tape; h[2] = this.glued; h[3] = this.after; }
-  wake() { if (this.air) return; this.airs = this.airs.map(() => stages(this.sr)); this.air = this.airs[0]; if (!this.air) return; this.strips.forEach((s, i) => s.wake(this.airs[this.airOf(i)])); this.ret.wake(this.air); this.sit(); this.settle(); this.hold(); }
+  wake() { this.ears.twin?.wake(); if (this.air) return; this.airs = this.airs.map(() => stages(this.sr)); this.air = this.airs[0]; if (!this.air) return; this.strips.forEach((s, i) => s.wake(this.airs[this.airOf(i)])); this.ret.wake(this.air); this.sit(); this.settle(); this.hold(); }
   airOf(i) { return i < HERE ? 0 : 1 + ((i - HERE) >> 3); }
   add() { const i = this.strips.length, a = this.airOf(i); if (a >= this.airs.length) this.airs.push(stages(this.sr)); this.strips.push(new Strip(this.sr, BLOCK, this.airs[a], i < HERE ? i & 7 : (i - HERE) & 7, i < HERE ? i : -1)); }
   set(id, v) {
@@ -42,12 +43,13 @@ export class LiveDesk {
     if (id === 'echoTime' || id === 'echoAgain') this.timing();
     if (id === 'roomSize') this.longs();
     if (id === 'limiter') this.limiter.on = this.want.limiter;
+    if (this.ears.on) this.ears.twin.set(id, v);
   }
   /** @param {number} [beats] beats since the studio's beat began, for pedals that move with it */
-  tempo(bpm, beats) { if (bpm >= 20 && bpm <= 400) { this.bpm = bpm; this.timing(); } if (Number.isFinite(beats)) this.beats = beats; if (this.board) this.board.clock(this.bpm, beats); }
+  tempo(bpm, beats) { if (bpm >= 20 && bpm <= 400) { this.bpm = bpm; this.timing(); } if (Number.isFinite(beats)) this.beats = beats; if (this.board) this.board.clock(this.bpm, beats); if (this.ears.on) this.ears.twin.tempo(bpm, beats); }
   timing() { this.echo.set(60 / this.bpm * ECHO_TIMES[this.want.echoTime], 0.75 * this.want.echoAgain); if (this.quick) this.quick.echo_set(this.echo.want, this.echo.more); }
   /** The lighter way for weak computers: without the wires around the mix and with a plainer tape. */
-  quality(light) { this.light = !!light; if (this.quick) this.quick.rooms_light?.(light ? 1 : 0); this.settle(); }
+  quality(light) { this.light = !!light; if (this.quick) this.quick.rooms_light?.(light ? 1 : 0); this.settle(); if (this.ears.on) this.ears.twin.quality(light); }
   settle() {
     const w = this.now.warmth, a = this.air; if (!a) return;
     const force = 1.75 * w, mix = Math.min(1, w * 20) * (0.2 + 0.5 * w); this.mix = mix; this.after = tamed(force, mix); this.force = force; this.tape = Math.min(0.85, 2.33 * w); this.glued = Math.min(1, this.now.glue * 20);
@@ -64,7 +66,7 @@ export class LiveDesk {
     for (let q = 0; q < 3; q++) { const end = s.now[8 + q] * SEND[q] * to; let g = s.sent[q]; s.sent[q] = end; if (end < 1e-4 && g < 1e-4) continue; fed[q] = true; const a = sL[q], b = sR[q], up = (end - g) / n; for (let k = 0; k < n; k++) { g += up; a[k] += x[k] * g; b[k] += y[k] * g; } }
   }
   /** Rooms, echo and the effects board fall silent, without a click: for "stop everything". */
-  hush() { this.backTo = 0; if (this.quick) this.quick.rooms_hush(); if (this.board) this.ret.fadeTo = 0; }
+  hush() { this.backTo = 0; if (this.quick) this.quick.rooms_hush(); if (this.board) this.ret.fadeTo = 0; if (this.ears.on) this.ears.twin.hush(); }
 
   /** Makes room when many play: one slow hand on the whole mix, only ever down. @returns its gain now */
   makeRoom(loud, n, auto) { const over = loud - (AIM + 1.5), goal = auto && over > 0 ? -0.85 * over : 0; this.ride += (goal - this.ride) * Math.min(1, n / this.sr / (goal < this.ride ? 0.35 : 1.6)); return db(this.ride); }
@@ -81,24 +83,30 @@ export class LiveDesk {
     if (take) take.mix(L, R, outL, outR, n); return true;
   }
 
-  /** One block. playing[i] = the gear of channel i sounds; own[i] = its own volume knob in dB. take = the recorder, or null. @returns {boolean} false = silence */
-  run(outL, outR, n, playing, own, take) {
-    const { L, R, sL, sR, strips, fed, board, dryL, dryR, quick } = this, auto = this.want.level > 0; let any = false, others = false; const { ret } = this;
+  /** The start of a block: nothing in the mix yet, and the knobs of the whole go one step further. */
+  empty() { const { fed, sL, sR } = this; if (this.quick) { this.quick.bus_clear(); fed[0] = fed[1] = fed[2] = false; return; } this.L.fill(0); this.R.fill(0); for (let k = 0; k < 3; k++) if (fed[k]) { sL[k].fill(0); sR[k].fill(0); fed[k] = false; } }
+  glide() { if (this.moving) { this.moving--; const g = this.moving ? 0.05 : 1; for (const id of GLIDING) this.now[id] += (this.want[id] - this.now[id]) * g; this.settle(); } }
+  /** One block. playing[i] = the gear of channel i sounds; own[i] = its own volume knob in dB. take = the recorder, or null. heard = [left, right] for what this player hears (floors.js), if anybody asks. @returns {boolean} false = silence */
+  run(outL, outR, n, playing, own, take, heard = null) {
+    const { strips, board, dryL, dryR, quick } = this, ears = heard && this.ears.begin(n, playing) ? this.ears : null, auto = this.want.level > 0; let any = false, others = false; const { ret } = this;
     this.beats += this.bpm / 60 * n / this.sr;
     // SOLO: the others fall silent. The board always stays open for what a soloed piece sends to it. SOLO on the board itself:
     // everybody goes on playing into it, but only what comes back is heard.
     for (let i = 0; i < strips.length; i++) if (strips[i].solo) others = true; const only = ret.solo && !!board, blink = n / (0.012 * this.sr);
-    if (quick) { quick.bus_clear(); fed[0] = fed[1] = fed[2] = false; } else { L.fill(0); R.fill(0); for (let k = 0; k < 3; k++) if (fed[k]) { sL[k].fill(0); sR[k].fill(0); fed[k] = false; } }
-    if (this.moving) { this.moving--; const g = this.moving ? 0.05 : 1; for (const id of GLIDING) this.now[id] += (this.want[id] - this.now[id]) * g; this.settle(); }
+    this.empty(); this.glide();
     for (let i = 0; i < strips.length; i++) {
       const s = strips[i], seen = only && !s.solo ? 0 : 1, was = s.shown, now = (s.shown += clamp(seen - was, -blink, blink)); if (!s.run(n, playing[i], others, auto, own[i], this.light)) continue;
       any = true; let x = s.outL, y = s.outR, seat = s.seat;
       if (board && i < WAYS) { dryL.fill(0); dryR.fill(0); board.send(i, x, y, n, 0, dryL, dryR); x = dryL; y = dryR; seat = -1; } else if (quick && seat < 0) { dryL.set(x); dryR.set(y); }
-      this.join(s, x, y, n, was, now, seat);
+      this.join(s, x, y, n, was, now, seat); if (ears) ears.join(i, s, x, y, n, was, now);
     }
-    if (board) { ret.L.fill(0); ret.R.fill(0); const on = board.run(ret.L, ret.R, n, 0); if (ret.run(n, on, false, false, 0, true)) { any = true; this.join(ret, ret.outL, ret.outR, n, 1, 1, HERE); }
+    if (board) { ret.L.fill(0); ret.R.fill(0); const on = board.run(ret.L, ret.R, n, 0); if (ret.run(n, on, false, false, 0, true)) { any = true; this.join(ret, ret.outL, ret.outR, n, 1, 1, HERE); if (ears) ears.join(-1, ret, ret.outL, ret.outR, n, 1, 1); }
       if (ret.fadeTo === 0 && (ret.fade <= 0.0001 || !ret.awake)) { board.reset?.(); ret.clear(); ret.fade = ret.fadeTo = 1; } }
-    if (quick) return this.finish(outL, outR, n, any, auto, take);
+    const sounds = this.end(outL, outR, n, any, auto, take); if (heard) this.ears.end(heard[0], heard[1], outL, outR, n, auto); return sounds;
+  }
+  /** Rooms, echo and the end of the line, for what the channels have left in the mix and in the sends. */
+  end(outL, outR, n, any, auto, take) {
+    if (this.quick) return this.finish(outL, outR, n, any, auto, take); const { L, R, sL, sR, strips, fed, ret } = this;
     const w = this.wL, z = this.wR; let rings = false; w.fill(0); z.fill(0);
     if (this.echo.run(sL[2], sR[2], w, z, n, fed[2])) rings = true;
     if (this.room.run(sL[0], sR[0], w, z, n, fed[0])) rings = true;

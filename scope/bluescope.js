@@ -29,7 +29,7 @@ const dials = [...channel(1, A, '#e9946f'), ...channel(2, Bx, '#6cc0b8'),
   { id: 'tone', x: TX - 0.0790, z: 0.1120, s: 2, label: 'PITCH', h: 0.0066, steps: NAMES, plain: true, def: 45, tip: 'Pitch of the test tone', show: (v) => noteOf(v + 24) + ', ' + hz(v + 24).toFixed(0) + ' times a second' },
   { id: 'shape', x: TX - 0.0060, z: 0.1100, s: 1, label: 'SHAPE', h: 0.0066, steps: ['SINE', 'TRIANGLE', 'SAW', 'SQUARE', 'CHORD', 'FIFTH', 'STAR', 'ROBOT', 'BOX', 'PICTURES'], words: ['SINE', 'TRI', 'SAW', 'SQR', 'CHORD', '5TH', 'STAR', 'ROBOT', 'BOX', 'PICS'], th: 0.0052, out: 2.0, rise: { 4: -0.0022, 5: -0.0010 }, shift: { 4: -0.0030, 5: 0.0030, 7: 0.0050 }, def: 0, tip: 'Waves, two notes at once, or pictures for X-Y. PICS: the PICTURES key picks which' },
   { id: 'bright', x: -0.3600, z: 0.1140, s: 1, label: 'BRIGHT', h: 0.0076, def: 0.5, tip: 'How strong the beam is' },
-  { id: 'focus', x: -0.2850, z: 0.1140, s: 1, label: 'FOCUS', h: 0.0076, def: 0.85, tip: 'Sharp or soft line' },
+  { id: 'sharp', x: -0.2850, z: 0.1140, s: 1, label: 'FOCUS', h: 0.0076, def: 0.5, old: ['focus', 0.85], tip: 'Left: soft and puffy. Right: thinner and finer, down to a hair. Double click: as it was' },
   { id: 'after', x: -0.2100, z: 0.1140, s: 1, label: 'AFTERGLOW', h: 0.0076, def: 0.22, tip: 'How long the light stays on the glass' },
   { id: 'light', x: -0.1350, z: 0.1140, s: 1, label: 'SCALE LIGHT', h: 0.0076, def: 0.5, tip: 'The lamp behind the squares' },
 ];
@@ -103,7 +103,7 @@ export class BlueScope extends Machine {
   gain(n) { return (this.v['inv' + n] ? -1 : 1) / PER[this.v['per' + n]]; }
   trace(dt) {
     const { v, feed, tube } = this, rate = feed.rate, [p1, p2, p3] = tube.pens; p1.start(); p2.start(); p3.start(); const find = !!this.by.find.held, clip = tube.u.clip.value; this.seconds.fill(0);
-    tube.power = 1.7 * Math.pow(18, v.bright - 0.5) * (find ? 2.5 : 1) * (v.bright < 0.02 ? 0 : 1); tube.sigma = 0.024 + 0.15 * Math.pow(1 - v.focus, 2) + 0.010 * v.bright; tube.fast = 0.024; tube.slow = 0.035 * Math.pow(100, v.after);
+    tube.power = 1.7 * Math.pow(18, v.bright - 0.5) * (find ? 2.5 : 1) * (v.bright < 0.02 ? 0 : 1); this.line(0.85, 0.024, 0.15, 0.010); tube.fast = 0.024; tube.slow = 0.035 * Math.pow(100, v.after);
     if (v.src1 === TEST || v.src2 === TEST) this.own.set(SHAPES[v.shape] || PICTURES[v.pic], this.testHz ?? hz(v.tone + 24), 0.6);
     const s1 = this.source(v.src1), s2 = this.source(v.src2), g1 = this.gain(1), g2 = this.gain(2);
     if (v.show === 4) {

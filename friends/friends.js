@@ -8,7 +8,7 @@ import { Walker } from './walker.js';
 import { Live } from './live.js';
 import { COLORS } from '../ui/settings.js';
 
-const ASIDE = [[0, 0], [0.85, 0], [-0.85, 0], [0, 0.95]], RATE = 1 / 12, AGAIN = [90, 220], ROOM = ['board', 'mixer']; // the board and the mixing desk are shared like the machines on the tables
+const ASIDE = [[0, 0], [0.85, 0], [-0.85, 0], [0, 0.95]], RATE = 1 / 12, AGAIN = [90, 220], ROOM = ['board', 'mixer', 'basement']; // the board and the mixing desk are shared like the machines on the tables
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), apart = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }, ALIKE = 70; // closer than this, two robots are hard to tell apart
 const LENT = [1, 2, 3, 5, 7, 4, 0, 6].map((i) => COLORS[i][1]); // who has not chosen a colour gets the first of these that nobody looks like
 export class Friends {
@@ -34,16 +34,16 @@ export class Friends {
   get name() { return this.game.settings.v.name || this.lent.name || ''; } get color() { return this.lent.color || this.game.settings.v.color; }
   /** Wavehouse stands (again): a new line to the others. */
   ready(inside) {
-    this.line?.dispose(); const line = this.line = new StudioLine(inside, { name: this.name, color: this.color }), c = line.crew;
+    this.line?.dispose(); const line = this.line = new StudioLine(inside, { name: this.name, color: this.color, wear: this.game.settings.v.look }), c = line.crew;
     this.together?.dispose(); this.together = new Together({ crew: c, clock: this.game.clock, context: () => this.game.sound.context }); // one beat and one bar number for the room
     const ear = c.receive.bind(c); c.receive = (link, m) => { if (!this.live.receive(link, m)) ear(link, m); };
     line.onStatus = (s) => { if (s.in) this.was = true; if (s.role === 'none' && !this.busy) { this.home(); if (this.was) this.game.say(this.leaving ? 'You left the room' : 'The room is gone. You are in your own studio again'); this.was = this.leaving = false; } this.onChange(); };
-    c.onCome = (p) => { this.come(p); setTimeout(() => { if (c.players.has(p.id)) this.game.say(`${p.name} is here`); }, p.name === 'Player' ? 1200 : 0); /* a moment later they have a number */ this.onChange(); }; c.onGo = (p) => { this.live.gone(p.id); this.go(p); if (c.role !== 'none') this.game.say(`${p.name} left`); /* else it is me who left */ this.onChange(); }; c.onLook = (p) => { this.list.find((w) => w.id === p.id)?.look(p.name, p.color); this.onChange(); };
+    c.onCome = (p) => { this.come(p); setTimeout(() => { if (c.players.has(p.id)) this.game.say(`${p.name} is here`); }, p.name === 'Player' ? 1200 : 0); /* a moment later they have a number */ this.onChange(); }; c.onGo = (p) => { this.live.gone(p.id); this.go(p); if (c.role !== 'none') this.game.say(`${p.name} left`); /* else it is me who left */ this.onChange(); }; c.onLook = (p) => { this.list.find((w) => w.id === p.id)?.look(p.name, p.color, p.wear); this.onChange(); };
     c.onMachine = (spot, data, how) => { this.taking = true; this.by = c.players.get(how.by)?.name; try { this.take(spot, data, how); } catch (e) { console.warn('A friend\'s change did not fit:', e); } finally { this.taking = false; } };
     this.share?.dispose(); this.share = new TakeShare({ line, spots: this.game.spots, takes, parent: this.game.paper }); // a player's own pad recordings go to the friends
    
   }
-  look() { const S = this.game.settings; for (const k of ['name', 'color']) if (S.chose(k)) delete this.lent[k]; this.line?.crew.look(this.name, this.color); this.game.robot.setColor(this.color); this.onChange(); }
+  look() { const S = this.game.settings; for (const k of ['name', 'color']) if (S.chose(k)) delete this.lent[k]; this.line?.crew.look(this.name, this.color, S.v.look); this.game.robot.setColor(this.color); this.onChange(); }
   /** Two who never chose a name or colour would look the same. Whoever came later gets another one; what somebody chose stays. */
   different(dt) {
     const c = this.line.crew, S = this.game.settings, others = [...c.players.values()], guest = this.role === 'guest'; if (!others.length) return;
@@ -109,9 +109,9 @@ export class Friends {
   go(p) { const i = this.list.findIndex((w) => w.id === p.id); if (i < 0) return; const [w] = this.list.splice(i, 1); w.leave(); this.pool.push(w); }
   /** Every step of time. place: where I am using something (a number in stations.places), or -1 */
   update(dt, place) {
-    if (this.role === 'none' || !this.line) return; const r = this.game.robot, c = this.line.crew; c.place({ x: r.x, z: r.z, heading: r.heading, walk: Math.min(1, r.speed / 1.62), spot: place });
+    if (this.role === 'none' || !this.line) return; const r = this.game.robot, c = this.line.crew, at = r.emote.spot || r; c.place({ x: at.x, z: at.z, heading: at.heading, walk: Math.min(1, r.speed / 1.62), spot: place }); c.act(r.emote.word());
     this.different(dt); this.beats(); if ((this.wait -= dt) <= 0 && this.dirty.size) { this.wait = RATE; const ids = [...this.dirty]; this.dirty.clear(); for (const id of ids) this.put(id); }
-    for (const w of this.list) w.update(dt, c.where(w.id));
+    const lead = [r, ...this.list.map((w) => w.robot)].find((q) => q.emote.on)?.emote; for (const w of this.list) { w.robot.emote.with(lead, dt); w.update(dt, c.where(w.id), c.players.get(w.id)?.emote); }
   }
   /** The big desk lies over the picture: machines still travel. */
   idle() { if (!this.line || this.role === 'none') return; this.beats(); if (this.dirty.size) { const ids = [...this.dirty]; this.dirty.clear(); for (const id of ids) this.put(id); } }

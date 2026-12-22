@@ -5,6 +5,7 @@ import { Mixer } from './live/mixer.js';
 import { deskOf } from './kits.js';
 import { Take } from './live/recorder.js';
 import { levelAt, levelsFor, outputAt, outputsFor } from './live/places.js';
+import { CEILING, OTHER, share } from './live/floors.js';
 
 const PATIENCE = 4000; // ms to wait for engine files after the first click
 /** Fetched as soon as the page has loaded this file, so the first click finds them ready. A file that fails is just left out. */
@@ -23,6 +24,7 @@ export class GearSound {
     /** The live desk: volume, tone, drive, rooms and so on of each spot. */
     this.mixer = new Mixer((m) => this.send(m), (v) => this.setVolume(v)); this.mixer.whole.volume = volume;
     this.takes = new Map(); this.count = 0; this.missing = new Map(); this.kinds = new Set(); this.on = new Map(); this.told = new Set(); this.watchers = new Set(); this.loads = new Set(); this.load = 0; this.asked = 'full'; this.relief = null; this.heavy = 0; this.eased = false; this.spare = null; this.pedals = null;
+    this.where = 0; this.other = 'off'; this.doors = [];
     fetchAll();
   }
 
@@ -45,9 +47,9 @@ export class GearSound {
     if (came === 'late') late.then(() => node.port.postMessage({ type: 'engines', bytes: { ...engines.bytes } }));
     this.out = c.createGain();
     this.out.gain.value = this.muted ? 0 : this.volume;
-    /** Machines and the song of the desk meet here, before volume and mute: loudness meter and scopes listen at this place. */
-    this.sum = c.createGain(); node.connect(this.sum).connect(this.out).connect(output || c.destination);
-    this.node = node; this.mixer.resend();
+    /** What this player hears, machines and the song of the desk together, before volume and mute: loudness meter and scopes listen at this place. */
+    this.sum = c.createGain(); node.connect(this.sum, outputAt('heard', this.size)); this.sum.connect(this.out).connect(output || c.destination);
+    this.node = node; this.doors = [0, 1].map(() => this.door(c)); this.tellFloor(true); this.mixer.resend();
     for (const m of this.waiting) node.port.postMessage(m);
     this.waiting.length = 0;
   }
@@ -90,6 +92,20 @@ export class GearSound {
   setMuted(muted) { this.muted = muted; this.gain(); }
   setVolume(volume) { this.volume = Math.max(0, Math.min(1, volume)); this.mixer.whole.volume = this.volume; this.gain(); }
   gain() { if (this.out) this.out.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.context.currentTime, 0.015); }
+
+  // ---- two floors (live/floors.js): only what this player hears changes; machines, clock, friends and recordings do not ----
+  /** Where this player stands: 0 = studio, 1 = basement, in between on the stairs. Call it as often as you like. */
+  floor(how) { const h = how >= 1 ? 1 : how > 0 ? how : 0; if (h === this.where || (h > 0 && h < 1 && Math.abs(h - this.where) < 0.01)) return; this.where = h; this.tellFloor(); }
+  /** What he hears of the floor he is not on: 'off', 'quiet' (through the ceiling) or 'full'. */
+  otherFloor(how) { if (!OTHER[how] || how === this.other) return; this.other = how; this.tellFloor(); }
+  tellFloor(now = false) {
+    if (!this.node) return; this.send({ type: 'floor', how: this.where, other: this.other, now }); const t = this.context.currentTime;
+    this.doors.forEach((d, f) => share(f ? this.where : 1 - this.where, OTHER[this.other]).forEach((v, i) => { const g = d.ways[i].gain; if (now) g.value = v; else g.setTargetAtTime(v, t, 0.2); }));
+  }
+  /** The way in for sounds a page makes by itself (the song of the desk, pool balls): connect them here and they follow the floors, the volume, mute and the level meter.
+   *  They are not in any recording. floor: 'studio' or 'basement'. There once start() is done. @returns {GainNode|null} */
+  from(floor) { return this.doors[floor === 'basement' ? 1 : 0]?.into || null; }
+  door(c) { const into = c.createGain(), plain = c.createGain(), dull = c.createGain(); into.connect(plain).connect(this.sum); let x = into; for (const [hz, q] of CEILING) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = hz; b.Q.value = 20 * Math.log10(q); x = x.connect(b); } x.connect(dull).connect(this.sum); return { into, ways: [plain, dull] }; }
 
   // ---- the live desk ----
   /** The studio's tempo, for the echo and the pedals. `start` = when the beat began on the sound clock, if known. */

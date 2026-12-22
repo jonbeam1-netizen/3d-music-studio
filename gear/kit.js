@@ -67,6 +67,12 @@ export class Kit {
     c.raw = clamp(c.raw + (c.kind === 'slider' && dy ? -dy / Math.max(40, c.travel * (globalThis.innerHeight || 800) * 1.15) : c.kind === 'wheel' ? -dy / 150 : amount * (k?.steps ? 1.3 : 1)), 0, 1);
     this.toUnit(c, c.raw); c.rawOf = c.put ? c.get() : v.unit(c.param); if (c.param) this.tell(c); return true;
   }
+  /** Double click: back to its starting place. home: a number 0..1 or what to do, for controls that are no value of the sound. */
+  home(id) {
+    const c = this.by[id]; if (!c) return false; const k = this.values.k.get(c.param); c.raw = undefined;
+    if (typeof c.home === 'function') c.home(c); else if (c.home !== undefined) this.toUnit(c, c.home); else if (k && !k.list) { this.values.set(c.param, k.default); this.tell(c); } else return false;
+    return true;
+  }
   // ---- every picture ----
   update(dt) {
     this.left = Math.max(0, this.left - dt);
@@ -98,11 +104,13 @@ export class Kit {
 export function assemble(kit, o) {
   const { by, controls } = kit, hands = o.kb ? o.kb.hands : o.hands, rail = o.rail;
   const gear = {
-    running: false, start() {}, stop() { gear.letGo(); }, ...o, name: o.info.name, panel: kit.panel, controls, by, kit,
+    running: false, start() {}, stop() { gear.letGo(); }, ...o, home: undefined, name: o.info.name, panel: kit.panel, controls, by, kit,
     press(id) { const c = by[id]; if (!c) return; c.held = true; if (c.pitch !== undefined && o.kb) { o.kb.press(c); o.press?.(c); return; } if (o.press?.(c) !== true) kit.press(id); if (c.set && !c.eyes) kit.reach(c, hands, rail); }, // eyes: the robot only looks, so that no arm covers what one reads
     release(id) { const c = by[id]; if (!c) return; c.held = false; if (c.pitch !== undefined) o.kb?.release(); o.release?.(c); },
     letGo() { kit.letGo(); o.kb?.letGo(); o.letGo?.(); },
     turn(id, amount, dx, dy) { if (o.turn?.(by[id], amount, dx, dy) !== true) kit.turn(id, amount, dx, dy); kit.reach(by[id], hands, rail); },
+    /** Double click on a knob, wheel or slider. true if it had a starting place. */
+    toStart(id) { const c = by[id]; if (!c || c.gone?.() || !(o.home?.(c) ?? kit.home(id))) return false; if (c.set && !c.eyes) kit.reach(c, hands, rail); return true; },
     key(code, down) { if (o.kb?.key(code, down)) return true; return o.key?.(code, down) ?? false; },
     update(dt) { o.kb?.piano.update(dt, o.kb.notes); o.update?.(dt); kit.update(dt); gear.hands = hands.update(dt); },
     get telling() { return kit.telling; },

@@ -31,7 +31,7 @@ export function tvStation({ parent, room, at, seats = null, name = () => '', col
   // ---- who does what ----
   /** 'run' = my PC decides, 'second' = I hold the other plank, 'watch' = nothing */ let role = 'watch';
   let used = null, net = null, live = false, paused = false, rest = 0, runner = null, heard = -1e9, lastN = 0, n = 0, wait = 0, soon = false, padWait = 0, went = 0, theirGo = null, place = 0, vol = 0.5, volShown = 0, best = [], sat = 0, away = 99;
-  const mouse = { x: null, last: null, down: false, knob: false, turn: false }, held = new Set(), holding = [0, 0], goal = [null, null]; let speed = 0;
+  const mouse = { x: null, last: null, down: false, knob: false, turn: false, at: 0 }, held = new Set(), holding = [0, 0], goal = [null, null]; let speed = 0;
   const seat = () => used?.s ?? -1, friendAt = (s) => net?.taken.get(s) || null, nameOf = (id) => net?.crew?.players.get(id)?.name || 'Friend', colorOf = (id) => net?.colorOf(id) || '#ffc861', now = () => (net?.in ? net.now() : performance.now());
   const clear = () => { game.events.length = 0; };
   /** From now on my PC decides. A game that is under way goes on, else a new one begins. */
@@ -95,7 +95,7 @@ export function tvStation({ parent, room, at, seats = null, name = () => '', col
   function pointer(type, ray, e) {
     if (type === 'out' || type === 'cancel') { mouse.turn = mouse.knob = false; return; } if (type === 'up') { mouse.turn = false; return; } if (type === 'wheel') { loud(vol - Math.sign(e.delta) * 0.06); return; } if (!ray) return;
     if (mouse.turn) { if (e.dx || e.dy) loud(vol + (e.dx - e.dy) / 170); return; } const k = hit(ray, KNOB.z + 0.015), q = hit(ray, GLASS.z + 0.01); mouse.knob = !!k && Math.hypot(k[0] - KNOB.x, k[1] - KNOB.y) < KNOB.r * 1.35;
-    if (q && !mouse.knob) { const x = ((q[0] - GLASS.x) / GLASS.w * 1.06 + 0.5) * W; if (mouse.last === null || Math.abs(x - mouse.last) > 0.15) { mouse.last = x; mouse.x = x; } } if (type === 'down') { if (mouse.knob) mouse.turn = true; else go(); }
+    if (q && !mouse.knob) { const x = ((q[0] - GLASS.x) / GLASS.w * 1.06 + 0.5) * W; if (mouse.last === null || Math.abs(x - mouse.last) > 0.15) { mouse.last = x; mouse.x = x; } } if (type === 'down') { if (mouse.knob) { const t = performance.now(); if (t - mouse.at < 380) { mouse.at = 0; loud(0.5); return; } mouse.at = t; mouse.turn = true; } else go(); }
   }
   const hint = () => (role === 'second' ? 'You hold the second plank. ' : '') + 'Mouse, or A and D: move. Click or Space: let the spark go. P: break. - and =: sound of the TV. Esc: get up';
   const gear = (s) => ({

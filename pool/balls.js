@@ -14,6 +14,7 @@ export function ballMeshes({ balls, worn }, R, fine = true) {
   const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d'), f = x.createRadialGradient(32, 32, 2, 32, 32, 32); for (const [k, a] of [[0, 0.95], [0.3, 0.8], [0.55, 0.36], [0.8, 0.09], [1, 0]]) f.addColorStop(k, `rgba(0,0,0,${a})`); x.fillStyle = f; x.fillRect(0, 0, 64, 64);
   const spot = new T.PlaneGeometry(R * 3.1, R * 3.1).rotateX(-Math.PI / 2), under = new T.InstancedMesh(spot, new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), COUNT);
   under.frustumCulled = false; under.instanceMatrix.setUsage(T.DynamicDrawUsage); under.renderOrder = 1;
+  mesh.boundingSphere = new T.Sphere(new T.Vector3(), 1.7); under.boundingSphere = mesh.boundingSphere; // the whole table: the balls move, a sphere found once would be wrong
   const M = new T.Matrix4(), one = new T.Vector3(1, 1, 1), none = new T.Vector3(0, 0, 0), p = new T.Vector3(), flat = new T.Quaternion();
   return {
     mesh, under,

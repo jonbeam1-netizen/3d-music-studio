@@ -49,6 +49,7 @@ export const SEATS = 21;
 export class Strip {
   /** air: the shared stages or null, place: which of its eight console channels, seat: its place in the quick engine, -1 = none */
   constructor(sr, block, air = null, place = 0, seat = -1) {
+    this.floor = 0; // 1 = stands in the basement (places.js)
     this.seat = seat; /** the engine's numbers, or null: then parts.js does the work */ this.quick = null;
     this.sr = sr; this.L = new Float32Array(block); this.R = new Float32Array(block); // the instrument plays into these
     this.outL = new Float32Array(block); this.outR = new Float32Array(block);         // and this is the finished channel

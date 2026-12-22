@@ -15,8 +15,8 @@ export const NEONS = [['Pink', '#ff5f8e'], ['Blue', '#3f8dff'], ['Mint', '#3fe0a
 export function setMood(room, scene, want) {
   const m = MOODS.find((q) => q.id === want.mood) || MOODS[0], key = [m.id, want.lamps, want.strings, want.neon].join(); if (room.moodKey === key) return false; room.moodKey = key;
   const neon = new T.Color(want.neon), on = neon.r + neon.g + neon.b > 0.05, lamps = want.lamps ? m.lamps : 0, strings = want.strings ? m.strings : 0;
-  for (const l of room.lamps) {
-    const d = l.userData; d.base ??= l.intensity;
+  for (const l of [...room.lamps, ...(room.lower?.lamps || [])]) {
+    const d = l.userData; if (d.of || d.kind === 'dark') continue; d.base ??= l.intensity;
     if (d.kind === 'moon') { l.intensity = d.base * m.moon * (want.lamps ? 1 : 1.25); l.color.set(m.moonC); }
     else if (d.kind === 'neon') { l.intensity = on ? d.base * (d.k = 1) : 0; if (on) l.color.copy(neon); }
     else l.intensity = d.base * (d.kind === 'string' ? strings : lamps);
@@ -25,6 +25,8 @@ export function setMood(room, scene, want) {
   M.shade.color.setScalar(lamps ? lift(0.35 + 0.65 * lamps) : 0.10); M.bulb.color.setScalar(lamps ? 0.4 + 0.6 * lamps : 0.03); M.strings.color.setScalar(strings ? 0.4 + 0.6 * strings : 0.03);
   const top = Math.max(neon.r, neon.g, neon.b, 0.01); M.neon.color.copy(neon).multiplyScalar(on ? 3.6 / top * 0.92 : 0).addScalar(on ? 0.12 : 0.05);
   room.haze.opacity = 0.13 * Math.min(1.1, lamps); room.dust.amount.value = 0.25 + 0.75 * Math.min(1.2, lamps);
-  room.air.intensity = m.air; room.air.color.set(m.airC); room.air.groundColor.set(m.airD); room.city.color.setRGB(...m.view); setSunset(m.sun || 0); scene.environmentIntensity = m.env * (lamps || strings ? 1 : 0.55); room.envLevel = scene.environmentIntensity / 0.6;
+  room.airWant = m.air; room.air.color.set(m.airC); room.air.groundColor.set(m.airD); room.city.color.setRGB(...m.view); setSunset(m.sun || 0); room.envWant = m.env * (lamps || strings ? 1 : 0.55); room.envLevel = room.envWant / 0.6; airOf(room, scene, 0); room.lower?.lit();
   return true;
 }
+/** The soft light everywhere is dimmer in the basement, and has nothing of the daylight. deep: 0 upstairs .. 1 downstairs */
+export function airOf(room, scene, deep) { const g = (a, b) => a + (b - a) * deep; const k = 0.30 + 0.70 * room.below.bright; room.air.intensity = g(room.airWant, 1.15 * k); scene.environmentIntensity = g(room.envWant, 0.5 * k); }

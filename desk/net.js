@@ -12,7 +12,7 @@ const LIMIT = { name: 20, path: 80, value: 400, fields: 3000, spots: 24 };
 
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('') + Date.now().toString(36).slice(-4);
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v), num = (v, most) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-most, Math.min(most, v)) : 0);
-const cleanName = (n) => (typeof n === 'string' ? [...n.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, LIMIT.name).join('') : '') || 'Player', cleanColor = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#2fa79b');
+const cleanName = (n) => (typeof n === 'string' ? [...n.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, LIMIT.name).join('') : '') || 'Player', cleanWear = (w) => (typeof w === 'string' && /^[a-z]{1,24}$/.test(w) ? w : ''), cleanEmote = (e) => (Array.isArray(e) && e.length === 3 && e.every((v) => Number.isFinite(v) && Math.abs(v) < 1e7) && Number.isInteger(e[0]) && e[0] > 0 && e[0] < 100 ? e : null), cleanColor = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#2fa79b');
 const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); return (h ^ (h >>> 13)) >>> 0; };
 const bent = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -54,20 +54,22 @@ export class Crew {
    * @param {object} o
    * @param {(to: string|null, msg: object, except?: string) => void} o.send  to one line, or to all lines (null) but `except`
    * @param {() => number} [o.now]  milliseconds, only ever forward
-   * Hears: onCome(player), onGo(player), onLook(player) name or colour changed,
+   * Hears: onCome(player), onGo(player), onLook(player) name, colour or head changed,
    *        onMachine(spot, data, { by, gear, changes }): a friend changed a machine. Put it on the spot at once, before the next put().
    */
-  constructor({ id = newId(), name = '', color = '', send, now = () => performance.now() }) {
-    Object.assign(this, { id, send, now }); this.name = cleanName(name); this.color = cleanColor(color);
-    /** the friends here: id -> { id, name, color, host } */ this.players = new Map(); this.role = 'none'; /** which room this is; '' while a friend waits to be let in */ this.room = '';
+  constructor({ id = newId(), name = '', color = '', wear = '', send, now = () => performance.now() }) {
+    Object.assign(this, { id, send, now }); this.name = cleanName(name); this.color = cleanColor(color); /** head and hair in a few letters (robot/look.js); '' is the usual robot */ this.wear = cleanWear(wear); /** what my robot is doing for fun (robot/emotes.js, word), or null */ this.emote = null;
+    /** the friends here: id -> { id, name, color, wear, host } */ this.players = new Map(); this.role = 'none'; /** which room this is; '' while a friend waits to be let in */ this.room = '';
     this.fields = new Map(); /* 'spot1/drumbox' -> Map(path -> { v, rev, by, dead }) */ this.tick_ = 0; this.dirty = new Map(); this.links = new Map(); /** host: whose line broke: link -> id */ this.broken = new Map(); this.q = 0; this.pose = null; this.sentPose = null; this.repeat = 0; this.nextPose = 0; this.nextSet = 0; this.nextBeat = 0; this.quietTill = 0; this.uneven = -1e9; /* until when we compare machines more often */ this.left = new Map(); /* who said goodbye: id -> the number of the last message; a late one does not bring them back */ this.byes = []; this.sums = new Map(); this.told = new Map();
     this.half = new Map(); /* machines that have not arrived whole: key -> { need, till } */ this.held = new Map(); // what the game has not been told because of that
     this.onCome = this.onGo = this.onLook = this.onMachine = null;
   }
   // ---- me ----
-  look(name, color) { this.name = cleanName(name); this.color = cleanColor(color); this.nextBeat = 0; }
+  look(name, color, wear) { this.name = cleanName(name); this.color = cleanColor(color); this.wear = cleanWear(wear); this.nextBeat = 0; }
   /** Where my robot is: { x, z, heading, walk 0..1, spot: the spot I play, or -1 }. Call it as often as you like. */
   place(p) { this.pose = [Math.round(num(p.x, 500) * 100), Math.round(num(p.z, 500) * 100), Math.round(bent(num(p.heading, 1e6)) * 100), Math.round(Math.max(0, Math.min(1, num(p.walk, 1))) * 10), Number.isInteger(p.spot) ? p.spot : -1]; }
+  /** My robot dances: [which, since which beat, 1], or null. Said at once when it begins or ends, and then with every sign of life. */
+  act(word) { if (!word !== !this.emote || word?.[0] !== this.emote?.[0]) this.nextBeat = 0; this.emote = word; }
   /** Where a friend's robot is now, smoothed; null when not known yet. Ask once for each picture. */
   where(id, now = this.now()) { return this.players.get(id)?.walking.at(now) ?? null; }
 
@@ -149,9 +151,9 @@ export class Crew {
   }
   step(p, m, now) { const a = m.p; if (Array.isArray(a) && a.length === 5 && a.every(Number.isFinite) && Number.isFinite(m.t)) p.walking.add(m.t, { x: a[0] / 100, z: a[1] / 100, heading: a[2] / 100, walk: Math.max(0, Math.min(1, a[3] / 10)), spot: a[4] }, now); }
   card(link, m, now, host) {
-    if (!Number.isSafeInteger(m.q)) return; let p = this.players.get(m.f); const name = cleanName(m.n), color = cleanColor(m.c), fresh = !p;
-    if (fresh) { if (this.players.size >= PLAYERS - 1 && !this.makeRoom(now)) return; p = { id: m.f, name, color, host: !!m.h, heard: now, q: -1, cq: -1, last: m.q, missing: 0, walking: new Walk() }; }
-    p.heard = now; if (m.q <= p.cq) return; p.cq = m.q; const other = p.name !== name || p.color !== color; Object.assign(p, { name, color, host: !!m.h });
+    if (!Number.isSafeInteger(m.q)) return; let p = this.players.get(m.f); const name = cleanName(m.n), color = cleanColor(m.c), wear = cleanWear(m.w), fresh = !p;
+    if (fresh) { if (this.players.size >= PLAYERS - 1 && !this.makeRoom(now)) return; p = { id: m.f, name, color, wear, host: !!m.h, heard: now, q: -1, cq: -1, last: m.q, missing: 0, walking: new Walk() }; }
+    p.heard = now; if (m.q <= p.cq) return; p.cq = m.q; const other = p.name !== name || p.color !== color || p.wear !== wear; Object.assign(p, { name, color, wear, emote: cleanEmote(m.e), host: !!m.h });
     if (Array.isArray(m.p) && m.q > p.q) { p.q = m.q; this.step(p, m, now); }
     if (fresh) { this.players.set(p.id, p); this.nextBeat = 0; this.onCome?.(p); } else if (other) this.onLook?.(p);
     if (host) this.send(null, { ...m, d: undefined, h: undefined, l: undefined }, link);
@@ -172,7 +174,7 @@ export class Crew {
       if (this.repeat <= 3) { this.nextPose = Math.max(this.nextPose + 1000 / PER_SECOND, now); this.sentPose = this.pose; this.send(null, { k: 'at', f: this.id, q: ++this.q, t: Math.round(now), p: this.pose }); } else this.nextPose = now;
     }
     if (now >= this.nextBeat && this.links.size) {
-      this.nextBeat = now + (this.half.size || now < this.uneven || !this.room ? BEAT / 4 : BEAT); const m = { k: 'me', f: this.id, q: ++this.q, n: this.name, c: this.color, r: this.room, t: Math.round(now), d: Object.fromEntries([...this.fields.keys()].map((k) => [k, this.sum(k)])) }; if (this.pose) m.p = this.pose; if (this.role === 'host') { m.h = 1; m.l = [...this.players.keys()]; } this.send(null, m);
+      this.nextBeat = now + (this.half.size || now < this.uneven || !this.room ? BEAT / 4 : BEAT); const m = { k: 'me', f: this.id, q: ++this.q, n: this.name, c: this.color, r: this.room, t: Math.round(now), d: Object.fromEntries([...this.fields.keys()].map((k) => [k, this.sum(k)])) }; if (this.wear) m.w = this.wear; if (this.emote) m.e = this.emote; if (this.pose) m.p = this.pose; if (this.role === 'host') { m.h = 1; m.l = [...this.players.keys()]; } this.send(null, m);
     }
     // Without a line to the host (it is being replaced) nobody can be heard, so nobody is given up.
     if (this.role === 'guest' && !this.links.size) this.patience(now); else if (now > this.quietTill || this.role === 'host') for (const p of [...this.players.values()]) if (now - p.heard > GONE) { if (this.role === 'host') this.gone(p.id); else this.drop(p.id); }
@@ -187,7 +189,7 @@ const WHY = {
 /** Reads Wavehouse's room, and keeps one line of our own to whoever hosts it. */
 export class StudioLine {
   /** @param {object} desk what desk.js hands over in onReady  @param {{name?: string, color?: string}} me */
-  constructor(desk, me = {}) {
+  constructor(desk, me = {}) { // me: name, color, wear
     this.desk = desk; this.lines = new Map(); this.out = null; this.key = ''; this.onStatus = null; this.lastStatus = ''; this.sent = { count: 0, bytes: 0 };
     this.crew = new Crew({ ...me, send: (to, m, except) => this.send(to, m, except) });
     desk.onStudio = (c) => this.answer(c); this.timer = setInterval(() => { this.care(); this.crew.tick(); }, 33);

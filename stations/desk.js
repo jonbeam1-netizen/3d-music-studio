@@ -1,5 +1,5 @@
 // The big desk: the full Wavehouse opens out of the big screen, and the screen shows the song (or the loudness) while
-// everybody walks around. The song goes through the studio's own volume, meter and mute.
+// everybody walks around. The song goes through the studio's own volume, meter and mute, and belongs to that floor.
 import * as T from '../lib/three.module.min.js';
 import { Desk } from '../desk/desk.js';
 import { linkOf } from '../desk/clock.js';
@@ -15,7 +15,7 @@ export function deskStation({ scene, camera, sound, clock, meter, mute, wake, ti
   let drawn = false, bus = null, begun = null; // the song's way into the studio's sound; it may be asked for before the studio's own sound stands
   const desk = new Desk({
     context: () => { wake(); return sound.context; }, mute, test,
-    out: () => { const c = sound.context; if (!c) return null; if (bus?.context !== c) { bus = c.createGain(); sound.start().then(() => bus.connect(sound.sum || sound.out), () => {}); } return bus; },
+    out: () => { const c = sound.context; if (!c) return null; if (bus?.context !== c) { bus = c.createGain(); sound.start().then(() => bus.connect(sound.from('studio')), () => {}); } return bus; },
     onOpen: () => { covered(true); curtain(settle); }, onClose: () => { covered(false); left(); }, onReady: (inside) => { furnish(inside); if (!desk.isOpen && !drawn) desk.frame.style.visibility = 'hidden'; if (desk.isOpen) settle(); clock.attach(linkOf(inside)); ready?.(inside); },
   });
   /** Wavehouse moves in: no second way into a room, and a new song takes the tempo the studio has. */

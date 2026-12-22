@@ -7,7 +7,6 @@ import { makeEnv } from '../core/envmap.js';
 import { setAnisotropy } from '../core/textures.js';
 import { buildRoom } from '../world/room.js';
 import { FollowCamera } from '../camera/follow.js';
-import { sight } from '../core/materials.js';
 import { pick } from '../gear/gear.js';
 import { Spots } from '../gear/spots.js';
 import { Clock } from '../gear/steps.js';
@@ -62,7 +61,7 @@ const env = { ground: room.groundY, solids: room.solids, beat: null };
 function tick(dt) {
   time += dt; let sx = 0, sy = 0; if (!using) for (const k of keys) { sx += WALK[k][0]; sy += WALK[k][1]; } const len = Math.hypot(sx, sy); if (len) { const fx = -Math.sin(follow.heading), fz = -Math.cos(follow.heading); robot.move.x = (fx * sy - fz * sx) / len; robot.move.z = (fz * sy + fx * sx) / len; robot.move.k = 1; } else robot.move.k = 0;
   if (using && (robot.pose || robot.goal?.done || robot.goal?.near < 0.3 || robot.goal?.t > 3.4)) { const h = using.hands, f = (o) => ({ ...o, p: at(o.p), dir: turned(o.dir), palm: turned(o.palm) }); robot.pose = { L: f(h.L), R: f(h.R), look: at(h.look) }; }
-  clock.update(dt); spots.update(dt, null); robot.friend = using ? camera.position : null; robot.update(dt, env); if (!fixed) follow.update(dt, robot, room.groundY(robot.x, robot.z)); room.update(time, dt, 0); room.dust.high.value = post.h; shadows.update(dt, robot); sight.to.value.set(robot.x, 1, robot.z).applyMatrix4(camera.matrixWorldInverse); sight.k.value = fixed ? 0 : 1 - follow.mix;
+  clock.update(dt); spots.update(dt, null); robot.friend = using ? camera.position : null; robot.update(dt, env); if (!fixed) follow.update(dt, robot, room.groundY(robot.x, robot.z)); room.update(time, dt, 0); room.dust.high.value = post.h; shadows.update(dt, robot);
   const t0 = performance.now(); desk.update(dt, camera.position); cost += (performance.now() - t0 - cost) * 0.05;
 }
 function draw() { picture.draw(time); document.getElementById('hint').textContent = using ? using.hint : 'Walk: WASD. Look: drag. Use the desk: E, or the button above. This page is silent until you press Sound.'; for (const b of picks) b.setAttribute('aria-pressed', String(b.on())); }

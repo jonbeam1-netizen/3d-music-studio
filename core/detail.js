@@ -69,18 +69,20 @@ export class Detail {
   /** Everything in full, for drawing the still shadows. */
   all() { for (const s of this.small) s.o.visible = true; for (const m of this.list) m.userData.lod.now ? fill(m) : m.geometry.setDrawRange(0, m.userData.lod.near); }
   /** k: how far things stay fine; dot: size in screen dots below which a thing is left out */
-  update(camera, high) {
+  update(camera, high) { // what core/floors.js leaves out of this picture costs nothing here either
     const per = 2 * Math.tan(camera.fov * Math.PI / 360) / high * this.dot;
     for (const s of this.small) s.o.visible = s.size > Math.hypot(s.at.x - camera.position.x, s.at.z - camera.position.z) * per * (s.o.visible ? 3.6 : 4);
     if (this.melt > 0.7) { const m = this.list.find((q) => q.userData.lod.now && !(q.userData.lod.done >= q.userData.lod.sizes.length)); if (m) coarser(m, performance.now() + 1.5); }
     let turn = 2; // big pieces of the room: at most two in one picture
     for (const m of this.list) {
+      if (!m.visible || m.parent?.visible === false) continue;
       if (m.userData.lod.now) {
         const L = m.userData.lod, f = L.from, c = camera.position, far = m.geometry.boundingBox.distanceToPoint(c); if (!m.userData.shell) m.renderOrder = 1 + Math.min(30, Math.max(0.3, far));
         if (turn && (!f || f.k !== this.k || Math.abs(f.per / per - 1) > 0.05 || Math.hypot(f.x - c.x, f.y - c.y, f.z - c.z) > 0.4 + 0.12 * far)) { turn--; fill(m, c, 4.6 * this.k, per, per / this.dot * this.melt); L.from = { x: c.x, y: c.y, z: c.z, k: this.k, per }; }
         continue;
       }
-      const L = m.userData.lod, at = m.userData.at, d = Math.max(0.3, at ? Math.hypot(at.x - camera.position.x, at.z - camera.position.z) - 0.3 : m.geometry.boundingBox.distanceToPoint(camera.position)), least = d * per;
+      const L = m.userData.lod, at = m.userData.at; if (at?.bones && m.boundingSphere) m.boundingSphere.center.y = at.bones.pelvis.position.y + 0.1; // robots go downstairs
+      const d = Math.max(0.3, at ? Math.hypot(at.x - camera.position.x, at.z - camera.position.z) - 0.3 : m.geometry.boundingBox.distanceToPoint(camera.position)), least = d * per;
       if (!m.userData.shell && !at) m.renderOrder = 1 + Math.min(30, d); // near things first, so what they cover is never worked out
       if (L.minis && at) { const w = d * per / this.dot * this.melt, k = w > L.minis[1].cell ? 1 : w > L.minis[0].cell ? 0 : -1; if (k >= 0) { m.geometry.setDrawRange(L.minis[k].start, L.minis[k].count); continue; } } // core/thin.js
       L.far = d > (L.far ? 4.2 : 4.6) * this.k * (at ? 0.6 : 1); // machines and robots have more in them than the furniture

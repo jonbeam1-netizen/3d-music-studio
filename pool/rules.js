@@ -59,13 +59,13 @@ function back(balls, b, z0, dir) { const lim = GEO.halfL - R * 1.5; let z = z0; 
 
 /** One shot, or a table at rest. */
 export class Play {
-  constructor(balls) { this.balls = balls; this.time = 0; /** things to hear and to show */ this.events = []; this.rest = true; this.potted = []; }
+  constructor(balls) { this.balls = balls; this.time = 0; /** things to hear and to show */ this.events = []; this.rest = true; /** when the cue ball went */ this.gone = -9; }
   shoot(dirX, dirZ, speed) { strike(this.balls[0], { dirX, dirZ, speed }, GEO, K, this.events); this.rest = false; }
   /** One step of 1/60 second. */
   step() {
     if (this.rest) return; const n = this.events.length; simulateTick(this, GEO, K, this.events); this.time += TICK;
     for (let i = n; i < this.events.length; i++) { const e = this.events[i]; if (e.type === 'pocket') { const b = this.balls[e.ball]; b.nth = this.balls.filter((q) => q !== b && q.where === 'potted' && q.pocket === b.pocket).length; } }
-    if (allAtRest(this) || this.time > 60) this.settle();
+    if (this.balls[0].where !== 'table' && this.gone < 0) this.gone = this.time; if ((allAtRest(this) && this.time > this.gone + 0.9) || this.time > 60) this.settle(); // a moment to see that it fell in, before it comes back
   }
   settle() {
     for (const b of this.balls) if (b.moving) { b.moving = false; b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; }

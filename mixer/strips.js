@@ -53,7 +53,7 @@ export function besideStrip(mixer, levelAt, members = ['bowls', 'dice', 'floor']
  *  Something new is one more line here. soon: true = it has a sound already but does not stand in the room yet: take that out when it does. */
 const BIG = [
   { id: 'drumSet', name: 'Drums', color: '#e0655c', what: 'the drum set' },
-  { id: 'deck', soon: true, name: 'DJ deck', color: '#8f8cf0', what: 'the DJ deck', role: 'beside' }, // whole songs: the starting mixes leave it in the middle
+  { id: 'deck', name: 'DJ deck', color: '#8f8cf0', what: 'the DJ deck', role: 'beside' }, // whole songs: the starting mixes leave it in the middle
   { id: 'tubes', name: 'Tube drums', color: '#5fce8a', what: 'the tube drums', role: 'drums' },
 ];
 /** All strips of the studio's desk in their order: the tables, then everything that stands by itself. tables = the strips of the gear spots. */

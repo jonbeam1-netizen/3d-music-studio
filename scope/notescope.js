@@ -18,7 +18,7 @@ const dials = [
   { id: 'source', x: 0.0880, z: -0.0580, s: 0, label: 'LISTEN TO', h: 0.0070, th: 0.0068, steps: LISTEN, long, def: 0, tip: 'What you look at: all, a gear spot, or a test tone' },
   { id: 'turn', x: 0.1860, z: -0.0580, s: 0, label: 'TURN', h: 0.0070, min: -6, max: 6, def: 0, tip: 'Turns the whole circle. Put your key at the top', show: (v) => noteOf(((Math.round(v) % 12) + 12) % 12).replace(/\d/, '') + ' at the top' },
   { id: 'gain', x: C[0], z: 0.0210, s: 1, label: 'SIZE', h: 0.0062, def: 0.5, tip: 'Makes soft sounds reach further out' }, { id: 'calm', x: C[1], z: 0.0210, s: 1, label: 'CALM', h: 0.0062, def: 0.25, tip: 'Quick shows every hit, slow shows the chord' }, { id: 'after', x: C[2], z: 0.0210, s: 1, label: 'AFTERGLOW', h: 0.0062, def: 0.45, tip: 'How long the light stays on the glass' },
-  { id: 'bright', x: C[0], z: 0.0720, s: 1, label: 'BRIGHT', low: -0.0015, h: 0.0062, def: 0.5, tip: 'How strong the beam is' }, { id: 'focus', x: C[1], z: 0.0720, s: 1, label: 'FOCUS', h: 0.0062, def: 0.8, tip: 'Sharp or soft line' }, { id: 'light', x: C[2], z: 0.0720, s: 1, label: 'SCALE LIGHT', h: 0.0062, def: 0.55, tip: 'The orange lamp behind the letters' },
+  { id: 'bright', x: C[0], z: 0.0720, s: 1, label: 'BRIGHT', low: -0.0015, h: 0.0062, def: 0.5, tip: 'How strong the beam is' }, { id: 'sharp', x: C[1], z: 0.0720, s: 1, label: 'FOCUS', h: 0.0062, def: 0.5, old: ['focus', 0.8], tip: 'Left: soft and puffy. Right: thinner and finer, down to a hair. Double click: as it was' }, { id: 'light', x: C[2], z: 0.0720, s: 1, label: 'SCALE LIGHT', h: 0.0062, def: 0.55, tip: 'The orange lamp behind the letters' },
   { id: 'test', x: C[0], z: 0.1250, s: 1, label: 'TEST TONE', h: 0.0062, steps: ['CHORD', 'WALK', 'ONE', 'SAW'], words: ['CHORD', 'WALK', 'ONE', 'SAW'], long: ['a chord', 'notes walking up and down', 'one plain note', 'one buzzing note'], th: 0.0052, out: 1.5, def: 1, tip: 'For LISTEN TO on TEST' }, { id: 'tone', x: C[1], z: 0.1250, s: 1, label: 'TEST PITCH', h: 0.0062, steps: Array.from({ length: 73 }, (_, i) => noteOf(i + 24)), plain: true, def: 36, tip: 'Pitch of the test tone', show: (v) => noteOf(v + 24) },
 ];
 const SAY = ['ROUND: WHICH NOTE.  FURTHER OUT: LOUDER', 'DEEP NOTES INSIDE, HIGH NOTES OUTSIDE', 'THE WAVE ITSELF, BENT INTO A RING', 'UP: BOTH SPEAKERS ALIKE.  FLAT: THEY CANCEL'];
@@ -74,7 +74,7 @@ export class NoteScope extends Machine {
   }
   trace(dt) {
     const { v, feed, tube, pitch } = this, pen = tube.pens[0].start(), a = this.from, b = feed.head, rate = feed.rate, heat = this.gu.heat.value; if (v.source === 7) this.own.set(SHAPES[v.test], hz(v.tone + 24), 0.55); const src = this.source(v.source);
-    tube.power = 1.1 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); tube.sigma = 0.030 + 0.17 * Math.pow(1 - v.focus, 2) + 0.012 * v.bright; tube.fast = 0.026; tube.slow = 0.06 * Math.pow(70, v.after); this.seconds[0] = 0;
+    tube.power = 1.1 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); this.line(0.8, 0.030, 0.17, 0.012); tube.fast = 0.026; tube.slow = 0.06 * Math.pow(70, v.after); this.seconds[0] = 0;
     if (v.freeze) { if (!this.frozen) this.frozen = true; tube.fast = tube.slow = Infinity; tube.power = 0; return; } this.frozen = false;
     const gain = 0.12 * Math.pow(64, v.gain), g = 0.375 * Math.pow(256, v.gain), top = v.turn / 12 * TAU;
     if (v.mode < 3) { pitch.setRate(rate); pitch.feed(src, a, b, tube.level === 'low'); pitch.settle(dt, v.calm, gain); }

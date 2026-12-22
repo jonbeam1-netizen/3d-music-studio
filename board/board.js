@@ -151,6 +151,8 @@ export function build({ materials, clock }) {
     },
     release(id) { const c = by[id]; if (!c) return; c.held = false; if (c.moves) c.moves.held = false; },
     letGo() { for (const c of controls) { c.held = false; if (c.moves) c.moves.held = false; } },
+    /** Double click on a knob or the rocker: back to its starting place. */
+    toStart(id) { const c = by[id], k = c?.param && !c.moves && c.kind !== 'button' ? values.k.get(c.param) : null; if (!k) return false; c.raw = undefined; values.set(c.param, k.default); changed = true; return true; },
     turn(id, amount, dx = 0, dy = 0) {
       const c = by[id]; if (!c) return;
       if (c.moves) { // hops one place for every bit it is pulled

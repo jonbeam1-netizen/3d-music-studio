@@ -10,8 +10,8 @@ import { ToneSource } from './tones.js';
 import { Tube, glassGeo, glassMaterial } from './beam.js';
 
 /** The LISTEN TO knob of every scope. Saved settings hold the number, so new ones go to the end. */
-export const LISTEN = ['ALL', '1', '2', '3', '4', '5', '6', 'TEST', 'SYN', 'X Y', 'BOWLS', 'DICE', 'FLOOR', 'DRUMS'], TEST = 7, WALL = 8, XY = 9;
-export const LONG = ['everything', ...[1, 2, 3, 4, 5, 6].map((n) => 'gear spot ' + n), 'the test tone', 'the giant synth', 'SCOPE X and SCOPE Y of the giant synth', 'the singing bowls', 'the dice orchestra', 'the floor of lights', 'the drum set'];
+export const LISTEN = ['ALL', '1', '2', '3', '4', '5', '6', 'TEST', 'SYN', 'X Y', 'BOWLS', 'DICE', 'FLOOR', 'DRUMS', 'DECK'], TEST = 7, WALL = 8, XY = 9;
+export const LONG = ['everything', ...[1, 2, 3, 4, 5, 6].map((n) => 'gear spot ' + n), 'the test tone', 'the giant synth', 'SCOPE X and SCOPE Y of the giant synth', 'the singing bowls', 'the dice orchestra', 'the floor of lights', 'the drum set', 'the DJ deck'];
 export const sourceOf = (v) => SOURCES[v > TEST ? v - 1 : v];
 /** The words of LISTEN TO right of the knob stand in even rows, or they would touch: [to the side, down, letter size at most], in knob sizes. More words: closer rows and smaller letters, because there is no room above or below. */
 const ROWS = Array.from({ length: LISTEN.length - TEST }, (_, i, { length: n } = LISTEN.slice(TEST)) => { const top = -1.10, step = 2.04 / (n - 1), z = top + i * step; return [Math.max(z > 0 ? 0.62 : 0.36, Math.sqrt(Math.max(0, 1 - z * z))), z, step * 0.84]; });
@@ -81,19 +81,29 @@ export class Machine {
   // ---- the shape of a piece of gear ----
   plug(p) { this.port = this.values.port = p; }
   data() { return { params: this.values.all(), pattern: null }; }
-  load(d) { this.letGo(); this.values.load({ ...this.first, ...(d?.params || {}) }); this.tube.wipe = true; this.reset?.(); }
+  /** How thick the line is. FOCUS in the middle: as it was made; to the left soft, to the right thinner and thinner, with less light around it. was, a, b, c: the shape of the soft half. */
+  line(was, a, b, c) {
+    const { v, tube } = this, soft = was * Math.min(1, v.sharp * 2), k = Math.max(0, v.sharp * 2 - 1); tube.sigma = (a + b * (1 - soft) ** 2 + c * v.bright) * 0.18 ** k;
+    tube.power *= 0.32 ** k; this.gu.glowK.value = 0.25 ** k; // a thin line holds all its light in little room: without this it would only get brighter
+  }
+  load(d) {
+    const old = this.o.dials.find((k) => k.old), p = d?.params; if (old && Number.isFinite(p?.[old.old[0]]) && p[old.id] === undefined) d = { ...d, params: { ...p, [old.id]: 0.5 * Math.min(1, p[old.old[0]] / old.old[1]) } }; // saved before FOCUS could go finer
+    this.letGo(); this.values.load({ ...this.first, ...(d?.params || {}) }); this.tube.wipe = true; this.reset?.();
+  }
   start() {} stop() { this.letGo(); }
   /** Which starting view is on, or -1 once a knob was turned. */
-  current() { const { v } = this, sets = this.sets ??= this.o.views.map((w) => Object.entries(w.params).filter((p) => !w.any?.includes(p[0]))); next: for (let i = 0; i < sets.length; i++) { for (const p of sets[i]) if (Math.abs(v[p[0]] - p[1]) >= 1e-6 && !this.free(p[0], p[1], v[p[0]])) continue next; return i; } return -1; }
-  /** A view that looks at music leaves the chosen gear alone. */
+  current() { const { v } = this, sets = this.sets ??= this.o.views.map((w) => Object.entries(w.params).filter((p) => p[0] !== 'sharp' && !w.any?.includes(p[0]))); next: for (let i = 0; i < sets.length; i++) { for (const p of sets[i]) if (Math.abs(v[p[0]] - p[1]) >= 1e-6 && !this.free(p[0], p[1], v[p[0]])) continue next; return i; } return -1; }
+  /** A view that looks at music leaves the chosen gear alone; every view leaves FOCUS alone: how fine the line is, is taste. */
   free(id, wants, has) { return (id === 'source' || id === 'src1' || id === 'src2') && wants < TEST && (has < TEST || has === WALL || has > XY); }
-  choose(i) { const w = this.o.views[i]; if (!w) return; if (w.again && this.current() === i) { w.again(this); return; } for (const id in w.params) if (!w.any?.includes(id) && !this.free(id, w.params[id], this.v[id])) this.values.set(id, w.params[id]); w.enter?.(this); this.reset?.(); } // any: values the view does not care about; again: pressed while it is on
+  choose(i) { const w = this.o.views[i]; if (!w) return; if (w.again && this.current() === i) { w.again(this); return; } for (const id in w.params) if (id !== 'sharp' && !w.any?.includes(id) && !this.free(id, w.params[id], this.v[id])) this.values.set(id, w.params[id]); w.enter?.(this); this.reset?.(); } // any: values the view does not care about; again: pressed while it is on
   press(id) {
     const c = this.by[id]; if (!c) return; c.held = true; this.touched = c; this.touch = 4; this.moved = false; if (c.kind === 'knob') return; c.down = 1; const v = this.values;
     if (c.what === 'view') this.choose(c.view); else if (c.what === 'toggle') v.set(c.id, v.v[c.id] ? 0 : 1); else if (c.what === 'pick') v.set(c.of, c.is); else this.push?.(id);
   }
   release(id) { const c = this.by[id]; if (!c || !c.held) return; c.held = false; if (c.kind === 'knob' && c.steps && !c.plain && !this.moved) { const k = this.values.k.get(c.id), n = this.v[c.id] + 1; this.values.set(c.id, n > k.max ? k.min : n); } } // a click on a knob with steps = one step on
   letGo() { for (const c of this.controls || []) c.held = false; }
+  /** Double click on a knob: back to its starting place. */
+  toStart(id) { const c = this.by[id], k = c?.kind === 'knob' ? this.values.k.get(c.id) : null; if (!k) return false; c.raw = undefined; this.values.set(c.id, this.first?.[c.id] ?? k.default); this.touched = c; this.touch = 4; return true; }
   turn(id, amount) { const c = this.by[id]; if (c?.kind !== 'knob') return; if (Math.abs(amount) > 0.004) this.moved = true; drag(c, this.values, amount * (c.gear || 1)); this.touched = c; this.touch = 4; }
   key(code, down) {
     const n = /^Digit([1-9])$/.exec(code); if (n && this.by['view' + (n[1] - 1)]) { down ? this.press('view' + (n[1] - 1)) : this.release('view' + (n[1] - 1)); return 'view' + (n[1] - 1); }

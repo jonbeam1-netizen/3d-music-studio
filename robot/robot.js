@@ -11,6 +11,7 @@ import { Gait } from './gait.js';
 import { Veil } from './clear.js';
 import { makeSticks } from './sticks.js';
 import { sit } from './seat.js';
+import { Emotes } from './emotes.js';
 
 const SPEED = 1.62, UP = V(0, 1, 0);
 const LEG = DIM.thigh + DIM.shin;
@@ -61,7 +62,7 @@ export class Robot {
     this.sp = { pose: new Spring(0, 0.95, 0.95), shift: new Spring(0, 0.7, 0.95), hip: new Spring(0.89, 4.2, 0.62), sway: new Spring(0, 2.4, 0.7), lean: new Spring(0, 2.2, 0.55), roll: new Spring(0, 2.0, 0.55), yaw: new Spring(0, 3, 0.7), armL: new Spring(0, 2.6, 0.55), armR: new Spring(0, 2.6, 0.55), elL: new Spring(0.3, 2.8, 0.5), elR: new Spring(0.3, 2.8, 0.5), headY: new Spring(0, 1.7, 0.62), headP: new Spring(0, 2.1, 0.5), headR: new Spring(0, 1.8, 0.45), ant: new Spring(0, 3.6, 0.13), antS: new Spring(0, 3.3, 0.13), walk: new Spring(0, 1.6, 0.9), phones: new Spring(0, 0.62, 0.95) };
     this.look = { yaw: 0, pitch: 0, next: 1.5, ex: 0, ey: 0 }; this.blink = 2; this.shift = { v: 0, next: 3 }; this.gesture = { on: 0, next: 9 };
     this.color = new T.Color(); this.glow = new T.Color(); this.last = { x: 0, z: 0, v: 0, py: 0 };
-    this.fit(); this.setColor('#2fa79b'); this.place(0, 0, 0);
+    /** dances and the like (robot/emotes.js): emote.start(1, beat, bpm), emote.stop() */ this.emote = new Emotes(this); this.fit(); this.setColor('#2fa79b'); this.place(0, 0, 0);
   }
   /** Cables on the head */
   grow(cables) { for (const h of hairOf(this.wear, this.head)) cables.addFree('face', h.p, h.d, h.len, h.c, h.r, h); }
@@ -76,7 +77,7 @@ export class Robot {
   }
   /** Bones that sit elsewhere on another head */
   fit() { for (const [n, s] of [['ant1', -1], ['ant3', 1]]) this.bones[n].position.copy(this.head.foot(s, this.wear)); }
-  shine() { const [h, s, l, power] = GLOW[this.wear.glow]; this.glow.setHSL(h, s, l); this.mats.glow.color.copy(this.glow).multiplyScalar(power); }
+  shine(dim = 1) { const [h, s, l, power] = GLOW[this.wear.glow]; this.glow.setHSL(h, s, l); this.mats.glow.color.copy(this.glow).multiplyScalar(power * dim); }
   useEnv(tex) { for (const m of [...Object.values(this.mats), this.cables.mesh.material, this.sticks.L.material]) if (m.isMeshStandardMaterial) { m.envMap = tex; m.envMapIntensity = m === this.mats.visor ? 1.5 : 1.0; } this.veil.useEnv(); }
   /** Goes see-through softly, or solid again. amount: 0 solid .. 1 see-through; part: 'all', or only 'armL', 'armR', 'head'. seconds: 0 = at once */
   clear(amount, part = 'all', seconds) { this.veil.want(part, amount, seconds); }
@@ -88,7 +89,7 @@ export class Robot {
     this.shine();
   }
   place(x, z, heading = this.heading) {
-    this.x = x; this.z = z; this.heading = heading; this.speed = 0; this.turn = 0; this.goal = null; this.room = 0.27; this.gait.place(x, z, heading); this.last = { x, z, v: 0, py: 0 }; this.cables.reset();
+    this.x = x; this.z = z; this.heading = heading; this.speed = 0; this.turn = 0; this.goal = null; this.room = 0.27; this.gait.place(x, z, heading); this.last = { x, z, v: 0, py: 0 }; /** the next step finds out how high the floor is here */ this.fresh = true; this.cables.reset();
     for (const k of ['walk', 'lean', 'roll', 'armL', 'armR', 'sway', 'pose', 'phones']) this.sp[k].set(0);
   }
   // step: seconds. env: { ground(x,z), solids, beat? }
@@ -99,7 +100,7 @@ export class Robot {
   }
 
   step(dt, env) {
-    this.time += dt; const S = this.sp;
+    this.time += dt; const S = this.sp, act = this.emote; act.go(dt, env);
     // ---- where to go ----
     let mx = this.move.x, mz = this.move.z, k = this.move.k, face = null;
     if (this.goal) { // walk by itself to a spot and turn to face the gear
@@ -109,10 +110,10 @@ export class Robot {
       g.near = d; g.done = d < 0.06 && Math.abs(wrapAngle(g.heading - this.heading)) < 0.08;
     }
     else this.slide = 0;
-    const want = k > 0.01 ? Math.atan2(mx, mz) : this.heading, h0 = this.heading;
+    const sin0 = Math.sin(this.heading), cos0 = Math.cos(this.heading), want = k > 0.01 ? Math.atan2(mx, mz) : this.heading, h0 = this.heading;
     let target;
     if (face !== null) { this.faceK = Math.min(1, (this.faceK || 0) + dt * 5); const off = wrapAngle(face - this.heading), max = 4.2 * this.faceK; this.heading += clamp(off * (1 - Math.exp(-7 * dt)), -max * dt, max * dt); target = 0; if (k > 0.01) { this.x += mx * k * SPEED * 0.55 * dt; this.z += mz * k * SPEED * 0.55 * dt; } } // side-step the last bit
-    else { this.faceK = 0; const off = wrapAngle(want - this.heading), max = lerp(6.6, 5.0, smooth(0.2, 1.4, this.speed)); this.heading += clamp(off * (1 - Math.exp(-10 * dt)), -max * dt, max * dt); target = k > 0.01 ? k * SPEED * smooth(-0.1, 0.75, Math.cos(off)) : 0; }
+    else { this.faceK = 0; const off = wrapAngle(want - this.heading), max = lerp(6.6, 5.0, smooth(0.2, 1.4, this.speed)); this.heading += clamp(off * (1 - Math.exp(-10 * dt)), -max * dt, max * dt); target = k > 0.01 ? k * ((env.tread?.(this.x, this.z) || env.tread?.(this.x + sin0 * 0.55, this.z + cos0 * 0.55)) ? 0.5 : 1) * SPEED * smooth(-0.1, 0.75, Math.cos(off)) : 0; }
     this.heading = wrapAngle(this.heading); this.turn = damp(this.turn, wrapAngle(this.heading - h0) / dt, 14, dt);
     this.speed = damp(this.speed, target, target > this.speed ? 5.5 : 8, dt); if (this.speed < 0.004) this.speed = 0;
     const sin = Math.sin(this.heading), cos = Math.cos(this.heading), x0 = this.x, z0 = this.z;
@@ -120,7 +121,7 @@ export class Robot {
     if (this.goal || this.pose) this.room = 0.2; else this.room = Math.min(0.27, this.room + dt * 0.12); // stands close at gear, then eases back out
     if (env.solids && !this.goal && !this.pose) { if (env.solids.push(this, this.room)) { const got = ((this.x - x0) * sin + (this.z - z0) * cos) / dt; this.speed = clamp(got, 0, this.speed); } }
     const acc = (this.speed - this.last.v) / dt; this.last.v = this.speed;
-    this.gait.update(dt, { x: this.x, z: this.z, heading: this.heading, turn: this.turn, speed: this.speed, wants: k > 0.01, off: wrapAngle((face ?? want) - this.heading), rate: this.wander }, env.ground);
+    this.gait.tread = env.tread; act.settled(); if (act.on) act.feet(dt, env.ground); else this.gait.update(dt, { x: this.x, z: this.z, heading: this.heading, turn: this.turn, speed: this.speed, wants: k > 0.01, off: wrapAngle((face ?? want) - this.heading), rate: this.wander }, env.ground); act.down(dt);
 
     // ---- rhythm ----
     if (env.beat != null) this.beat = env.beat; else this.beat += dt * this.bpm / 60;
@@ -139,7 +140,10 @@ export class Robot {
       const an = this.ankle(f), hx = this.x + cos * f.side * DIM.hip, hz = this.z - sin * f.side * DIM.hip, r = Math.hypot(an.x - hx, an.z - hz);
       const l = an.y + Math.sqrt(Math.max(0.01, (LEG * 0.992) ** 2 - r * r)) + DIM.hipDrop + (f.air ? 0.05 * Math.sin(f.s * Math.PI) : 0); a[f.side] = an; limit = Math.min(limit, l);
     }
-    const floor = env.ground(this.x, this.z), stand = floor + 0.902 - 0.013 * pulse * groove - 0.004 * Math.abs(weight) * still - (this.pose ? 0.02 : 0);
+    const floor = env.ground(this.x, this.z) + (env.ramp ? env.ramp(this.x, this.z) : 0); // ramp: on stairs the body glides, only the feet take the steps
+    if (this.fresh) { this.fresh = false; S.hip.set(floor + 0.89); this.last.py = floor + 0.89; } const front = env.ramp ? env.ground(this.x + sin * 0.3, this.z + cos * 0.3) + env.ramp(this.x + sin * 0.3, this.z + cos * 0.3) : floor;
+    this.knees = damp(this.knees || 0, clamp((floor - front) / 0.186, 0, 1) * smooth(0.1, 0.5, this.speed), 7, dt); // downstairs with soft knees, so that the lower foot reaches its step without a jolt
+    const stand = floor + 0.902 - 0.085 * this.knees - 0.013 * pulse * groove - 0.004 * Math.abs(weight) * still - (this.pose ? 0.02 : 0);
     const hipY = Math.min(S.hip.step(Math.min(stand + 0.012 * w, limit), dt), limit + 0.004); if (S.hip.x > limit + 0.004) S.hip.x = limit + 0.004;
     const lean = S.lean.step(0.055 * w + clamp(acc * 0.028, -0.12, 0.12), dt), roll = S.roll.step(clamp(-this.turn * this.speed * 0.03, -0.12, 0.12), dt);
     const twist = S.yaw.step(-0.17 * stride * w, dt), breathe = Math.sin(this.time * 1.9);
@@ -154,6 +158,8 @@ export class Robot {
     B.spine.rotation.set(0.05 + lean * 0.4 + 0.10 * pk + 0.01 * pulse * groove, -twist * 0.8, roll * 0.25 + clamp(lifted, -1, 1) * 0.035 * w + weight * 0.045 * still - side * 0.45);
     B.chest.rotation.set(0.045 + lean * 0.35 + 0.008 * breathe * still + 0.022 * pulse * groove + 0.13 * pk, -twist * 1.35 + 0.05 * Math.sin(this.beat * Math.PI) * groove + side * 0.5, roll * 0.25 + weight * 0.03 * still);
 
+    const bow = this.bow = damp(this.bow || 0, P?.bow || 0, 5.5, dt); if (bow > 0.001) { B.pelvis.position.y -= 0.05 * bow; B.pelvis.position.z -= 0.16 * bow; B.pelvis.rotation.x += 0.50 * bow; B.spine.rotation.x += 0.32 * bow; B.chest.rotation.x += 0.25 * bow; } // bent over, at the pool table
+
     // ---- where to look ----
     const l = this.look; l.next -= dt;
     if (l.next < 0) { if (w > 0.4) { l.yaw = this.R.range(-0.3, 0.3); l.pitch = this.R.range(-0.05, 0.08); l.next = this.R.range(1.2, 3); } else { l.yaw = this.R() < 0.3 ? 0 : this.R.range(-0.85, 0.85); l.pitch = this.R.range(-0.14, 0.18); l.next = this.R.range(1.2, 3.6); } }
@@ -165,19 +171,20 @@ export class Robot {
     const hy = S.headY.step(ly, dt), hp = S.headP.step(lp + pulse * groove * (P ? 0.15 : 0.085) - acc * 0.012, dt), hr = S.headR.step(-hy * 0.10 - roll * 0.6 + 0.03 * stride * w + 0.05 * Math.sin(this.beat * Math.PI) * groove, dt);
     const chestPitch = B.pelvis.rotation.x + B.spine.rotation.x + B.chest.rotation.x, chestYaw = B.pelvis.rotation.y + B.spine.rotation.y + B.chest.rotation.y;
     B.neck.rotation.set(0.10 + (hp - chestPitch) * 0.35, (hy - chestYaw) * 0.35, hr * 0.4); B.head.rotation.set((hp - chestPitch) * 0.65 - 0.10, (hy - chestYaw) * 0.65, hr * 0.6);
+    const feel = act.k > 0 ? act.body(B, floor, limit, dt) : null; // an emote takes over, softly
     // eyes run ahead of the head, and blink
     l.ex = damp(l.ex, clamp((ly - hy) * 0.9, -0.24, 0.24) + 0.05 * Math.sin(this.time * 0.9), 16, dt); l.ey = damp(l.ey, clamp((lp - hp) * -0.6, -0.16, 0.16), 16, dt);
     this.blink -= dt; if (this.blink < -0.15) this.blink = this.R() < 0.2 ? 0.12 : this.R.range(1.8, 5);
     const shut = this.blink < 0 ? Math.abs(-this.blink / 0.075 - 1) : 1, soft = env.beat != null ? 0.80 - 0.12 * pulse : 1;
     const tilt = (this.turn * 0.12 - this.sp.headY.v * 0.10), bob = clamp(-acc * 0.03 - S.headP.v * 0.12 + (hipY - this.last.py) / dt * 0.12 * w, -0.5, 0.5); this.last.py = hipY;
-    const an = S.ant.step(bob, dt), as = S.antS.step(clamp(tilt, -0.5, 0.5), dt);
-    moveFace(B, this.head, this.wear, { l, shut, soft, beat: this.beat, pulse, time: this.time, music: env.beat != null, an, as });
+    const an = S.ant.step(bob + (feel?.bob || 0), dt), as = S.antS.step(clamp(tilt + (feel?.tilt || 0), -0.5, 0.5), dt), eyes = feel && act.eyes(); if (eyes) { l.ex = lerp(l.ex, eyes.ex, act.k); l.ey = lerp(l.ey, eyes.ey, act.k); }
+    moveFace(B, this.head, this.wear, { l, shut: eyes ? shut * lerp(1, eyes.open, act.k) : shut, soft, beat: act.on ? act.p : this.beat, pulse, time: this.time, music: env.beat != null || act.on, an, as }); act.light(pulse);
 
     // ---- legs ----
     this.root.updateWorldMatrix(false, false); B.pelvis.updateWorldMatrix(false, true);
     for (const f of this.gait.feet) {
       const n = f.side > 0 ? 'L' : 'R', hip = B['thigh' + n].getWorldPosition(V()), knee = V();
-      const tap = still > 0.9 && !P && f.side < 0 && !f.air && this.gait.idleTime > 1.6 && this.gesture.on <= 0 ? Math.max(0, Math.sin(fr * TAU)) * 0.20 * smooth(1.6, 2.6, this.gait.idleTime) : 0, pitch = f.pitch - tap;
+      const tap = still > 0.9 && !P && !act.k && f.side < 0 && !f.air && this.gait.idleTime > 1.6 && this.gesture.on <= 0 ? Math.max(0, Math.sin(fr * TAU)) * 0.20 * smooth(1.6, 2.6, this.gait.idleTime) : 0, pitch = f.pitch - tap;
       const an2 = tap ? this.ankle({ ...f, pitch }) : a[f.side];
       const yaw = f.yaw, py = lerp(yaw, this.heading, 0.35), pole = v1.set(Math.sin(this.heading + wrapAngle(yaw - this.heading) * 0.7), 0.12, Math.cos(this.heading + wrapAngle(yaw - this.heading) * 0.7)).clone();
       bend(hip, an2, pole, DIM.thigh, DIM.shin, knee);
@@ -200,6 +207,7 @@ export class Robot {
       for (let f = 0; f < 3; f++) { const c = 0.28 + f * 0.07 + 0.05 * Math.sin(this.time * 1.3 + f + s); B['f' + f + 'a' + n].rotation.set((1 - f) * -0.05, 0, -s * c); B['f' + f + 'b' + n].rotation.set(0, 0, -s * (c + 0.12)); }
       B['tha' + n].rotation.set(-0.3, 0, s * 0.1); B['thb' + n].rotation.set(0.2, 0, -s * 0.3);
     }
+    if (act.k > 0) { act.arms(B); g.on = 0; g.next = Math.max(g.next, 5); }
     B.chest.updateWorldMatrix(true, true);
     if (phones > 0.002) { // hand to the headphones
       // the hand travels up in front of the shoulder with the elbow out, never past the chin

@@ -106,7 +106,7 @@ export class Post {
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
   render(scene, camera, time) {
     const r = this.r, f = this.final.uniforms;
-    r.setRenderTarget(this.main); r.render(scene, camera);
+    r.setRenderTarget(this.main); this.cut?.show(camera, this.main.width, this.main.height); try { r.render(scene, camera); } finally { this.cut?.hide(); }
     r.autoClear = false;
     if (this.ao && this.a) {
       const u = this.aoMat.uniforms;

@@ -44,8 +44,8 @@ export function buildBody(look) {
   const mats = materials(), skel = new T.Skeleton(list); root.updateMatrixWorld(true); skel.calculateInverses();
   /** All meshes for a look. The body is the same for every robot and made only once. */
   const make = (look) => {
-    const B = new Batch({ skin: true }), index = (n) => bones[n].userData.index, kit = (fn) => { const Q = new Batch({ skin: true }); let cur = 0; fn((name, f) => { cur = index(name); Q.push(rest[name]); f(); Q.pop(); }, (mat, geo, o = {}) => Q.add(mat, geo, { ...o, bone: cur }), Q); return Q; };
-    BODY ??= [kit(trunk), kit(limbs)]; for (const Q of [BODY[0], kit((on, a, Q) => faceParts(clean(look), on, a, Q)), BODY[1]]) for (const [mat, parts] of Q.parts) { if (!B.parts.has(mat)) B.parts.set(mat, []); B.parts.get(mat).push(...parts); }
+    const B = new Batch({ skin: true }), index = (n) => bones[n].userData.index, kit = (fn) => { const Q = new Batch({ skin: true }); let cur = 0; fn((name, f) => { cur = index(name); Q.push(rest[name]); f(); Q.pop(); }, (mat, geo, o = {}) => Q.add(mat, geo, { ...o, bone: cur }), Q, index); return Q; };
+    BODY ??= [kit(trunk), kit(limbs)]; for (const Q of [BODY[0], kit((on, a, Q, index) => faceParts(clean(look), on, a, index)), BODY[1]]) for (const [mat, parts] of Q.parts) { if (!B.parts.has(mat)) B.parts.set(mat, []); B.parts.get(mat).push(...parts); }
     const meshes = B.build(mats, new T.Group()); meshes.visor.castShadow = meshes.glow.castShadow = false; makeFar(B, meshes);
     for (const m of Object.values(meshes)) markParts(m.geometry, list, rest); return meshes;
   };

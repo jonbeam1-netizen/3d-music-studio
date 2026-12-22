@@ -29,6 +29,6 @@ const LOOKS = {
 /** Everything: { shapes, looks } ; small: half pictures */
 export async function loadTable({ small = false } = {}) {
   const maps = ['felt', 'leather', 'net', 'rail', 'side', 'metal', 'cue', 'balls'], [bin, worn, ...pics] = await Promise.all([get('table.bin').then((r) => r.arrayBuffer()), picture('worn', { srgb: false, half: small }), ...maps.map((m) => picture(m, { half: small && m !== 'felt' }))]), P = Object.fromEntries(maps.map((m, i) => [m, pics[i]]));
-  const looks = {}; for (const [k, { map, tint, ...o }] of Object.entries(LOOKS)) looks[k] = patch(new T.MeshStandardMaterial({ vertexColors: true, ...o, ...(map ? { map: P[map] } : {}) }), { see: k !== 'cue' }), tint && looks[k].color.setRGB(...tint);
+  const looks = {}; for (const [k, { map, tint, ...o }] of Object.entries(LOOKS)) looks[k] = patch(new T.MeshStandardMaterial({ vertexColors: true, ...o, ...(map ? { map: P[map] } : {}) })), tint && looks[k].color.setRGB(...tint);
   return { shapes: shapes(bin), looks, balls: P.balls, worn };
 }

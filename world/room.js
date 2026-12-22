@@ -19,6 +19,7 @@ import { Rugs } from './rugs.js';
 import * as P from './props.js';
 import { buildLounge } from './lounge.js';
 import * as N from './nooks.js';
+import { Below, DOOR } from './basement.js';
 
 const W = P.WOOD, H = 3.7;
 export const BOUNDS = { x0: -6, x1: 12.5, z0: -5, z1: 11 };
@@ -28,7 +29,7 @@ const GREEN = '#6d8570';
 export async function buildRoom(scene, { pace = async () => {}, small = false } = {}) {
   const group = new T.Group(); scene.add(group);
   const DA = N.DAIS, step = (x, z) => DA.h * smooth(-0.03, 0.03, Math.min(DA.w / 2 - Math.abs(x - DA.x), DA.d / 2 - Math.abs(z - DA.z)));
-  const M = makeMaterials(), S = new Solids(), rugs = new Rugs(group, step), R = rng(4), gy = (x, z) => rugs.height(x, z);
+  const M = makeMaterials(), S = new Solids(), rugs = new Rugs(group, step), R = rng(4), below = new Below(S), gy = (x, z) => rugs.height(x, z);
   const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wx = x1 - x0, wz = z1 - z0;
   // Shapes are gathered per place, so places out of sight are not drawn.
   const zones = {}, zone = (name) => (zones[name] ??= new Batch());
@@ -39,7 +40,7 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   const plane = (mat, w, h, p, r, c, uvs) => { const g = new T.PlaneGeometry(w, h); B.add(mat, g, { p, r, c, uv: uvs || [w, h, 0, 0] }); };
   plane('floor', wx, wz, [cx, 0, cz], [-Math.PI / 2, 0, 0], '#ffffff');
   plane('wood', wx, wz, [cx, H, cz], [Math.PI / 2, 0, 0], '#8a684c');
-  plane('plaster', wx, H, [cx, H / 2, z0], [0, 0, 0], GREEN);
+  const north = (a, b, y0, y1) => plane('plaster', b - a, y1 - y0, [(a + b) / 2, (y0 + y1) / 2, z0], [0, 0, 0], GREEN, [b - a, y1 - y0, a - x0, y0]); north(x0, DOOR.x0, 0, H); north(DOOR.x1, x1, 0, H); north(DOOR.x0, DOOR.x1, DOOR.h, H); // the hole is the door to the basement
   plane('plaster', wx, H, [cx, H / 2, z1], [0, Math.PI, 0], '#90a293');
   // west wall is brick with a window hole
   const win = [-2.0, 0.8, 1.02, 2.75], [wz0, wz1, wy0, wy1] = win;
@@ -48,7 +49,7 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   // east wall with the garden window
   const g0 = 0.35, g1 = 2.85, gy0 = 1.30, gy1 = 2.85, east = (a, b, y0, y1) => plane('plaster', b - a, y1 - y0, [x1, (y0 + y1) / 2, (a + b) / 2], [0, -Math.PI / 2, 0], '#8ba199', [b - a, y1 - y0, a, y0]);
   east(z0, g0, 0, H); east(g1, z1, 0, H); east(g0, g1, 0, gy0); east(g0, g1, gy1, H);
-  S.box(cx, z0 - 0.5, 30, 1, 0, 0, H); S.box(cx, z1 + 0.5, 30, 1, 0, 0, H); S.box(x0 - 0.5, cz, 1, 30, 0, 0, H); S.box(x1 + 0.5, cz, 1, 30, 0, 0, H);
+  S.box(cx, z1 + 0.5, 30, 1, 0, 0, H); for (const x of [x0 - 0.5, x1 + 0.5]) S.box(x, cz, 1, 17, 0, 0, H); // not further north: there is the basement
   S.box(cx, cz, 30, 30, 0, H - 0.22, H + 1, { walk: false });
   for (let i = 0; i < 9; i++) B.add('wood', plank(wx, 0.2, 0.14), { p: [cx, H - 0.1, -4.2 + i * 1.8], c: '#8a684c', uv: [1, 1, i * 0.37, i * 0.21] }); // beams
 
@@ -58,9 +59,12 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
     for (let i = 0; i < n; i++) B.add('wood', (fine ? rbox : plank)(w - 0.006, 0.92, 0.02, 0.005), { p: [-len / 2 + (i + 0.5) * w, 0.56, 0.012], c: q.pick([W.walnut, '#99704e', '#ad805a', '#946a49']), uv: [1, 1, q() * 3, q() * 3] });
     B.add('wood', rbox(len, 0.12, 0.034, 0.006), { p: [0, 0.06, 0.017], c: W.dark }); B.add('wood', rbox(len, 0.05, 0.05, 0.01), { p: [0, 1.035, 0.025], c: W.dark });
   });
-  wains([-0.75, 0, z0], [0, 0, 0], 10.5, 3, true); wains([8.5, 0, z0], [0, 0, 0], 8, 4);
+  wains([(x0 + DOOR.x0 - 0.1) / 2, 0, z0], [0, 0, 0], DOOR.x0 - 0.1 - x0, 3, true); wains([(DOOR.x1 + 0.1 + 4.5) / 2, 0, z0], [0, 0, 0], 4.4 - DOOR.x1, 5, true); wains([8.5, 0, z0], [0, 0, 0], 8, 4);
   wains([x0, 0, -3.5], [0, Math.PI / 2, 0], 3, 8, true); wains([x0, 0, -0.6], [0, Math.PI / 2, 0], 2.8, 10, true); wains([x0, 0, 2.65], [0, Math.PI / 2, 0], 3.7, 9, true); wains([x0, 0, 7.75], [0, Math.PI / 2, 0], 6.5, 11);
   wains([x1, 0, cz], [0, -Math.PI / 2, 0], wz, 12); wains([cx, 0, z1], [0, Math.PI, 0], wx, 13);
+
+  // ---- the frame of the door to the basement: black behind it until the stairs are built ----
+  { const m = (DOOR.x0 + DOOR.x1) / 2, w = DOOR.x1 - DOOR.x0, o = { c: W.dark }; B = zone('west'); for (const x of [DOOR.x0 - 0.045, DOOR.x1 + 0.045]) B.add('wood', rbox(0.11, DOOR.h + 0.02, 0.36, 0.008), { p: [x, DOOR.h / 2, z0 - 0.135], ...o }); B.add('wood', rbox(w + 0.24, 0.11, 0.38, 0.010), { p: [m, DOOR.h + 0.045, z0 - 0.135], ...o }); B.add('wood', rbox(w, 0.016, 0.34, 0.005), { p: [m, 0.002, z0 - 0.15], c: W.walnut }); B = zone('shell'); }
 
   // ---- things that hang on walls: cloth panels, pictures ----
   const panel = (p, r, w, h, c) => B.within(p, r, 1, () => { B.add('knit', rbox(w - 0.05, h - 0.05, 0.05, 0.016), { p: [0, 0, 0.045], c }); B.add('wood', rbox(w, h, 0.045, 0.006), { p: [0, 0, 0.022], c: W.dark }); });
@@ -111,14 +115,14 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   add('study', -5.28, 8.0, Math.PI / 2, N.study, [1.96, 0.82]); beside(-5.28, 8.0, Math.PI / 2, [[0, -0.56, 2.5, 0.27, 2.5, { walk: false }]]); S.list.at(-1).y0 = 1.6;
   add('bench', 2.4, 5.12, 0, N.workbench, [1.96, 0.74]);
   B = zone('desk'); B.within([DA.x, DA.h, 9.96], SOUTH, 1, () => N.mainDesk(B)); S.box(DA.x, 9.92, 2.95, 0.98, 0, 0, 1.15); S.box(DA.x, 10.27, 2.4, 0.3, 0, 0, 1.5); for (const x of [-1, 1]) S.box(DA.x + x * 1.92, 10.38, 0.5, 0.5, 0, 0, 1.6);
-  B.within([10.35, gy(10.35, 8.95), 8.95], [0, -2.3, 0], 1, () => N.deskChair(B)); S.post(10.35, 8.95, 0.30, 0, 1.1);
+  B.within([7.55, gy(7.55, 8.80), 8.80], [0, 2.5, 0], 1, () => N.deskChair(B)); S.post(7.55, 8.80, 0.30, 0, 1.1);
 
   await pace('Placing the gear corners');
   // ---- between the places ----
   // the couch behind the big desk
   B = zone('desk'); B.within([8.6, 0, 6.35], NORTH, 1, () => { P.sofa(B, '#48646a', '#527079'); P.pillow(B, 0.42, '#c4703a', { p: [-0.84, 0.72, 0.02], r: [-0.35, 0.35, 0.12] }); P.pillow(B, 0.40, '#d8a64f', { p: [0.82, 0.71, 0.03], r: [-0.35, -0.4, -0.15] }); }); S.box(8.6, 6.35, 2.36, 1.0, 0, 0, 0.85);
   B.within([10.18, 0, 6.25], NORTH, 1, () => { P.roundTable(B, 0.24, 0.50, W.walnut); B.within([0, 0.516, 0], NORTH, 1, () => P.tableLamp(B, { body: '#c8683a' })); }); S.post(10.18, 6.25, 0.26, 0, 0.9);
-  B.within([11.75, 0, 10.2], NORTH, 1, () => P.bigPlant(B, 91, { h: 2.0, n: 12, size: 0.54, r: 0.24, potC: '#c9b48c' })); S.post(11.75, 10.2, 0.28, 0, 1.2, { cam: false });
+  B.within([12.2, 0, 10.7], NORTH, 1, () => P.bigPlant(B, 91, { h: 2.0, n: 12, size: 0.54, r: 0.24, potC: '#c9b48c' })); S.post(12.2, 10.7, 0.28, 0, 1.2, { cam: false });
   // the drum set in the corner of the den is a station: drums/station.js
   B = zone('den');
   B.within([5.15, 0, -4.4], [0, 0.35, 0], 1, () => P.guitarStand(B, 'round', '#c98a4a')); S.post(5.15, -4.4, 0.26, 0, 1.2, { cam: false });
@@ -217,5 +221,5 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   const dust = L.dust(BOUNDS, shades); group.add(dust);
   /** level: how loud the gear is right now, 0..1 */
   const update = (t, dt = 0, level = 0) => { L.pass(t); for (const m of meters) m.update(dt, level); for (const c of ticking) c.update(dt); };
-  return { group, dais: DA, bounds: BOUNDS, materials: M, solids: S, rugs, groundY: gy, lamps, shades, air, haze, dust, city: dusk, update, spots, zones: Object.keys(zones) };
+  return { group, below, dais: DA, bounds: BOUNDS, materials: M, solids: S, rugs, groundY: (x, z) => (z < DOOR.z - 0.02 ? below.ground(x, z) : gy(x, z)), slopeY: (x, z) => (z < DOOR.z - 0.02 ? below.slope(x, z) : gy(x, z)), lamps, shades, air, haze, dust, city: dusk, update, spots, zones: Object.keys(zones) };
 }

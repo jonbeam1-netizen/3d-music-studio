@@ -114,7 +114,7 @@ export class Batch {
   push(p, r, s) { this.stack.push(this.top.clone().multiply(mat4(p, r, s))); return this; }
   pop() { this.stack.pop(); return this; }
   within(p, r, s, fn) { this.push(p, r, s); fn(); this.pop(); return this; }
-  // o: { p, r, s, c (hex colour), uv: [su, sv, ou, ov], bone, tint(x,y,z)->multiplier }
+  // o: { p, r, s, c (hex colour), uv: [su, sv, ou, ov], bone, bones(x,y,z)->[[bone, how much], ...], tint(x,y,z)->multiplier }
   add(mat, geo, o = {}) {
     const m = this.top.clone().multiply(mat4(o.p, o.r, o.s));
     if (!this.parts.has(mat)) this.parts.set(mat, []);
@@ -157,7 +157,7 @@ export class Batch {
           if (rm) { U[k * 2] = rm[0]; U[k * 2 + 1] = rm[1]; }
           else if (u) { U[k * 2] = u.getX(i) * uv[0] + (uv[2] || 0); U[k * 2 + 1] = u.getY(i) * uv[1] + (uv[3] || 0); }
           C[k * 3] = col.r * t * (gc ? gc.getX(i) : 1); C[k * 3 + 1] = col.g * t * (gc ? gc.getY(i) : 1); C[k * 3 + 2] = col.b * t * (gc ? gc.getZ(i) : 1);
-          if (SI) { SI[k * 4] = o.bone || 0; SW[k * 4] = 1; }
+          if (SI && o.bones) { const w = o.bones(p.getX(i), p.getY(i), p.getZ(i)); for (let j = 0; j < w.length; j++) { SI[k * 4 + j] = w[j][0]; SW[k * 4 + j] = w[j][1]; } } else if (SI) { SI[k * 4] = o.bone || 0; SW[k * 4] = 1; } // bones: a soft shape that several of them pull at
         }
         const cnt = geo.index ? geo.index.count : p.count;
         for (let i = 0; i < cnt; i += 3) {

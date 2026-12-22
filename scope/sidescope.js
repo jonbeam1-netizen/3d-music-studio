@@ -22,7 +22,7 @@ const dials = [
   { id: 'bright', x: KX - 0.031, z: 0.0320, s: 1, label: 'BRIGHT', h: 0.0058, def: 0.5, tip: 'How strong the beam is' },
   { id: 'light', x: KX + 0.031, z: 0.0320, s: 1, label: 'SCALE LIGHT', h: 0.0058, def: 0.5, tip: 'The lamp behind the lines' },
   { id: 'tone', x: KX - 0.031, z: 0.0760, s: 1, label: 'TEST PITCH', h: 0.0058, steps: Array.from({ length: 73 }, (_, i) => noteOf(i + 24)), plain: true, def: 28, tip: 'Pitch of the test tone', show: (v) => noteOf(v + 24) },
-  { id: 'focus', x: KX + 0.031, z: 0.0760, s: 1, label: 'FOCUS', h: 0.0058, def: 0.85, tip: 'Sharp or soft line' },
+  { id: 'sharp', x: KX + 0.031, z: 0.0760, s: 1, label: 'FOCUS', h: 0.0058, def: 0.5, old: ['focus', 0.85], tip: 'Left: soft and puffy. Right: thinner and finer, down to a hair. Double click: as it was' },
 ];
 const row = 0.0985, keys = [
   { id: 'auto', x: -0.1710, z: row, w: 0.0720, d: 0.0125, text: 'AUTO SIZE', kind: 'toggle', def: 1, c: AMBER, tip: 'Keeps the picture nicely big, loud or soft' },
@@ -105,7 +105,7 @@ export class SideScope extends Machine {
   trace(dt) {
     const { v, feed, tube } = this, pen = tube.pens[0].start(), a = this.from, b = feed.head; if (v.source === 7) this.own.set('sides', hz(v.tone + 24), 0.6); const src = this.source(v.source); this.measure(src, a, b, dt);
     const by = v.auto ? clamp(0.86 / this.big, 0.8, 24) : 1; this.zoom += (by - this.zoom) * (1 - Math.exp(-dt / (by < this.zoom ? 0.05 : 0.8))); const g = this.zoom * 0.25 * Math.pow(16, v.gain) * R2;
-    tube.power = 0.26 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); tube.sigma = 0.0085 + 0.05 * Math.pow(1 - v.focus, 2) + 0.003 * v.bright; tube.fast = 0.022; tube.slow = 0.04 * Math.pow(70, v.after);
+    tube.power = 0.26 * Math.pow(18, v.bright - 0.5) * (v.bright < 0.02 ? 0 : 1); this.line(0.85, 0.0085, 0.05, 0.003); tube.fast = 0.022; tube.slow = 0.04 * Math.pow(70, v.after);
     if (!v.shape) across(pen, src, a, b, -g, g, g, g);
     else for (let k = a - 3; k <= b + 4; k++) { const i = k & MASK, m = (src.L[i] + src.R[i]) * g, s = (src.R[i] - src.L[i]) * g, r = Math.hypot(m, s) * 1.68, t = Math.atan2(s * Math.sign(m || 1), Math.abs(m)); pen.to(Math.sin(t) * r, Math.cos(t) * r - 1.12, k >= a && k <= b ? 1 : 0); }
     this.seconds[0] = pen.lit ? (b - a) / feed.rate : 0;

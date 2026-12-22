@@ -1,10 +1,10 @@
 // One tempo and one beat for the whole studio. Every machine with steps joins this clock, so two
 // machines can never drift apart. Notes are planned a little ahead on the sound clock, so a slow
 // picture never makes the beat stumble; the lights follow the moment each step is really heard.
-export const BPM = { min: 60, max: 180 }, BAR = 16;
+export const BPM = { min: 60, max: 180, start: 92, home: (92 - 60) / (180 - 60) }, BAR = 16;
 
 export class Clock {
-  constructor(bpm = 92) {
+  constructor(bpm = BPM.start) {
     this.bpm = bpm; this.machines = new Map(); // machine -> the step it joins at
     this.source = null; this.free = 0; this.wasLive = false; this.onTempo = null; this.reset();
   }

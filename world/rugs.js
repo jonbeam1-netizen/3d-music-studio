@@ -6,9 +6,9 @@ import { rng, smooth, clamp } from '../core/util.js';
 const THICK = 0.013;
 export class Rugs {
   /** floor(x, z) = height of the bare floor */
-  constructor(group, floor = () => 0) {
+  constructor(group, floor = () => 0, mats = null) {
     this.group = group; this.list = []; this.floor = floor;
-    this.mats = [0, 1, 2, 3, 4].map(rugTex).map((t) => new T.MeshStandardMaterial({ ...t, roughness: 1, normalScale: new T.Vector2(0.9, 0.9), vertexColors: true }));
+    this.mats = mats || [0, 1, 2, 3, 4].map(rugTex).map((t) => new T.MeshStandardMaterial({ ...t, roughness: 1, normalScale: new T.Vector2(0.9, 0.9), vertexColors: true }));
   }
   inside(r, x, z) {
     const dx = x - r.x, dz = z - r.z, u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c;

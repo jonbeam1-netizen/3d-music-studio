@@ -19,7 +19,7 @@ export class Cables {
   // Free cable: starts in a socket (pos, dir in the bone's space) and ends in a plug.
   // stiff: 0 hangs, 1 stands up like a brush; tip: which end it has; knob: how knotty it is; coil: number of curls, coilR wide
   addFree(bone, pos, dir, len, color, r = 0.0058, { stiff = 0, tip = 'plug', knob = 0, coil = 0, coilR = 0.012, n = 8 } = {}) { // n: points that swing
-    const fr = coil ? coil * 9 : n > 8 ? 34 : FR; this.free.push({ bone: this.bones[bone], pos, dir: dir.clone().normalize(), n, seg: len / (n - 1), p: new Float64Array(n * 3), q: new Float64Array(n * 3), root: V(), rd: V(), live: false, color: new T.Color(color), r, at: this.rings, stiff, tip: ENDS[tip], bead: tip === 'bead', knob, coil, coilR, fr, way: curve(n, fr) });
+    const fr = coil ? coil * 12 : n > 8 ? 34 : FR; this.free.push({ bone: this.bones[bone], pos, dir: dir.clone().normalize(), n, seg: len / (n - 1), p: new Float64Array(n * 3), q: new Float64Array(n * 3), root: V(), rd: V(), live: false, color: new T.Color(color), r, at: this.rings, stiff, tip: ENDS[tip], bead: tip === 'bead', knob, coil, coilR, fr, way: curve(n, fr) });
     this.rings += fr + 6;
   }
   /** Other hair: the free cables are taken off, add() puts new ones on, and the links stay. */
@@ -97,7 +97,7 @@ export class Cables {
   }
   /** One ring of a curly cord round the way the free cable takes. */
   curl(f, i, x, y, w, tx, ty, tz) {
-    const t = i / (f.fr - 1), at = t * f.coil * TAU, k = f.coilR * Math.min(1, Math.min(t, 1 - t) * 9), co = Math.cos(at), si = Math.sin(at), s = k * f.coil * TAU / (f.seg * (f.n - 1));
+    const t = i / (f.fr - 1), at = t * f.coil * TAU, k = f.coilR * Math.min(1, t * 3.2, (1 - t) * 9), co = Math.cos(at), si = Math.sin(at), s = k * f.coil * TAU / (f.seg * (f.n - 1));
     let ux = ty * 0.95 - tz * 0.05, uy = tz * 0.31 - tx * 0.95, uz = tx * 0.05 - ty * 0.31, q = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q;
     const vx = uy * tz - uz * ty, vy = uz * tx - ux * tz, vz = ux * ty - uy * tx;
     x += (vx * co + ux * si) * k; y += (vy * co + uy * si) * k; w += (vz * co + uz * si) * k; tx += (ux * co - vx * si) * s; ty += (uy * co - vy * si) * s; tz += (uz * co - vz * si) * s; q = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);

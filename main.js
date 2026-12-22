@@ -27,6 +27,7 @@ import { scopeStation } from './stations/scopes.js';
 import { deskStation } from './stations/desk.js';
 import { mixerStation } from './stations/mixer.js';
 import { wallStation } from './wall/station.js';
+import { diceStation } from './dice/station.js';
 import { floorStation } from './floor/station.js';
 import { bowlStation } from './bowls/station.js';
 import { Meter } from './meter/meter.js';
@@ -79,6 +80,7 @@ stations.add(scopeStation({ scene: room.group, room }), room.solids);
 const cableWall = stations.add(wallStation({ scene, room, clock, color: () => P.color, moved: (p) => shadows.touch(p), friends: () => crew }), room.solids); // the giant cable synth, four places, all at once
 stations.add(bowlStation({ scene, room, friends: () => crew }), room.solids); // the singing bowls, four seats, all at once
 const lightFloor = stations.add(floorStation({ scene, room, clock, robot, color: () => P.color, friends: () => crew }), room.solids); // the floor of lights: walk onto it and it plays
+stations.add(diceStation({ scene, room, clock, friends: () => crew }), room.solids); // the dice orchestra, four seats, all at once
 const meter = new Meter();
 function loudnessPanel(on = !loud.open) { if (on) { wake(); ui.open(false); } loud.show(on); }
 const bigDesk = stations.add(deskStation({ scene: room.group, camera, sound, clock, meter, mute: forceMute, wake, time: () => time,
@@ -140,12 +142,12 @@ picture.onLevel = () => { tellLevel(); DO.sound(); stations.quality(picture.leve
 
 // ---- into the song ----
 /** The giant synth is no notes, only sound. */
-const song = (s) => { const wall = s.id.startsWith('wall'); if (!s.fixed || wall || s.id === 'floor') into?.at({ id: s.id, name: s.gear.info.name, notes: !s.fixed, pattern: !s.fixed }); };
+const song = (s) => { const wall = s.id.startsWith('wall'), table = /^(bowls|dice)\d$/.test(s.id) ? s.id.slice(0, -1) : ''; if (!s.fixed || wall || table || s.id === 'floor') into?.at({ id: table || s.id, name: s.gear.info.name, notes: !s.fixed, pattern: !s.fixed }); };
 /** The panel beside the machines. It comes after the first picture; without it everything else works on. */
 async function songPanel() {
   const [{ Recorder }, { SoundTake }, { RecordPanel }] = await patient(() => Promise.all([import('./desk/record.js'), import('./desk/take.js'), import('./desk/recordPanel.js')]), { what: 'The panel for the song' }), inside = () => bigDesk.desk.inside;
   const recorder = new Recorder({ desk: inside, clock, sound, gear: (id) => spots.list.find((s) => s.id === id)?.gear, materials: room.materials }), soundTake = new SoundTake({ desk: inside, clock, context: () => sound.context });
-  into = new RecordPanel({ recorder, soundTake, openDesk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || p.id === 'floor') ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
+  into = new RecordPanel({ recorder, soundTake, openDesk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || ['floor', 'bowls', 'dice'].includes(p.id)) ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
 }
 
 // ---- friends ----

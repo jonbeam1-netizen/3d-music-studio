@@ -12,7 +12,7 @@ export class TableNet {
   hook(line) { this.line = line; const c = this.crew = line?.crew || null; if (!c) return; const old = c.receive.bind(c), k = this.kind; c.receive = (link, m) => (m?.k === k ? this.receive(link, m) : old(link, m)); }
   send(d, must) {
     const c = this.crew; if (!this.in || !c?.links.size) return; if (!must && 'hand' in d && [...(this.line.lines?.values() || [])].some((l) => l.dataChannel?.bufferedAmount > 60000)) return; // a slow line: leave out what is said again anyway
-    const m = { k: this.kind, f: c.id, r: c.room, d }; c.send(null, m); if (must) for (const wait of [60, 150]) setTimeout(() => { if (this.in === m.r) c.send(null, m); }, wait); // the line may lose it. Hearing it twice does nothing
+    const m = { k: this.kind, f: c.id, r: c.room, d }; c.send(null, m); const big = d.ev || Object.keys(d.set || {}).length > 1; if (must) for (const wait of big ? [60, 150, 450, 1000] : [60, 150]) setTimeout(() => { if (this.in === m.r) c.send(null, m); }, wait); // the line may lose it; a throw is worth two late copies more. Hearing it twice does nothing
   }
   receive(link, m) {
     const c = this.crew, l = c.links.get(link), d = m.d; if (!l || typeof m.f !== 'string' || m.f === c.id || !this.in || m.r !== this.in || !d || typeof d !== 'object' || d.w !== m.f) return; const host = c.role === 'host';

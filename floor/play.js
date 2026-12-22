@@ -7,10 +7,10 @@ import { ACROSS, TILES } from './place.js';
 import { clamp } from '../core/util.js';
 
 /** How a step was made. */ export const WALK = 0, RUN = 1, LAND = 2, SPREAD = 3;
-const SHORT = 0.42, REST = 5, DIM = 1.6; // seconds: a passing step; standing still until a tile goes to sleep (one more while several robots hold a chord); its light goes out over the last of them
+const SHORT = 0.42, REST = 5, DIM = 1.6, BORED = 30; // seconds: a passing step; standing still until a tile goes to sleep (one more while several robots hold a chord); its light goes out over the last of them; without a step by anybody until the band winds down
 export class Play {
   /** clock: the studio's; onNote(tile, strength, when): for the lights of a note that comes later */
-  constructor({ clock, values }) { Object.assign(this, { clock, values, port: null, held: new Map(), loose: [], dance: new Dance(), energy: 0, sent: 0, robots: 0, players: 1, level: 0, order: null, quietBars: 0, on: new Map(), stop: false, t: 0, rest: REST }); this.band = { play: (step, time, len, count) => this.bar(step, time, len, count), forget: () => { this.port?.unqueue(); this.now = null; } }; this.orders = new Map(); }
+  constructor({ clock, values }) { Object.assign(this, { clock, values, port: null, held: new Map(), loose: [], dance: new Dance(), energy: 0, sent: 0, robots: 0, players: 1, level: 0, order: null, quietBars: 0, on: new Map(), stop: false, t: 0, rest: REST, stepped: 0 }); this.band = { play: (step, time, len, count) => this.bar(step, time, len, count), forget: () => { this.port?.unqueue(); this.now = null; } }; this.orders = new Map(); }
   get p() { return this.values.v; }
   // ---- the sound: the floor's own engine, or another machine that stands in for it ----
   plug(port) { this.port = port; }
@@ -30,7 +30,7 @@ export class Play {
   steps(who, steps, held, robot) {
     const { time, wait } = this.when(), was = this.held.get(who) || new Map(), now = this.port?.now ?? 0;
     for (const [tile, vel, kind] of steps) {
-      if (!(tile >= 0 && tile < TILES)) continue; this.dance.step(vel); this.note(true, FLOOR.first + tile, Math.min(1, vel), time, robot); if (held && !held.includes(tile)) this.loose.push({ tile, at: now + wait + SHORT }); else was.set(tile, { at: now + wait, t: this.t, on: true });
+      if (!(tile >= 0 && tile < TILES)) continue; this.stepped = this.t; this.dance.step(vel); this.note(true, FLOOR.first + tile, Math.min(1, vel), time, robot); if (held && !held.includes(tile)) this.loose.push({ tile, at: now + wait + SHORT }); else was.set(tile, { at: now + wait, t: this.t, on: true });
       if (kind === LAND) this.chord(tile, vel, (time || now) + 0.030, robot, now + wait);
     }
     if (held) { for (const [tile, h] of was) if (!held.includes(tile)) { was.delete(tile); this.off(tile, h, who, now); } for (const t of held) if (!was.has(t) && t >= 0 && t < TILES) was.set(t, { at: now, t: this.t, on: false }); } // a foot that is there without a step makes no sound
@@ -56,6 +56,7 @@ export class Play {
   /** Only the host asks this; the others take what the host says (order). */
   plan(bar) { const p = this.p, tiles = [...new Set([...this.held.values()].flatMap((h) => [...h.keys()]))]; let level = this.stop ? 0 : grooveLevel({ ...p, wakes: Math.min(p.wakes, Math.max(1, this.players) - 1) }, this.robots, this.energy);
     if (level) this.good = { t: this.t, level }; else if (!this.stop && p.groove && this.playing && this.good && this.t - this.good.t < 0.8) level = this.good.level; // somebody was over the edge for a moment: no hole in the music
+    const still = this.t - this.stepped - BORED; if (still > 0) level = Math.max(0, level - 1 - Math.floor(still * this.clock.bpm / 240)); // nobody dances: one level less with every bar, then silence; the next step brings it back
     return [bar, level, tiles.slice(0, 8)]; }
   /** What the host said: [bar, level, tiles]. The plan of a bar is told one bar ahead, so it is there in time on every PC. null: forget all. */
   take(order) { this.order = order; if (!order) { this.orders.clear(); return; } this.orders.set(order[0], order); if (this.orders.size > 3) this.orders.delete(this.orders.keys().next().value); }
@@ -68,7 +69,7 @@ export class Play {
   get playing() { return this.clock.machines.has(this.band); }
   /** players: how many are in the room; robots: how many stand on the floor */
   update(dt, { robots, players, host }) {
-    this.host = host; this.robots = robots; this.players = players; this.energy = this.dance.energy(dt); if (!robots) this.stop = false; this.sleep(dt); const now = this.port?.now ?? 0;
+    this.host = host; if (robots > this.robots) this.stepped = this.t; this.robots = robots; this.players = players; this.energy = this.dance.energy(dt); if (!robots) this.stop = false; this.sleep(dt); const now = this.port?.now ?? 0;
     for (let i = this.loose.length - 1; i >= 0; i--) if (this.loose[i].at <= now) { const [l] = this.loose.splice(i, 1); if (!this.kept(l.tile)) this.note(false, FLOOR.first + l.tile, 0, 0); }
     if (Math.abs(this.energy - this.sent) > 0.015 || (this.sent && !this.energy)) { this.sent = this.energy < 0.004 ? 0 : this.energy; if (!this.port?.stand) this.port?.param('energy', this.sent); }
     const go = host ? this.plan(0)[1] > 0 : !this.stop && (this.order?.[1] || 0) > 0; if (go && !this.playing) { this.quietBars = this.idle = 0; this.now = null; const start = () => this.clock.start(this.band); if (host) { this.orders.clear(); this.tell(-1); this.orders.clear(); start(); } else if (this.clock.join) this.clock.join(null, start); else start(); } else if (this.playing && (this.quietBars > 1 || (this.idle = go ? 0 : (this.idle || 0) + dt) > 12)) this.end(); // the second: a clock that stands still

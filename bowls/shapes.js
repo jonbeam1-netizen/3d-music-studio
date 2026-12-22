@@ -4,17 +4,12 @@ import { Batch, cyl, extrude, lathe } from '../core/geo.js';
 import { canvas, toTex } from '../core/textures.js';
 import { TAU, rng } from '../core/util.js';
 import { once, printed } from '../gear/parts.js';
+import { plateShape } from '../tables/parts.js';
 import { turn, SEATS } from '../tables/station.js';
 import { BOWL, CENTER, CONTROLS, CUSHION, PLATE, R, SHOW, TOP } from './plan.js';
 import { COLORS } from './sets.js';
 
 const WALNUT = '#6b4128', DARK = '#3d2418', BRASS = '#c99a4c';
-/** The outline of a control plate: straight towards the bowls, round towards the player. */
-function plateShape() {
-  const s = new T.Shape(), { z0, r, side } = PLATE, a = z0 - side; let first = true; const go = (x, z) => { if (first) s.moveTo(x, -z); else s.lineTo(x, -z); first = false; };
-  // where the side line x = z - side meets the arc
-  const zz = (side + Math.sqrt(2 * r * r - side * side)) / 2, xx = zz - side, end = Math.atan2(xx, zz); go(-a, z0); go(a, z0); for (let i = 0; i <= 24; i++) { const g = end - 2 * end * i / 24; go(Math.sin(g) * r, Math.cos(g) * r); } s.closePath(); return s;
-}
 export function body(materials) {
   const B = new Batch(), g = new T.Group();
   // the top: a thick walnut disc with a brass ring let in, and a soft edge
@@ -22,7 +17,7 @@ export function body(materials) {
   B.add('metal', lathe([[R - 0.0125, TOP - 0.0045], [R - 0.0125, TOP - 0.0022], [R - 0.0065, TOP - 0.0022], [R - 0.0065, TOP - 0.0050]].reverse(), 72), { c: BRASS });
   B.add('metal', lathe([[0.3765, TOP - 0.0045], [0.3765, TOP - 0.0022], [0.3715, TOP - 0.0022], [0.3715, TOP - 0.0045]], 72), { c: BRASS });
   // four plates, four cushions, the pegs the sticks lie on
-  const plate = extrude(plateShape(), 0.007, 0.0022, 4, 2).rotateX(-Math.PI / 2); for (const a of SEATS) B.add('satin', plate, { p: [0, TOP + 0.0036, 0], r: [0, a, 0], c: '#2b1c26' });
+  const plate = extrude(plateShape(PLATE), 0.007, 0.0022, 4, 2).rotateX(-Math.PI / 2); for (const a of SEATS) B.add('satin', plate, { p: [0, TOP + 0.0036, 0], r: [0, a, 0], c: '#2b1c26' });
   BOWL.forEach((r, i) => { const [x, z] = CENTER[i]; B.add('knit', lathe([[r * 0.30, 0.001], [r * 0.86, 0.000], [r * 0.99, 0.008], [r * 0.96, 0.018], [r * 0.80, 0.0245], [r * 0.40, 0.022]], 40), { p: [x, TOP - 0.004, z], c: COLORS[i], uv: [0.3, 0.3, 0, 0] }); for (let k = 0; k < 4; k++) { const t = turn([0, 0, r * 0.985], k * Math.PI / 2 + Math.PI / 4); B.add('metal', new T.SphereGeometry(0.0055, 10, 8), { p: [x + t[0], TOP + 0.006, z + t[2]], c: BRASS }); } });
   for (const a of SEATS) for (const d of [0.385, 0.525]) { const p = turn([d * Math.SQRT1_2, TOP, d * Math.SQRT1_2], a); B.add('metal', cyl(0.010, 0.012, 0.006, 16), { p: [p[0], TOP - 0.001, p[2]], c: BRASS }); for (const s of [-1, 1]) { const q = turn([d * Math.SQRT1_2 + s * 0.0105, TOP + 0.008, d * Math.SQRT1_2 - s * 0.0105], a); B.add('metal', cyl(0.0026, 0.0032, 0.018, 8), { p: q, c: BRASS }); } }
   // below: a turned foot, a round shelf with a jug, a folded cloth and spare cushions
@@ -34,7 +29,6 @@ export function body(materials) {
 }
 
 // ---- the plates: what is printed on them ----
-export const plateGeo = () => new T.PlaneGeometry(PLATE.w, PLATE.d).rotateX(-Math.PI / 2).translate(0, 0, PLATE.z);
 export const print = (K) => once('bowls print' + K, () => printed(PLATE.w, PLATE.d, (p) => {
   const z = (v) => v - PLATE.z, ink = '#f6e8cc', soft = '#c9b497', field = (x0, x1, a, b, c) => p.field((x0 + x1) / 2, z((a + b) / 2), x1 - x0, b - a, 0.009, c);
   field(-0.353, -0.094, 0.391, 0.4435, '#4a2f3d'); field(-0.083, 0.253, 0.391, 0.4435, '#3b3052'); field(-0.339, 0.049, 0.451, 0.5125, '#4d3626'); field(0.062, 0.271, 0.451, 0.5125, '#1f4450'); field(0.279, 0.333, 0.451, 0.5125, '#3b3052'); field(-0.212, 0.063, 0.5175, 0.5745, '#523028'); field(0.068, 0.213, 0.5175, 0.5745, '#303a52');
@@ -42,15 +36,6 @@ export const print = (K) => once('bowls print' + K, () => printed(PLATE.w, PLATE
   for (const c of CONTROLS) if (c.kind === 'knob') { p.ticks(c.x, z(c.z), c.r + 0.0012, 10, soft, { big: 5, len: 0.0018, more: 0.0012, t: 0.0008 }); if (c.print) p.text(c.print, c.x, z(c.z + 0.0245), 0.0088, ink, { sp: 0.2 }); }
   p.text('BOWLS', SHOW.set.x, z(SHOW.set.z + 0.0235), 0.0088, ink, { sp: 1 }); p.text('STICK', SHOW.stick.x, z(SHOW.stick.z + 0.0235), 0.0088, ink, { sp: 1 }); p.text('WATER IN THE BOWLS', 0.167, z(CONTROLS.find((c) => c.id === 'water1').z + 0.0245), 0.0088, '#a8e2ee', { sp: 0.8 });
 }, K));
-/** Words that change (the names of sound, bowls and stick) are drawn over it; the same for all four seats. */
-export class Words {
-  constructor(K) { this.K = K; this.c = canvas(Math.round(PLATE.w * K), Math.round(PLATE.d * K)); this.t = toTex(this.c, { repeat: false }); this.was = ''; }
-  show(list) { // [{ x, z, w, d, text, color }]
-    const key = JSON.stringify(list); if (key === this.was) return; this.was = key; const K = this.K, x = this.c.getContext('2d'); x.clearRect(0, 0, this.c.width, this.c.height); x.textAlign = 'center'; x.textBaseline = 'middle';
-    for (const s of list) { let h = s.d * 0.62 * K; do { x.font = `700 ${h}px "Trebuchet MS","Segoe UI",sans-serif`; h *= 0.96; } while (x.measureText(s.text).width > s.w * K * 0.93); x.fillStyle = s.color; x.fillText(s.text, (s.x + PLATE.w / 2) * K, (s.z - PLATE.z + PLATE.d / 2) * K + h * 0.06); } this.t.needsUpdate = true;
-  }
-}
-
 // ---- seven sets of bowls ----
 const round = (list) => list.map(([x, y]) => [x, y]);
 /** Outside up, over the rim, inside down. For a rim of radius 1; heights in metres. */
@@ -126,13 +111,3 @@ export function ripples() {
         float w = smoothstep(0.05, 1.0, s); vec3 c = mix(uZ, uA, clamp(s, 0.0, 1.0)) * (w * 0.75 + b * 0.5); c *= smoothstep(0.608, 0.590, length(vQ)); gl_FragColor = linearToOutputTexel(vec4(c, 1.0)); }` });
   const q = new T.Mesh(new T.CircleGeometry(R, 48).rotateX(-Math.PI / 2), m); q.position.y = TOP - 0.0030; q.renderOrder = 1; return { mesh: q, u };
 }
-/** Knobs in gear/parts.js are made for looking at from close by; here are 64 of them, so they are simpler. */
-export function knob() {
-  const B = new Batch(), r = 0.0142, h = 0.0165; B.add('a', lathe([[r, 0], [r, h * 0.16], [r * 0.86, h * 0.26], [r * 0.80, h * 0.92], [r * 0.74, h]], 16), { c: '#1c1418' }); B.add('a', new T.CircleGeometry(r * 0.76, 16).rotateX(-Math.PI / 2), { p: [0, h, 0], c: '#ffffff' });
-  B.add('a', new T.BoxGeometry(0.0026, 0.0012, r * 0.95), { p: [0, h + 0.0002, -r * 0.42], c: '#1b1412' }); B.add('a', new T.BoxGeometry(0.0026, h * 0.5, 0.0022), { p: [0, h * 0.60, -r * 0.84], c: '#ffffff' }); const g = new T.Group(); B.build({ a: new T.MeshStandardMaterial() }, g, {}); return g.children[0].geometry;
-}
-/** The stick, in three parts along +y: the grip (0 to 0.13), a thin rod of length 1 to be stretched, the head (its middle at 0). */
-export const stickParts = () => ({
-  grip: lathe([[0, -0.052], [0.0090, -0.050], [0.0108, -0.040], [0.0100, 0.030], [0.0118, 0.060], [0.0092, 0.070], [0.0092, 0.078], [0, 0.078]], 16), rod: new T.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0),
-  head: lathe([[0, -0.036], [0.0085, -0.034], [0.0125, -0.026], [0.0135, 0], [0.0125, 0.026], [0.0085, 0.034], [0, 0.036]], 18),
-});

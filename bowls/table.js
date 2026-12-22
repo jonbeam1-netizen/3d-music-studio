@@ -14,10 +14,11 @@ import { Voice } from '../tables/voice.js';
 import { SEATS, turn } from '../tables/station.js';
 import { BOWL, CENTER, CONTROLS, CTRL, CUSHION, PLATE, R, SHOW, STAND, TOP } from './plan.js';
 import { BEST, BREATH, COLORS, GEAR, K, LOOKS, NOTE, SOUNDS, SPEC, STICKS, breathe, rubs, soundFields, speedWord, wavesOf } from './sets.js';
-import { WATER, Words, body, bowlSet, knob, plateGeo, print, ripples, stickParts, water } from './shapes.js';
+import { Rest, Words, knob, layStick, plateGeo, stickParts } from '../tables/parts.js';
+import { WATER, body, bowlSet, print, ripples, water } from './shapes.js';
 
 export const info = { id: 'bowls', name: 'Singing Bowls', short: 'Four singing bowls' };
-const UP = new T.Vector3(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion(), D = new T.Vector3(), S = new T.Vector3(), P = new T.Vector3(), C = new T.Color();
+const M = new T.Matrix4(), C = new T.Color();
 const KEYS = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 }, KEEPS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }, REST = [0.232, 0.553], GRIP = 0.052; // where a stick lies on the diagonal: tip and end; how far the head stands off the rim
 const VIEWS = { bowls: { eye: [0, 1.75, 0.575], look: [0, 0.735, 0.105], fov: 44 }, plate: { eye: [0, 1.65, 0.575], look: [0, 0.735, 0.425], fov: 37 } };
 const num = (v, a) => (Number.isFinite(v) ? clamp(v, -a, a) : 0), OPEN = ['volume'];
@@ -29,15 +30,15 @@ export class Bowls {
       cleanHand: (h) => ({ b: Number.isInteger(h.b) && h.b >= 0 && h.b < 4 ? h.b : -1, a: num(h.a, 9), s: num(h.s, 9), p: [0, 1, 2].map((i) => num(h.p?.[i], 2)), q: Number.isInteger(h.q) && h.q >= 0 && h.q < 4 ? h.q : -1, c: CTRL[h.c] ? h.c : null }) });
     this.state.onChange = (fields) => this.changed(fields); this.state.onEvent = (name, d, w, ago) => this.event(name, d, w, ago);
     this.glow = new BowlGlow(); this.b = [0, 1, 2, 3].map(() => ({ hum: 0, struck: 9, hard: 0, phase: Math.random(), at: 0, turns: 0, last: BEST, hand: 0, light: 0, run: 0, bead: 0, sent: 0, sentHand: 0, wave: 0 }));
-    /** what every robot at the table does; the key is a friend, or 'me' */ this.players = new Map(); this.mouse = { in: false, at: null, over: null, zone: null, p: null, since: 0 }; this.hold = null; this.pressed = new Map(); this.sweep = 0;
+    /** what every robot at the table does; the key is a friend, or 'me' */ this.players = new Map(); this.mouse = { in: false, at: null, over: null, zone: null, p: null, since: 0 }; this.rest = new Rest(); this.hold = null; this.pressed = new Map(); this.sweep = 0;
     this.group.add(this.body = body(materials)); this.sets = new Map(); this.build(); this.changed([...this.state.f.keys()]);
   }
   // ==== what it is made of ====
   build() {
     const g = this.group, K = 2300, n4 = (list) => SEATS.flatMap((a, s) => list.map((c, i) => ({ c, i: s * list.length + i, s, a }))), M4 = new T.Matrix4(); this.index = {};
-    const plate = (mat, y) => { const m = new T.InstancedMesh(plateGeo(), mat, 4); SEATS.forEach((a, i) => m.setMatrixAt(i, M4.makeRotationY(a).setPosition(0, y, 0))); m.frustumCulled = false; m.renderOrder = 1; g.add(m); return m; }, tex = print(K);
+    const plate = (mat, y) => { const m = new T.InstancedMesh(plateGeo(PLATE), mat, 4); SEATS.forEach((a, i) => m.setMatrixAt(i, M4.makeRotationY(a).setPosition(0, y, 0))); m.frustumCulled = false; m.renderOrder = 1; g.add(m); return m; }, tex = print(K);
     const pm = plate(new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.30 }), PLATE.y + 0.0006); pm.receiveShadow = true;
-    this.words_ = new Words(K); plate(new T.MeshBasicMaterial({ map: this.words_.t, transparent: true, color: new T.Color(1.5, 1.5, 1.5) }), PLATE.y + 0.0011).renderOrder = 2;
+    this.words_ = new Words(PLATE, K); plate(new T.MeshBasicMaterial({ map: this.words_.t, transparent: true, color: new T.Color(1.5, 1.5, 1.5) }), PLATE.y + 0.0011).renderOrder = 2;
     const all = (kind, shape) => CONTROLS.filter((c) => c.kind === kind && (!shape || c.shape === shape)), put = (list, m, f) => n4(list).forEach((q) => { const p = turn([q.c.x, PLATE.y, q.c.z], q.a); m.put(q.i, p[0], p[1], p[2], q.a); (this.index[q.c.id] ||= { m, n: [] }).n.push(q.i); f?.(q, m); });
     const knobs = all('knob'); put(knobs, this.knobs = new Many(g, knob(), knobs.length * 4, { roughness: 0.42, cast: false }), (q, m) => m.color(q.i, q.c.color || COLORS[q.c.id.slice(-1) - 1]));
     const sheet = words(['\u25c0', '\u25b6', 'QUIET', 'HUM 1', 'HUM 2', 'HUM 3', 'HUM 4'], { w: 256, h: 128, size: 78, cols: 4 });
@@ -90,7 +91,7 @@ export class Bowls {
   }
   pointer(type, ray, e) {
     const m = this.mouse; if (type === 'out') { m.in = false; m.over = null; return null; } if (type === 'cancel') { this.release(); return null; }
-    if (ray) { m.in = true; m.p = this.at(ray, this.rim); const f = this.find(ray); if ((f?.c?.id ?? f?.bowl) !== (m.over?.c?.id ?? m.over?.bowl) || f?.zone !== m.over?.zone) m.since = this.time; m.over = f; m.ray = { o: ray.origin.toArray(), d: ray.direction.toArray() }; }
+    if (ray) { m.in = true; m.p = this.at(ray, this.rim); const f = this.rest.over(e, this.find(ray), this.near, (q) => q.c); if ((f?.c?.id ?? f?.bowl) !== (m.over?.c?.id ?? m.over?.bowl) || f?.zone !== m.over?.zone) m.since = this.time; m.over = f; m.ray = { o: ray.origin.toArray(), d: ray.direction.toArray() }; }
     if (type === 'wheel') { const f = m.over, id = f?.c?.kind === 'knob' ? f.c.id : f?.bowl !== undefined ? 'water' + (f.bowl + 1) : null; if (id) { const k = K[id] || BREATH; this.turn(id, this.state.get(id) - clamp(e.delta, -120, 120) / 120 * 0.05 * (k.max - k.min), true); } return null; }
     const H = this.hold; if (type === 'hover') return m.over; if (type === 'down') { this.press(m.over, e); return this.hold; } if (type === 'up') { this.release(); return null; } if (!H) return null;
     if (H.kind === 'rub' && m.p) { const p = this.ours(m.p), x = p[0] - CENTER[H.i][0], z = p[2] - CENTER[H.i][1]; if (Math.hypot(x, z) > BOWL[H.i] * 0.16) { const a = Math.atan2(x, z), d = wrapAngle(a - H.a); H.a = a; H.sum += d; H.way += Math.abs(d); } }
@@ -196,15 +197,10 @@ export class Bowls {
     for (let s = 0; s < 4; s++) {
       const st = this.seats[s], live = st.live > 0 && st.ready > 0; st.live = Math.max(0, (st.live || 0) - 1); st.ready = Math.max(0, st.ready - 1); st.k = damp(st.k, live ? 1 : 0, live ? 9 : 7, dt); if (st.k < 0.002 && !live) { st.k = 0; st.tip = st.hand = null; }
       const y = TOP + 0.0175, tip0 = [REST[0] * Math.SQRT1_2 * 1.32, y, REST[0] * Math.SQRT1_2 * 1.32], end0 = [REST[1] * Math.SQRT1_2 * 0.92, y - 0.002, REST[1] * Math.SQRT1_2 * 0.92], k = st.k, e = st.tip || tip0, h = st.hand || end0, lift = Math.sin(k * Math.PI) * 0.04;
-      const a = turn([0, 1, 2].map((i) => lerp(tip0[i], e[i], k) + (i === 1 ? lift : 0)), SEATS[s]), b = turn([0, 1, 2].map((i) => lerp(end0[i], h[i], k) + (i === 1 ? lift : 0)), SEATS[s]); this.lay(s, b, a);
+      const a = turn([0, 1, 2].map((i) => lerp(tip0[i], e[i], k) + (i === 1 ? lift : 0)), SEATS[s]), b = turn([0, 1, 2].map((i) => lerp(end0[i], h[i], k) + (i === 1 ? lift : 0)), SEATS[s]); layStick(this.sticks, s, b, a);
     }
   }
   tint(c, k) { return [c.r * k, c.g * k, c.b * k]; }
   /** Where a stick touches bowl i right now, or null. */
   stickAngle(i) { for (const p of this.players.values()) if (p.rub && p.b === i) return p.a; return this.state.get('keep' + (i + 1)) ? this.b[i].bead : null; }
-  /** A stick from the hand to its head. */
-  lay(i, from, to) {
-    D.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const l = D.length(); Q.setFromUnitVectors(UP, D.multiplyScalar(1 / l)); const { grip, rod, head } = this.sticks, at = (m, n, d, r, len) => { m.mesh.setMatrixAt(n, M.compose(P.set(from[0] + D.x * d, from[1] + D.y * d, from[2] + D.z * d), Q, S.set(r, len, r))); m.mesh.instanceMatrix.needsUpdate = true; };
-    at(grip, i, 0, 1, 1); const a = 0.072, b = l - 0.030, mid = a + Math.min((b - a) * 0.5, 0.16); at(rod, i * 2, a, 0.0052, Math.max(0.001, mid - a)); at(rod, i * 2 + 1, mid, 0.0038, Math.max(0.001, b - mid)); at(head, i, l, 1, 1);
-  }
 }

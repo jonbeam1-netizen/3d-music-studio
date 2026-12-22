@@ -25,7 +25,7 @@ export function retime(x, from, to) {
 
 /** Controls of Wavehouse's sampler that a machine does not need. They run from 0 to 1, so an automation line can carry a knob of the machine on them. */
 export const LANES = ['filter.res', 'filter.drive', 'filter.key', 'voice.velocity', 'menv.sustain', 'amp.sustain', 'loop.xfade', 'loop.start', 'loop.end', 'play.start', 'play.end'];
-const AS_LIVE = 2.3; // dB: what the end of the live desk (tape, glue, last gain) adds to a machine that plays alone; measured over all machines
+export const AS_LIVE = 2.3; // dB: what the end of the live desk (tape, glue, last gain) adds to a machine that plays alone; measured over all machines
 /** Wavehouse has 128 keys, but a band machine keeps its bass, chords and drums above that, and a tuned drum hit is a key of its own too (Wavehouse would move it to the next drum). Such a note gets a key at the far ends.
  *  keys: { key in Wavehouse: pitch, or [pitch, semitones] }; taken: keys that are played as they are */
 const SPARE = [...Array.from({ length: 24 }, (_, i) => i), ...Array.from({ length: 31 }, (_, i) => 127 - i), ...Array.from({ length: 12 }, (_, i) => 24 + i), ...Array.from({ length: 36 }, (_, i) => 96 - i)];

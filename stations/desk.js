@@ -12,16 +12,25 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), CSS = `
   .settling .title { visibility: hidden; } .title-together, .title-online, .online-btn, .menu-online, [data-action="menu"][data-id="online"] { display: none !important; }`; // rooms are made and joined on the studio's own page (ui/friends.js)
 export function deskStation({ scene, camera, sound, clock, meter, mute, wake, time, covered, left, ready, test }) {
   const holder = new T.Group(); holder.position.set(DAIS.x, DAIS.h, Z); holder.rotation.y = Math.PI; scene.add(holder);
-  let bus = null, begun = null; // the song's way into the studio's sound; it may be asked for before the studio's own sound stands
+  let drawn = false, bus = null, begun = null; // the song's way into the studio's sound; it may be asked for before the studio's own sound stands
   const desk = new Desk({
     context: () => { wake(); return sound.context; }, mute, test,
     out: () => { const c = sound.context; if (!c) return null; if (bus?.context !== c) { bus = c.createGain(); sound.start().then(() => bus.connect(sound.sum || sound.out), () => {}); } return bus; },
-    onOpen: () => { covered(true); settle(); }, onClose: () => { covered(false); left(); }, onReady: (inside) => { furnish(inside); if (desk.isOpen) settle(); clock.attach(linkOf(inside)); ready?.(inside); },
+    onOpen: () => { covered(true); curtain(settle); }, onClose: () => { covered(false); left(); }, onReady: (inside) => { furnish(inside); if (!desk.isOpen && !drawn) desk.frame.style.visibility = 'hidden'; if (desk.isOpen) settle(); clock.attach(linkOf(inside)); ready?.(inside); },
   });
   /** Wavehouse moves in: no second way into a room, and a new song takes the tempo the studio has. */
   function furnish({ game, window: w }) {
     const style = w.document.createElement('style'), put = game.store.replace; style.textContent = CSS; w.document.head.append(style); w.document.body.classList.add('settling');
     game.store.replace = (song) => { if (song.name === 'New song' && !Object.keys(song.placements).length && Object.values(song.patterns).every((p) => !JSON.stringify(p).includes('"pitch"')) && song.bpm === 120 && game.room()?.status().role !== 'guest') song.bpm = clock.bpm; put(song); };
+  }
+  // The very first time, Wavehouse needs up to a second to open the song and paint its whole surface. That stood as a
+  // frozen picture in the middle of the opening. Now the desk opens with a curtain, and it lifts when pictures flow again.
+  async function curtain(work) {
+    if (drawn || desk.state !== 'ready') { drawn = true; return work(); } drawn = true;
+    const c = document.createElement('div'), head = document.createElement('h2'), bar = document.createElement('div'); c.className = 'wait'; c.style.opacity = '.99'; c.setAttribute('role', 'status'); head.textContent = 'Opening your song'; bar.className = 'bar'; bar.innerHTML = '<i></i>'; // .99: or the browser would not paint what lies behind
+    bar.firstChild.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.92)' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }); c.append(head, bar); desk.stage.append(c); const f = desk.frame; // still hidden since it got ready
+    const picture = () => new Promise((ok) => { const t = setTimeout(() => ok(200), 200); requestAnimationFrame((a) => requestAnimationFrame((b) => { clearTimeout(t); ok(b - a); })); });
+    try { await pause(290); f.style.visibility = ''; if (desk.isOpen) desk.focus(); await pause(30); await work(); await pause(60); for (let calm = 0, end = performance.now() + 1800; calm < 3 && performance.now() < end;) calm = await picture() < 45 ? calm + 1 : 0; } finally { f.style.visibility = ''; const gone = () => c.remove(); c.animate([{ opacity: 0.99 }, { opacity: 0 }], { duration: 180 }).onfinish = gone; setTimeout(gone, 400); }
   }
   let settling = null;
   /** Straight into the last song, or a new one when there is none. The studio's tempo stays what it is: the last song was only out of sight, as if the knob had been turned with it open. */

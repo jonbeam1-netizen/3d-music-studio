@@ -1,5 +1,5 @@
 // The floor of lights as a station of the studio (the shape is told in stations/stations.js). Nobody presses anything to
-// use it: whoever walks onto it plays. Only the stand with the knobs is a place to use.
+// use it: whoever walks onto it plays: light always, sound only when it is switched on at the stand. Only the stand with the knobs is a place to use.
 import * as T from '../lib/three.module.min.js';
 import { leapOf } from './jump.js';
 import { shine, uniforms } from './glow.js';
@@ -24,8 +24,13 @@ export function floorStation({ scene, room, clock, robot, color = () => '#27b1c9
   const friend = (id) => friends?.()?.list.find((w) => w.id === id)?.robot || null;
 
   // ---- settings: turned here, or by a friend ----
-  const shared = new Shared(values, (id, v) => { if (!LIGHT_IDS.has(id)) port?.param(id, v); });
-  stand.plug({ param(id, v) { net?.set(shared.mine(id)); if (!LIGHT_IDS.has(id)) port?.param(id, v); }, changed() { me.changed?.(); }, noteOn() {}, noteOff() {}, unqueue() {} });
+  /** The switch of the sound. who: the friend who turned it, whole: it was on already when we came */
+  function switched(v, who = null, whole = false) {
+    play.sounds = !!v; if (v) port?.on(values.all()); else { play.mute(); port?.off(); }
+    const game = friends?.()?.game, name = who && crew()?.players.get(who)?.name; if (name && game?.say) setTimeout(() => { if (!!values.v.on === !!v) game.say(v ? `${name} has the sound of the floor of lights on` : `${name} switched the sound of the floor of lights off`); }, whole ? 1600 : 0); // after "... is here"
+  }
+  const shared = new Shared(values, (id, v, who, whole) => { if (id === 'on') switched(v, who, whole); else if (!LIGHT_IDS.has(id)) port?.param(id, v); });
+  stand.plug({ param(id, v) { net?.set(shared.mine(id)); if (id === 'on') switched(v); else if (!LIGHT_IDS.has(id)) port?.param(id, v); }, changed() { me.changed?.(); }, noteOn() {}, noteOff() {}, unqueue() {} });
 
   // ---- steps ----
   function stepped(id, steps, tilesHeld) { // steps: [[tile, strength, kind, x, z, turn, side], ...] in hundredths
@@ -48,15 +53,15 @@ export function floorStation({ scene, room, clock, robot, color = () => '#27b1c9
 
   const me = {
     id: 'floor', name: 'the floor of lights', feel, tiles, play, lights, stand, shared, holder,
-    places: [{ id: 'floor', holder: beside, place: { x: PLACE.x + STAND.x, z: PLACE.z + STAND.z, rot: STAND.rot, name: PLACE.name }, gear: stand, fixed: true, own: true, ask: 'Set up the floor of lights', front: [0, 0, 0.62], reach: 0.70 }],
+    places: [{ id: 'floor', holder: beside, place: { x: PLACE.x + STAND.x, z: PLACE.z + STAND.z, rot: STAND.rot, name: PLACE.name }, gear: stand, fixed: true, own: true, get ask() { return `Set up the floor of lights (sound is ${values.v.on ? 'on' : 'off'})`; }, front: [0, 0, 0.62], reach: 0.70 }],
     solids: (S) => S.box(PLACE.x + STAND.x, PLACE.z + STAND.z, 0.60, 0.34, STAND.rot, 0, 1.06),
     /** Is my robot on the tiles? */ get on() { return inside(robot); }, get hint() { return me.on ? '. On the tiles: Space jumps, hold Shift to run' : ''; },
     /** Keys while walking. true if the floor took it. */
     key(code, down) { if (code === 'ShiftLeft' || code === 'ShiftRight') { shift = down; return me.on; } if (code !== 'Space' || !down || !me.on) return false; me.jump(); return true; },
     letGo() { shift = false; }, /** How fast my robot goes: 1 = walking */ pace: () => (shift && inside(robot) ? RUNS : 1),
     jump(power = 1) { if (leap.start(power)) { net?.up(power); return true; } return false; },
-    data: () => ({ params: mine || values.all() }), load(d) { stand.load(d); },
-    async listen(s) { sound = s; port = plugFloor(sound, values.all()); play.plug(port); },
+    /** The switch is not remembered: off again at every visit. */ data: () => { const { on, ...params } = mine || values.all(); return { params }; }, load(d) { stand.load(d); },
+    async listen(s) { sound = s; port = plugFloor(sound); play.plug(port); if (values.v.on) port.on(values.all()); },
     quality(n) { level = n; tiles.quality(n); }, stop() { floor.stop(); },
     update(dt, used, away) { last = performance.now(); run(dt, used, away); },
     draw(renderer, camera) { if (Math.hypot(camera.position.x - PLACE.x, camera.position.z - PLACE.z) < 13) tiles.draw(renderer, camera, [robot, ...(friends?.()?.list.map((w) => w.robot) || [])], feet); },

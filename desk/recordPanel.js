@@ -1,6 +1,7 @@
 // The small panel "Into the song" beside a machine: three big choices, and what happened, in plain words.
 //   const panel = new RecordPanel({ recorder, soundTake, sources, openDesk });
 //   panel.at({ id: 'spot1', name: 'acid box' });  panel.at(null);  panel.open(true);  panel.dispose();
+import { AS_LIVE } from './capsule.js';
 import { Recorder } from './record.js';
 import { SoundTake } from './take.js';
 
@@ -61,7 +62,9 @@ export class RecordPanel {
   async run(fn, again) { this.said = null; this.unfolded = false; this.again = again; try { return await fn(); } catch (e) { console.error(e); return { ok: false, why: 'That did not work. Nothing was changed.' }; } }
   async put() { const { id } = this.place, r = await this.run(() => this.recorder.putPattern(id), () => this.put()); this.result(r, Recorder.say(r)); }
   async play() { const { id } = this.place, { into, tidy } = this.want, r = await this.run(() => this.recorder.start(id, { into, tidy }), () => this.play()); if (!r.ok) this.result(r, r.why); }
-  async tape() { const p = this.place, { bars, only } = this.want, r = await this.run(() => this.soundTake.start({ sources: () => this.sources(p, only), bars, name: only ? p.name[0].toUpperCase() + p.name.slice(1) : 'Studio' }), () => this.tape()); if (!r.ok) this.result(r, r.why); }
+  /** Only this machine? Not asked, and never so, where there are only sounds (bowls, dice, floor, wall): they live from the room around them. */
+  get alone() { return this.want.only && this.place?.notes !== false; }
+  async tape() { const p = this.place, { bars } = this.want, only = this.alone, r = await this.run(() => this.soundTake.start({ sources: () => this.sources(p, only), bars, gain: only ? AS_LIVE : 0, name: only || p.notes === false ? p.name[0].toUpperCase() + p.name.slice(1) : 'Studio' }), () => this.tape()); if (!r.ok) this.result(r, r.why); }
   async stop() { if (this.soundTake.phase !== 'idle') { this.soundTake.stop(); return; } const r = await this.recorder.stop(); this.result(r, Recorder.say(r)); }
   cancel() { this.recorder.cancel(); this.soundTake.cancel(); this.draw(); }
   async newSong() { const g = this.recorder.game, then = this.again; if (!g) return; g.act('newSong'); for (let i = 0; i < 200 && g.engine().status !== 'running'; i++) await new Promise((ok) => setTimeout(ok, 50)); this.said = null; this.draw(); if (g.engine().status === 'running') then?.(); }
@@ -78,7 +81,7 @@ export class RecordPanel {
   choices(p) {
     const big = (pic, title, text, onclick, no) => { const b = el('button', { className: 'big', title: no || text, onclick }, pic.cloneNode(true), el('div', {}, title, el('span', { textContent: no || text }))); b.disabled = !!no; return b; };
     const only = p.notes === false ? 'Only as sound' : '', none = p.pattern === false ? 'It has no pattern' : '', more = el('button', { className: 'flat', textContent: 'Choices', onclick: () => { this.unfolded = !this.unfolded; this.draw(); } }); more.setAttribute('aria-expanded', String(!!this.unfolded));
-    return el('div', { className: 'bar' }, big(GRID, 'Put in the song', 'Its own pattern', () => this.put(), only || none), big(KEYS, 'Record what I play', 'Four clicks, then play', () => this.play(), only), ...(this.sources ? [big(WAVE, 'Record as sound', this.want.only ? 'Only this machine' : 'All machines, as you hear them', () => this.tape())] : []), more, el('button', { className: 'flat', textContent: 'Fold', onclick: () => this.open(false) }));
+    return el('div', { className: 'bar' }, big(GRID, 'Put in the song', 'Its own pattern', () => this.put(), only || none), big(KEYS, 'Record what I play', 'Four clicks, then play', () => this.play(), only), ...(this.sources ? [big(WAVE, 'Record as sound', this.alone ? 'Only this machine, without the room' : 'All machines, as you hear them', () => this.tape())] : []), more, el('button', { className: 'flat', textContent: 'Fold', onclick: () => this.open(false) }));
   }
   options(p) {
     const pick = (label, key, list) => el('div', { className: 'choice' }, el('i', { textContent: label }), ...list.map(([v, t]) => { const b = el('button', { textContent: t, onclick: () => { this.want[key] = v; this.draw(); } }); b.setAttribute('aria-pressed', String(this.want[key] === v)); return b; }));
@@ -93,7 +96,7 @@ export class RecordPanel {
   }
   answer() {
     const s = this.said, box = el('div', { className: 'said' + (s.ok ? '' : ' no'), role: 'status' }), row = el('div'), add = (t, onclick, go) => row.append(el('button', { textContent: t, onclick, className: go ? 'go' : '' }));
-    if (s.done) { box.append(s.text); return box; } box.append(el('span', {}, ...(s.ok ? [el('b', { textContent: 'It is in the song. ' })] : []), s.text + (s.ok && s.r.knobs ? ' Knobs move when the song plays from the playlist.' : '')));
+    if (s.done) { box.append(s.text); return box; } box.append(el('span', {}, ...(s.ok ? [el('b', { textContent: 'It is in the song. ' })] : []), s.text));
     if (s.ok) { add(this.recorder.game?.sessionStore.session.playing ? 'Stop' : 'Listen', () => this.listen(), true); add('Undo', () => this.undo()); } if (s.need === 'song') add('Start a new song', () => this.newSong(), true);
     if ((s.ok || s.need) && this.openDesk) add('Open the desk', () => this.openDesk()); if (row.childElementCount) box.append(row); return box;
   }

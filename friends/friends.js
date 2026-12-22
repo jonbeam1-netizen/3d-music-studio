@@ -1,12 +1,13 @@
 // Friends in the same studio: up to four robots walk around, and what somebody changes on a machine arrives at all.
 // The room, the code and the lines belong to desk/net.js; this file puts them into the game. The page to join is ui/friends.js.
 import { StudioLine } from '../desk/net.js';
+import { Together } from '../desk/together.js';
 import { Walker } from './walker.js';
 import { Live } from './live.js';
 
 const ASIDE = [[0, 0], [0.85, 0], [-0.85, 0], [0, 0.95]], RATE = 1 / 12, ROOM = ['board', 'mixer']; // the board and the mixing desk are shared like the machines on the tables
 export class Friends {
-  /** game: { desk, spots, stations, sound, settings, robot, using(), leave(), say(words), join(robot), part(robot), poseAt(place), env, scene, follow, camera } */
+  /** game: { desk, spots, stations, sound, clock, settings, robot, using(), leave(), say(words), join(robot), part(robot), poseAt(place), env, scene, follow, camera } */
   constructor(game) {
     Object.assign(this, { game, line: null, list: [], pool: [], dirty: new Set(), wait: 0, busy: false, visiting: false, taking: false, note: '', seen: new Set() }); /** the page listens */ this.onChange = () => {};
     const { spots, stations } = game, live = this.live = new Live({ spots, sound: game.sound, line: () => this.line, hear: () => game.settings.v.hear }), port = spots.port.bind(spots), flip = spots.flip.bind(spots);
@@ -27,6 +28,7 @@ export class Friends {
   /** Wavehouse stands (again): a new line to the others. */
   ready(inside) {
     this.line?.dispose(); const S = this.game.settings.v, line = this.line = new StudioLine(inside, { name: S.name, color: S.color }), c = line.crew;
+    this.together?.dispose(); this.together = new Together({ crew: c, clock: this.game.clock, context: () => this.game.sound.context }); // one beat and one bar number for the room
     const ear = c.receive.bind(c); c.receive = (link, m) => { if (!this.live.receive(link, m)) ear(link, m); };
     line.onStatus = (s) => { if (s.role === 'none' && !this.busy) this.home(); this.onChange(); };
     c.onCome = (p) => { this.come(p); this.game.say(`${p.name} is here`); this.onChange(); }; c.onGo = (p) => { this.live.gone(p.id); this.go(p); this.game.say(`${p.name} left`); this.onChange(); }; c.onLook = (p) => { this.list.find((w) => w.id === p.id)?.look(p.name, p.color); this.onChange(); };
@@ -52,9 +54,9 @@ export class Friends {
 
   // ---- machines ----
   all() { this.dirty.clear(); for (const id of [...this.game.spots.list.map((s) => s.id), ...ROOM]) this.put(id); }
-  /** A beat that starts or stops here starts or stops for everybody. */
-  beats() { for (const s of this.game.spots.list) { const now = !!s.gear.running; if (now !== !!s.ran) { s.ran = s.on = now; this.mark(s.id); } } }
-  put(id) { const s = this.game.spots.list.find((q) => q.id === id); this.line.crew.put(id, s ? { gear: s.gear.info.id, ...s.gear.data(), on: s.on ? 1 : 0 } : { gear: id, ...this.station(id).data() }); }
+  /** A beat that starts or stops here starts or stops for everybody. s.from: the step at which it joined, so chains of patterns are the same for all; null while it is not known. */
+  beats() { for (const s of this.game.spots.list) { const now = !!s.gear.running; if (now !== !!s.ran) { s.ran = s.on = now; if (now) s.from = this.game.clock.joined; this.mark(s.id); } } }
+  put(id) { const s = this.game.spots.list.find((q) => q.id === id); this.line.crew.put(id, s ? { gear: s.gear.info.id, ...s.gear.data(), on: s.on ? (Number.isFinite(s.from) && s.from >= 0 ? 2 + s.from : 1) : 0 } : { gear: id, ...this.station(id).data() }); }
   take(id, data, { gear, changes }) {
     const s = this.game.spots.list.find((q) => q.id === id); if (s) return this.machine(s, data, gear, changes); if (!ROOM.includes(id)) return;
     const st = this.station(id), { gear: _, ...d } = data; if (id === 'board') { st.load(d); this.game.sound.setBoard(d.params); return; }
@@ -63,14 +65,15 @@ export class Friends {
   }
   machine(s, data, swap, changes) {
     this.settings(s, data, swap, changes); const g = s.gear; if (data.on === undefined || !(swap || changes.some(([p]) => p === 'on'))) return;
-    s.on = !!data.on; if (s.on && !g.running) g.start?.(); else if (!s.on && g.running) g.stop(); s.ran = !!g.running;
+    s.on = !!data.on; if (s.on) s.from = data.on > 1 ? data.on - 2 : null; if (s.on && !g.running) this.game.clock.join(s.from, () => g.start?.()); // waits for his beat and begins none of its own
+    else if (!s.on && g.running) g.stop(); s.ran = !!g.running;
   }
   settings(s, data, swap, changes) {
     const { spots, sound } = this.game, { gear, on: _, ...d } = data, was = s.gear;
     if (was.info.id !== gear) { // like spots.flip, but to this piece
       if (this.game.using() === s) this.game.leave(); spots.finish(s); was.stop(); was.letGo(); s.kept[was.info.id] = was.data(); was.plug(null); s.swap = { t: 0, dir: 1, old: was }; spots.fill(s, gear, d); spots.move(s); spots.quietly(s); return;
     }
-    const ran = was.running; was.load(d); s.awake = 1.2; if (ran && !was.running) was.start?.();
+    const ran = was.running; was.load(d); s.awake = 1.2; if (ran && !was.running) this.game.clock.join(s.from ?? null, () => was.start?.());
     if (swap) { if (!s.loading) sound.put(s.id, was.sound, was.data().params); } else for (const [p, v] of changes) if (p.startsWith('params>') && typeof v === 'number') sound.param(s.id, p.slice(7), v);
   }
 

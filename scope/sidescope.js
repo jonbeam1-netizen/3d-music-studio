@@ -83,7 +83,7 @@ export class SideScope extends Machine {
       hint: 'Drag the knobs, click the keys. 1-4: ways to look. Arrows: what to listen to. Esc: walk away',
     }, ctx);
     const plane = (B, strip) => { const m = new T.Mesh(new T.PlaneGeometry(B.w, B.h), lights(strip)); m.rotation.x = -Math.PI / 2; m.position.set(B.x, 0.0009, B.z); this.panel.add(m); return m.material.uniforms; };
-    this.bars = plane(BAR, false); this.strip = plane(STRIP, true); this.lv = new Float32Array(3); this.pk = new Float32Array(3); this.age = new Float32Array(3); this.pw = new Float32Array(3); this.match = 1; this.big = 0.3; this.ll = this.rr = this.lr = 0; this.setRate(48000); this.words = ''; this.zoom = 1;
+    this.bars = plane(BAR, false); this.strip = plane(STRIP, true); this.lv = new Float32Array(3); this.pk = new Float32Array(3); this.age = new Float32Array(3); this.pw = new Float32Array(3); this.match = 1; this.big = 0.3; this.ll = this.rr = this.lr = 0; this.setRate(48000); this.says = ''; this.zoom = 1;
     this.window = new Screen(this.panel, 0.2480, 0.0140, { px: 3600, color: '#ffcf8a', back: '#0e0b0a', bright: 1.2 }); this.window.mesh.position.set(STRIP.x, 0.0009, 0.0805);
   }
   setRate(rate) { this.rate = rate; const [a, b] = kWeighting(rate), [c, d] = kWeighting(rate); this.f = [a, b, c, d]; }
@@ -100,7 +100,7 @@ export class SideScope extends Machine {
     }
     this.bars.lv.value.fromArray(lv); if (v.hold) this.bars.pk.value.fromArray(pk); else this.bars.pk.value.set(0, 0, 0); this.strip.at.value = this.match; this.strip.k.value = this.quiet ? 0 : 1; this.big = Math.max(Math.max(pl, pr), this.big * Math.exp(-dt / 1.8), 0.004);
     const m = this.match, w = this.quiet ? 'QUIET' : this.one ? (this.ll > this.rr ? 'ONLY LEFT' : 'ONLY RIGHT') : m > 0.95 ? 'MONO: BOTH SIDES ALIKE' : m > 0.55 ? 'STEREO, STRONG IN THE MIDDLE' : m > 0.12 ? 'WIDE STEREO' : m > -0.3 ? 'VERY WIDE: CHECK IT ON ONE SPEAKER' : 'CANCELS: GOES MISSING ON ONE SPEAKER';
-    if (w !== this.words) { this.next = (this.nextWord === w ? this.next : 0) + dt; this.nextWord = w; if (this.next > 0.35 || !this.words) { this.words = w; this.next = 0; this.window.show([[w, 0.5, 0.5, 0.66, 'center', m < -0.3 && !this.quiet ? '#ff8a6a' : '#ffcf8a']]); } } else this.next = 0;
+    if (w !== this.says) { this.next = (this.nextWord === w ? this.next : 0) + dt; this.nextWord = w; if (this.next > 0.35 || !this.says) { this.says = w; this.next = 0; this.window.show([[w, 0.5, 0.5, 0.66, 'center', m < -0.3 && !this.quiet ? '#ff8a6a' : '#ffcf8a']]); } } else this.next = 0;
   }
   trace(dt) {
     const { v, feed, tube } = this, pen = tube.pens[0].start(), a = this.from, b = feed.head; if (v.source === 7) this.own.set('sides', hz(v.tone + 24), 0.6); const src = this.source(v.source); this.measure(src, a, b, dt);

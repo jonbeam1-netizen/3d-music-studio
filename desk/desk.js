@@ -2,6 +2,7 @@
 //   const desk = new Desk({ context: () => audioContext, out: () => soundNode, onOpen, onClose });
 //   desk.prepare();  desk.open();  desk.close();  desk.isOpen
 // The frame is loaded once, hidden, and stays: closing the desk only hides it, so the song plays on.
+import { Alone } from './alone.js';
 const QUICK = 240, TRIES = 3, SLOW = 45000; // ms to open; how often a failed start is tried by itself; ms until a start counts as stuck
 
 const STYLE = `
@@ -13,6 +14,10 @@ const STYLE = `
 .desk button.go{background:#3fd0bd;color:#0d2b28}.desk button.go:hover{background:#62e0cf}
 .desk kbd{font:inherit;font-size:12px;opacity:.75;margin-left:8px;padding:1px 6px;border:1px solid #fdeedd55;border-radius:5px}
 .desk header span{color:#cda68e;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk .who{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}.desk .who[hidden]{display:none}.desk .who b{font-weight:600;white-space:nowrap}
+.desk .who div{display:flex;background:#1b100e;border-radius:10px;padding:3px}
+.desk .who button{background:none;padding:5px 13px;border-radius:8px;color:#cda68e;white-space:nowrap}.desk .who button:hover{color:#fdeedd;background:#ffffff14}
+.desk .who button[aria-checked=true]{background:#3fd0bd;color:#0d2b28}.desk .who.me button[aria-checked=true]{background:#ffc15a;color:#33200a}
 .desk main{flex:1;position:relative;min-height:0}
 .desk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#14161c;color-scheme:normal}
 .desk .wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;background:#1b100e;padding:24px;font-size:17px;font-weight:500;transition:opacity .2s}
@@ -21,7 +26,7 @@ const STYLE = `
 .desk .wait small{color:#a07f6c;font-size:13px}.desk .wait div{display:flex;gap:10px}
 .desk .bar{width:min(340px,70vw);height:10px;border-radius:5px;background:#3a241e;overflow:hidden}
 .desk .bar i{display:block;height:100%;width:100%;background:#ffc15a;border-radius:5px;transform-origin:0 50%;transform:scaleX(0);transition:transform .2s}
-@media (max-width:700px){.desk header span{display:none}}`;
+@media (max-width:700px){.desk header span{display:none}}@media (max-width:560px){.desk .who b{display:none}}`;
 
 const el = (tag, set = {}, ...kids) => { const n = Object.assign(document.createElement(tag), set); n.append(...kids); return n; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,6 +41,7 @@ export class Desk {
    * @param {(state: string) => void} [o.onState]    'asleep', 'loading', 'ready' or 'broken'
    * @param {(inside: object) => void} [o.onReady]   Wavehouse stands (also after a new start): what shell.js gives
    * @param {boolean} [o.mute]                       a silent visit (tests)
+   * @param {string} [o.play]                        'all' or 'me': who hears Play in a room; left out: what this person chose last (tests)
    * @param {string} [o.guest]                       false: without gear in the song (tests)
    */
   constructor(o = {}) {
@@ -45,11 +51,12 @@ export class Desk {
   build() {
     if (!document.getElementById('desk-style')) document.head.append(el('style', { id: 'desk-style', textContent: STYLE }));
     this.away = el('button', { type: 'button', title: 'Back into the room. The song plays on.' }, 'Step away', el('kbd', { textContent: 'F9' })); this.away.onclick = () => this.close();
-    this.note = el('span', { textContent: 'The desk. The song plays on when you step away.' });
+    this.note = el('span'); this.who = el('div', { className: 'who', hidden: true }, el('b', { textContent: 'Play is heard by' })); const pick = el('div'); pick.setAttribute('role', 'radiogroup'); pick.setAttribute('aria-label', 'Who hears Play');
+    this.picks = [['all', 'Everyone', 'Play and Stop count for the whole room.'], ['me', 'Only me', 'You play and stop just for yourself. The song at the desk stays the same song for all, and machines in the room are still heard by everyone.']].map(([wish, textContent, title]) => { const b = el('button', { type: 'button', textContent, title }); b.wish = wish; b.setAttribute('role', 'radio'); b.onclick = () => this.inside?.alone.choose(wish); return b; }); pick.append(...this.picks); this.who.append(pick);
     this.fill = el('i'); this.head = el('h2'); this.text = el('p'); this.small = el('small'); this.bar = el('div', { className: 'bar' }, this.fill);
     this.again = el('button', { type: 'button', className: 'go', textContent: 'Try again' }); this.again.onclick = () => { this.tries = 0; this.start(); };
     this.wait = el('div', { className: 'wait' }, this.head, this.text, this.bar, el('div', {}, this.again), this.small); this.wait.setAttribute('role', 'status');
-    this.stage = el('main', {}, this.wait); this.el = el('section', { className: 'desk' }, el('header', {}, this.away, this.note), this.stage);
+    this.stage = el('main', {}, this.wait); this.el = el('section', { className: 'desk' }, el('header', {}, this.away, this.note, this.who), this.stage);
     this.el.setAttribute('aria-label', 'The desk'); this.el.inert = true; document.body.append(this.el);
     // Clicking the strip must not take the keys away from Wavehouse.
     this.el.querySelector('header').addEventListener('pointerup', () => { setTimeout(() => { if (this.isOpen) this.focus(); }); });
@@ -80,9 +87,14 @@ export class Desk {
     this.stuck = setTimeout(mine(() => this.failed('The desk takes far too long to start.', '')), SLOW);
     this.stage.prepend(frame);
   }
+  /** The strip: in a room it says who hears Play. */
+  strip() {
+    const a = this.inside?.alone, me = a?.on, theirs = me && a.session.playing; this.who.hidden = !a?.role; this.who.classList.toggle('me', a?.wish === 'me'); for (const b of this.picks) b.setAttribute('aria-checked', String(a?.wish === b.wish));
+    this.note.textContent = !a?.role ? 'The desk. The song plays on when you step away.' : me ? (theirs ? 'Your friends are playing the song right now. Choose "Everyone" to hear it with them.' : 'Your Play is yours alone. Your friends do not hear it.') : 'When anyone presses Play, everyone hears the song.';
+  }
   drop() { const f = this.frame; this.frame = null; this.inside = null; if (!f) return; try { f.contentWindow.__desk?.end(); } catch { /* it never got that far */ } f.remove(); }
   done(inside) {
-    clearTimeout(this.stuck); this.inside = inside; this.tries = 0; inside.show(this.isOpen); this.set('ready'); if (this.isOpen) this.focus();
+    clearTimeout(this.stuck); this.inside = inside; inside.alone = new Alone(inside, this.o.play); inside.alone.onChange = () => this.strip(); this.tries = 0; inside.show(this.isOpen); this.set('ready'); if (this.isOpen) this.focus();
     this.o.onReady?.(inside); this.waiting?.ok(inside); this.waiting = null;
   }
   failed(text, small) {
@@ -92,6 +104,7 @@ export class Desk {
   }
   set(state) { if (state !== this.state) { this.state = state; this.o.onState?.(state); } this.tell(); }
   tell() {
+    this.strip();
     const broken = this.state === 'broken'; this.wait.hidden = this.state === 'ready'; this.bar.hidden = broken; this.again.hidden = !broken; this.fill.style.transform = `scaleX(${this.part})`;
     this.head.textContent = broken ? 'The desk did not start' : 'Getting the desk ready';
     this.text.textContent = !broken ? 'This only takes a moment.' : /did not arrive|could not be loaded|too long/.test(this.why.text) ? 'Some of its files did not come through. That is usually the internet having a hiccup. Your songs are safe.' : this.why.text + ' Your songs are safe, and the rest of the studio keeps working.';

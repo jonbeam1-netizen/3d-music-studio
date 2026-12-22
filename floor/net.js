@@ -11,14 +11,14 @@
 const AGAIN = [45, 120], HERE = 500, ASK = 500, SILENT = 4000, num = Number.isFinite;
 
 export class Shared {
-  /** The settings all have in common. values: gear/parts.js Values; onChange(id, value): somebody else turned it */
+  /** The settings all have in common. values: gear/parts.js Values; onChange(id, value, who, whole): somebody else turned it; whole: it was so when we came */
   constructor(values, onChange) { Object.assign(this, { values, onChange, n: new Map(), top: 0, me: 'me' }); }
   /** I turned it. */
   mine(id) { const r = [++this.top, this.me, this.values.v[id]]; this.n.set(id, r); return { [id]: r }; }
-  take(set, whole = false) {
+  take(set, whole = false, from = '') {
     for (const [id, r] of Object.entries(set || {})) {
       if (!this.values.has(id) || !Array.isArray(r) || !num(r[0]) || typeof r[1] !== 'string' || !num(r[2])) continue; const was = this.n.get(id) || [0, '']; this.top = Math.max(this.top, r[0]);
-      if (!(r[0] > was[0] || (r[0] === was[0] && r[1] > was[1]) || (whole && !was[0]))) continue; const v = this.values.fit(this.values.k.get(id), r[2]); this.n.set(id, [r[0], r[1], v]); if (this.values.v[id] !== v) { this.values.v[id] = v; this.onChange(id, v); }
+      if (!(r[0] > was[0] || (r[0] === was[0] && r[1] > was[1]) || (whole && !was[0]))) continue; const v = this.values.fit(this.values.k.get(id), r[2]); this.n.set(id, [r[0], r[1], v]); if (this.values.v[id] !== v) { this.values.v[id] = v; this.onChange(id, v, r[1] || from, whole); }
     }
   }
   all() { return Object.fromEntries([...this.values.k.keys()].map((id) => { const r = this.n.get(id) || [0, '']; return [id, [r[0], r[1], this.values.v[id]]]; })); }
@@ -42,7 +42,7 @@ export class FloorNet {
     const c = this.crew, l = c.links.get(link), d = m.d; if (!l || typeof m.f !== 'string' || m.f === c.id || !this.in || m.r !== this.in || !d || typeof d !== 'object' || d.w !== m.f) return; const host = c.role === 'host';
     if (host && l.id !== m.f) return; const p = c.players.get(m.f); if (!p) return; p.heard = c.now(); this.heard.set(m.f, performance.now()); // nobody speaks for somebody else
     if (d.ask) { if (host) c.send(link, { k: 'floor', f: c.id, r: c.room, d: { w: c.id, set: this.me.shared.all(), whole: 1 } }); return; }
-    if (host) c.send(null, m, link); if (d.set) { this.me.shared.take(d.set, !!d.whole && !!p.host); if (d.whole && p.host) this.whole = true; }
+    if (host) c.send(null, m, link); if (d.set) { this.me.shared.take(d.set, !!d.whole && !!p.host, m.f); if (d.whole && p.host) this.whole = true; }
     if (num(d.e) && d.e > this.era) { this.era = d.e; if (this.synced) this.me.stop(); } this.synced = true;
     if (d.band && p.host && Array.isArray(d.band) && num(d.band[1]) && Array.isArray(d.band[2])) this.me.band(d.band);
     if (num(d.q)) { const g = this.got.get(m.f) || { top: 0, last: new Set() }; this.got.set(m.f, g); if (g.last.has(d.q) || d.q < g.top - 40) return; g.last.add(d.q); if (g.last.size > 80) g.last.delete(g.last.values().next().value); const news = d.q > g.top; g.top = Math.max(g.top, d.q);

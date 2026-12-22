@@ -42,13 +42,13 @@ export class SoundTake {
   get game() { return this.desk()?.game || null; }
   set(phase) { this.phase = phase; this.onChange?.(); }
   /**
-   * @param {{sources: () => Array, bars?: number, name?: string, countIn?: boolean}} o  sources: the sound nodes, see NodeTape; bars: 0 = until stop()
+   * @param {{sources: () => Array, bars?: number, name?: string, countIn?: boolean}} o  sources: the sound nodes, see NodeTape; gain: this many dB louder; bars: 0 = until stop()
    * @returns {Promise<{ok: boolean, why?: string}>}
    */
-  async start({ sources, bars = 0, name = 'Take', countIn = true }) {
+  async start({ sources, bars = 0, name = 'Take', countIn = true, gain = 0 }) {
     const g = this.game, c = this.context(); if (this.phase !== 'idle') return { ok: false, why: 'It is recording already.' }; if (!g || !c) return { ok: false, why: 'The desk is still loading. Try again in a moment.' }; if (g.engine().status !== 'running') return { ok: false, need: 'song', why: 'No song is open yet.' };
     const second = BAR * 15 / g.song().bpm, space = room(g, second, c.sampleRate); if (!space.bars || (bars && bars > space.bars)) return { ok: false, why: space.bars ? `There is room for ${space.bars} more bars only.` : space.why };
-    const t = this.take = { name, want: bars || space.bars, own: !!bars, why: space.why, second, bpm: g.song().bpm, step: null, from: null, ours: false }; this.bar = this.count = 0; this.set('count');
+    const t = this.take = { name, louder: 10 ** (gain / 20), want: bars || space.bars, own: !!bars, why: space.why, second, bpm: g.song().bpm, step: null, from: null, ours: false }; this.bar = this.count = 0; this.set('count');
     try { await NodeTape.prepare(c); } catch { this.take = null; this.set('idle'); return { ok: false, why: 'A file for recording did not load. Try again.' }; } if (this.take !== t) return { ok: false, why: 'Stopped.' };
     t.sources = sources(); const ses = g.sessionStore.session;
     if (!ses.playing && !this.clock.running) { t.ours = true; const at = Object.keys(g.song().placements).length ? Math.floor((ses.fromStep || 0) / BAR) * BAR : 0; t.first = at; if (countIn) this.desk().engine.countIn(4); g.sessionStore.request({ op: 'play', mode: 'song', fromStep: at }); }
@@ -76,7 +76,7 @@ export class SoundTake {
   }
   async write(t, { left, right, rate }) {
     const g = this.game, bars = Math.max(1, Math.round((t.to - t.from) / t.second)), each = barsInClip(t.second), lap = Math.round(SEAM * rate), gesture = 'sound-' + Math.random().toString(36).slice(2), ids = []; let peak = 0; for (let i = 0; i < left.length; i++) { const a = Math.abs(left[i]), b = Math.abs(right[i]); if (a > peak) peak = a; if (b > peak) peak = b; }
-    if (peak < 0.0005) return { ok: false, why: 'It was silent, so nothing was changed.' }; const gain = peak > 0.99 ? 0.99 / peak : 1, start = Math.round(t.from * rate), at = (k) => Math.round((t.from + k * each * t.second) * rate) - start, clips = Math.ceil(bars / each), had = new Set(Object.keys(g.song().sounds || {}));
+    if (peak < 0.0005) return { ok: false, why: 'It was silent, so nothing was changed.' }; const gain = Math.min(t.louder || 1, 0.99 / peak), start = Math.round(t.from * rate), at = (k) => Math.round((t.from + k * each * t.second) * rate) - start, clips = Math.ceil(bars / each), had = new Set(Object.keys(g.song().sounds || {}));
     const { store } = g, was = store.request, own = Object.hasOwn(store, 'request'), tag = `${t.name} `, mine = (e, o) => was.call(store, e, e?.op === 'soundAdd' && e.sound?.name?.startsWith(tag) ? { ...o, gesture } : o); let why = '';
     store.request = mine; try {
       for (let k = 0; k < clips; k++) { const a = at(k), b = Math.min(left.length, Math.round((t.from + Math.min(bars, (k + 1) * each) * t.second) * rate) - start + lap), cut = (x) => Float32Array.from(x.subarray(a, b), (v) => v * gain), r = await g.sounds.load([cut(left), cut(right)], rate, `${tag}${k + 1}`); if (r.refusal || !r.id) { why = r.refusal || 'The song is full.'; break; } ids.push(r.id); }
@@ -93,7 +93,7 @@ export class SoundTake {
         notes.push({ op: 'noteAdd', patternId: pid, trackId: id, note: { id: store.newId(), start: k * each * BAR * 24, length: 24, pitch: FIRST_PAD + pad, vel: 1 } });
       }
       const ok = ask({ op: 'batch', edits: [...notes, { op: 'placeAdd', placement: { id: store.newId(), patternId: pid, lane: freeLane(song(), begin, steps), startStep: begin, lengthSteps: steps } }] }); if (!ok) return { ok: false, why: 'The song changed at the same moment. Press UNDO at the desk and try again.' };
-      return { ok: true, bars, clips, patternId: pid, start: begin, softer: gain < 1, full: !t.own && bars >= t.want, said: t.said || '', gain, limit: t.why };
+      return { ok: true, bars, clips, patternId: pid, start: begin, softer: gain < (t.louder || 1), full: !t.own && bars >= t.want, said: t.said || '', gain, limit: t.why };
     });
   }
   static say(r) { return r.ok ? `${r.bars} ${r.bars === 1 ? 'bar' : 'bars'} of sound.${r.full ? ' ' + r.limit : ''}${r.said ? ' ' + r.said : ''}` : r.why; }

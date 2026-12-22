@@ -152,7 +152,7 @@ async function songPanel() {
 
 // ---- friends ----
 crew = new Friends({
-  desk: bigDesk.desk, settle: bigDesk.settle, spots, stations, sound, settings, robot, scene, follow, camera, using: () => spot, leave, say: (t) => ui.say(t), poseAt: pose,
+  desk: bigDesk.desk, settle: bigDesk.settle, spots, stations, sound, clock, settings, robot, scene, follow, camera, using: () => spot, leave, say: (t) => ui.say(t), poseAt: pose,
   join(r) { scene.add(r.object); robots.push(r); friends.push(r); picture.detail.seek(r.object, r); }, part(r) { scene.remove(r.object); for (const l of [robots, friends]) l.splice(l.indexOf(r), 1); picture.detail.list = picture.detail.list.filter((m) => m.userData.at !== r); },
 });
 crew.onChange = () => { page?.refresh(); first.page?.refresh(); };
@@ -261,11 +261,11 @@ let due = 0;
 follow.snap(robot, 0); tick(1 / 60);
 // Let the graphics card prepare all materials side by side; one after another takes far longer on a first visit.
 first.at(0.74, 'Switching the lamps on'); const watch = setInterval(() => { const l = renderer.info.programs, n = l.filter((p) => p.isReady?.() ?? true).length; first.at(0.74 + 0.24 * n / Math.max(l.length, 1)); }, 60);
+if (asked.get('desk') !== '0') bigDesk.desk.prepare(); // Wavehouse gets ready meanwhile: this page only waits for the graphics card here
 await picture.change(picture.wanted()); clearInterval(watch); picture.apply();
 draw(); first.at(1); window.__door?.open(); if (forceMute && !asked.has('title')) first.leave(); else { follow.title = true; ui.root.classList.add('waiting'); first.ready(settings, () => { wake(); follow.title = false; ui.root.classList.remove('waiting'); view.focus({ preventScroll: true }); }, crew); } requestAnimationFrame(loop);
 crew.game.env = env; setInterval(() => { if (covered || document.hidden || performance.now() - last > 400) crew.idle(); }, 90); // no pictures, for whatever reason: machines still travel
 songPanel().catch((e) => console.warn(e.message));
-if (asked.get('desk') !== '0') (window.requestIdleCallback || setTimeout)(() => bigDesk.desk.prepare(), { timeout: 3000 }); // Wavehouse gets ready behind the picture
 
 // ---- hook for pictures and automatic checks ----
 const placeOf = (i) => (typeof i === 'string' ? stations.places.find((p) => p.id === i) : spots.list[i]);

@@ -106,9 +106,11 @@ export class DeskClock extends Clock {
   /** The same count of bars as the others. */
   shift(n) { this.count += n; for (const q of new Set([...this.soon, ...this.trail, ...(this.at ? [this.at] : [])])) q.n += n; for (const [m, from] of this.machines) if (from !== Infinity && from > up(this.count)) this.machines.set(m, up(this.count)); }
   /** Runs fn; a machine that starts in it joins at this step of the count, as at the friend's who started it. */
-  join(from, fn) { this.joining = Number.isFinite(from) ? from : null; this.remote = true; try { return fn(); } finally { this.joining = null; this.remote = false; } }
+  join(from, fn) { this.joining = Number.isFinite(from) && !this.apart ? from : null; this.remote = true; try { return fn(); } finally { this.joining = null; this.remote = false; } }
   /** The step at which the machine that was started last joined, or null while that is not known. */
-  get joined() { const f = this.machines.get(this.last); return Number.isFinite(f) ? f : null; }
+  get joined() { const f = this.machines.get(this.last); if (!Number.isFinite(f)) return null; if (!this.apart) return f; const n = this.room.count(); return n === null ? 0 : up(n + 0.02 * this.bpm / 15); }
+  /** I play my own song while the room has its beat (desk/alone.js): my numbers are not the room's. */
+  get apart() { return !!this.room?.solo && this.following; }
 
   forget(now) {
     if (!this.soon.some((s) => s.time > now)) return;
@@ -155,7 +157,7 @@ export class DeskClock extends Clock {
       ahead = Math.max(ahead, this.reserve);
     }
     if (this.link && now !== null) {
-      const on = this.link.running(); if (this.room?.on) this.link.hold?.(this.room.role === 'guest' ? 0.6 : this.room.hold, this.room.role === 'guest'); else this.link.hold?.(this.running ? HOLD : 0);
+      const on = this.link.running(); if (this.room?.on && !this.room.solo) this.link.hold?.(this.room.role === 'guest' ? 0.6 : this.room.hold, this.room.role === 'guest'); else this.link.hold?.(this.running ? HOLD : 0);
       if (on && !this.awake) { this.awake = true; this.hear('session', null); } else if (!on && this.awake) { this.awake = false; if (this.following) { this.era++; this.song = null; } }
       if (this.following && (this.running || this.song.waiting || this.room?.on)) { if (!this.asks.length) this.asks.push(now + EVERY); if (now >= this.asks[0]) { while (this.asks.length && this.asks[0] <= now) this.asks.shift(); this.ask(); } }
     }
@@ -193,7 +195,8 @@ export function linkOf(desk) {
   const open = () => { const e = desk.engine; if (door || !desk.door || !e?.node) return door; try { door = new AudioWorkletNode(e.context, 'studio-door', { numberOfInputs: 0 }); door.port.onmessage = ({ data: m }) => { if (m.type === 'start') told?.(m); }; } catch { desk.door = false; } return door; };
   const catchCount = () => { const e = desk.engine; if (!e?.node) return false; if (!e.__count) { e.__count = true; const was = e.countIn; e.countIn = function (n) { if (n > 0) armed = performance.now(); return was.call(this, n); }; } return true; };
   return {
-    running: catchCount, bpm: () => g.song().bpm, session: () => g.sessionStore.session, loop: () => loopOf(g.sessionStore.session, g.song()), ask: () => askWhere(desk),
+    running: catchCount, bpm: () => g.song().bpm, session: () => g.sessionStore.session, loop: () => loopOf(g.sessionStore.session, g.song()), alone: desk.alone,
+    /** the loop of what the room plays, and changes of the song alone (for desk/together.js) */ room: () => loopOf((desk.alone || g.sessionStore).session, g.song()), listen2: (fn) => g.store.subscribe(() => fn('song')), ask: () => askWhere(desk),
     setBpm: (v) => g.store.request({ op: 'songSet', key: 'bpm', value: v }, { gesture: 'studio-tempo' }),
     counting: () => { const y = armed > performance.now() - 250; armed = -1; return y; },
     /** Songs start this many seconds later from now on, and say when (desk/door.js). */

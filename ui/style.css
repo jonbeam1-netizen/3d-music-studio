@@ -56,7 +56,7 @@ svg { display: block; }
 #panel .tabs button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 11px; background: none; color: var(--soft); text-align: left; }
 #panel .tabs svg { width: 24px; flex: none; }
 #panel .tabs button:hover { background: rgba(255, 198, 120, .1); }
-#panel .tabs [aria-selected="true"] { background: var(--lamp); color: var(--dark); font-weight: 700; }
+#panel .tabs [aria-selected="true"], #panel .tabs [aria-selected="true"]:hover { background: var(--lamp); color: var(--dark); font-weight: 700; }
 #panel .body { padding: 14px 20px 18px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(246, 234, 210, .3) transparent; }
 #panel .head { display: flex; align-items: center; justify-content: space-between; min-height: 38px; margin-bottom: 4px; }
 #panel h2 { margin: 0; font-size: 21px; } #panel h3 { margin: 18px 0 2px; font-size: 15px; color: var(--lamp); }

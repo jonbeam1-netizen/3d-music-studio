@@ -1,6 +1,6 @@
-// Three pieces that stand in the studio as places of their own, for four players at once, as plain lists: every setting,
+// Pieces that stand in the studio as places of their own, not on a table, as plain lists: every setting,
 // what the hands and feet can send, the notes, the built-in sounds. Same shape as newGear.js; the engines (sound/gear/
-// singingBowls.js, diceOrchestra.js, floorLights.js) read these lists too. How to use it all: ROOM-GEAR.md next to this file.
+// singingBowls.js, diceOrchestra.js, floorLights.js, drumSet.js) read these lists too. How to use it all: ROOM-GEAR.md next to this file.
 // Ids, ranges, choices and names stay as they are; only the values inside the built-in sounds may still be tuned by ear.
 import { presetsOf } from '../dsp/mono.js';
 
@@ -140,16 +140,51 @@ const floor = {
   ],
 };
 
-const NAMES = { bowls: 'Singing bowls table', dice: 'Dice orchestra', floor: 'Floor of lights' };
+// ---- 4. drumSet: the real drum set in the amp den, played by hand ----
+/** What stands there. note = an ordinary hit, more = its other sounds. rings: a hand can stop it (note `grab`). */
+export const DRUM_PIECES = Object.freeze([
+  { id: 'kick', name: 'BASS DRUM', note: 36, more: {} },
+  { id: 'snare', name: 'SNARE', note: 38, more: { click: 37, shot: 40 } },
+  { id: 'smallTom', name: 'SMALL TOM', note: 50, more: {} },
+  { id: 'bigTom', name: 'BIG TOM', note: 47, more: {} },
+  { id: 'floorTom', name: 'FLOOR TOM', note: 43, more: {} },
+  { id: 'hat', name: 'HI-HAT', note: 42, more: { half: 26, open: 46, foot: 44, now: 22 }, grab: 27 },
+  { id: 'crash', name: 'CRASH', note: 49, more: {}, grab: 28 },
+  { id: 'ride', name: 'RIDE', note: 51, more: { bell: 53, edge: 59 }, grab: 29 },
+].map((d) => Object.freeze({ ...d, more: Object.freeze(d.more) })));
+export const DRUM_ROOMS = Object.freeze(['COZY ROOM', 'DRY AND TIGHT', 'BIG HALL', 'SOFT BRUSHES']);
+const drumSet = {
+  knobs: [
+    ...group('DRUM SET', [
+      pick('set', 'IT STANDS IN', [...DRUM_ROOMS], 0, 'A wooden room, a small dry one with cloths on the drums, a big hall, or the cozy room played with brushes'),
+      k('ring', 'RING', 0.5, 'Down is like a cloth lying on the drums, up lets them ring as long as they like'),
+      k('wires', 'SNARE WIRES', 0.4, 'How much the wires under the snare buzz along when you hit the other drums'),
+      k('room', 'ROOM', 0.5, 'How much you hear of the room around it'),
+      k('kick', 'BASS DRUM', 0.5, 'How loud the bass drum is against the rest'),
+      k('metal', 'CYMBALS', 0.5, 'How loud hi-hat, crash and ride are against the drums'),
+    ]),
+    ...group('ALL', [k('touch', 'TOUCH', 0.5, 'How much soft and hard hits differ'), tune, volume]),
+  ],
+  live: [{ id: 'pedal', min: 0, max: 1, default: 1, tip: 'The foot on the hi-hat: 1 = pressed down, plates shut; 0 = foot off, wide open. Note 22 sounds the way the plates stand now, and pressing stops what still rings' }],
+  notes: { from: 22, to: 59, voices: 24, say: '36 bass drum, 38 snare (37 click on the rim, 40 loud shot with the rim), 50 small tom, 47 big tom, 43 floor tom, 42 hi-hat shut, 26 half open, 46 open, 44 shut by foot, 22 as the pedal stands, 49 crash, 51 ride (53 bell, 59 edge). 27, 28, 29 = a hand grabs hi-hat, crash, ride. Slide = where on a drum: 0 middle, 1 right at the rim. Letting go does nothing.' },
+  sounds: [
+    { name: 'Wooden Room', params: {} },
+    { name: 'Blanket On The Drums', params: { set: 1, ring: 0.25, wires: 0.25, room: 0.35, kick: 0.6, metal: 0.45 } },
+    { name: 'Empty Ballroom', params: { set: 2, ring: 0.65, wires: 0.5, room: 0.6, metal: 0.45 } },
+    { name: 'After Midnight', params: { set: 3, ring: 0.5, wires: 0.45, room: 0.5, metal: 0.5 } },
+  ],
+};
+
+const NAMES = { bowls: 'Singing bowls table', dice: 'Dice orchestra', floor: 'Floor of lights', drumSet: 'Drum set' };
 /** kind -> { kind, name, knobs, live, notes, sounds }, exactly like NEW_GEAR. */
-export const ROOM_GEAR = Object.freeze(Object.fromEntries(Object.entries({ bowls, dice, floor }).map(([kind, g]) => [kind, Object.freeze({ kind, name: NAMES[kind], knobs: Object.freeze(g.knobs), live: Object.freeze(g.live), notes: Object.freeze(g.notes), sounds: presetsOf(g.knobs, g.sounds) })])));
+export const ROOM_GEAR = Object.freeze(Object.fromEntries(Object.entries({ bowls, dice, floor, drumSet }).map(([kind, g]) => [kind, Object.freeze({ kind, name: NAMES[kind], knobs: Object.freeze(g.knobs), live: Object.freeze(g.live), notes: Object.freeze(g.notes), sounds: presetsOf(g.knobs, g.sounds) })])));
 
 /** Self-check, used by the tests: every sound only uses settings that exist, inside their range. */
 export function roomGearFaults() {
   const bad = [];
   for (const g of Object.values(ROOM_GEAR)) {
     const by = new Map(); for (const x of [...g.knobs, ...g.live]) { if (by.has(x.id)) bad.push(`${g.kind}: ${x.id} twice`); by.set(x.id, x); if (!x.tip) bad.push(`${g.kind}: ${x.id} has no words`); }
-    for (const s of { bowls, dice, floor }[g.kind].sounds) for (const [id, v] of Object.entries(s.params)) { const x = by.get(id); if (!x) bad.push(`${g.kind} ${s.name}: no setting ${id}`); else if (!(v >= x.min && v <= x.max) || (x.steps && v !== Math.round(v))) bad.push(`${g.kind} ${s.name}: ${id} = ${v}`); }
+    for (const s of { bowls, dice, floor, drumSet }[g.kind].sounds) for (const [id, v] of Object.entries(s.params)) { const x = by.get(id); if (!x) bad.push(`${g.kind} ${s.name}: no setting ${id}`); else if (!(v >= x.min && v <= x.max) || (x.steps && v !== Math.round(v))) bad.push(`${g.kind} ${s.name}: ${id} = ${v}`); }
   }
   return bad;
 }

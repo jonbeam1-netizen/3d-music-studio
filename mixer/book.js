@@ -1,5 +1,5 @@
 // Keeps the books of the desk: every change is one small plain message { who, id, value }, so it can be undone,
-// saved and sent to friends. who = 'spot1' ..., 'wall', 'board', 'whole' or 'desk' (for the two things that
+// saved and sent to friends. who = 'spot1' ..., 'wall', 'beside' (three channels at once), 'board', 'whole' or 'desk' (for the two things that
 // belong to the desk itself: 'before' 0 or 1, and 'mix' = the name of the starting mix).
 import { MIX_CONTROLS, MIX_WHOLE, mixOf, plan } from './mixes.js';
 import { keep } from '../sound/live/controls.js';
@@ -75,14 +75,16 @@ export class Book {
   // ---- saving ----
   /** Everything as plain data. While BEFORE is on, your mix is what is saved. */
   data() {
-    const desk = structuredClone(this.mixer.state()); for (const s of this.strips) if (s.looks && !desk.spots[s.id]) desk.spots[s.id] = { kind: this.mixer.peek(s.id).kind, look: s.look(), values: this.mixer.all(s.id), base: null }; // also what nobody has touched yet, so that a friend's desk is whole
-    for (const c of this.kept || []) if (c.who === 'whole') desk.whole[c.id] = c.value; else if (desk.spots[c.who]) desk.spots[c.who].values[c.id] = c.value;
-    const others = {}; for (const s of this.strips) if (!s.looks) others[s.id] = Object.fromEntries([...s.controls.keys()].map((id) => [id, s.get(id)])); return { v: 1, mix: this.mix, touched: this.touched, desk, others };
+    const desk = structuredClone(this.mixer.state()); for (const s of this.strips) for (const m of channelsOf(s)) desk.spots[m] ||= { kind: this.mixer.peek(m).kind, look: this.mixer.look(m), values: this.mixer.all(m), base: null }; // also what nobody has touched yet, so that a friend's desk is whole
+    for (const c of this.kept || []) if (c.who === 'whole') desk.whole[c.id] = c.value; else for (const [m, v] of this.by.get(c.who).spread?.(c.id, c.value) || [[c.who, c.value]]) if (desk.spots[m]) desk.spots[m].values[c.id] = v;
+    const others = {}; for (const s of this.strips) if (!channelsOf(s).length) others[s.id] = Object.fromEntries([...s.controls.keys()].map((id) => [id, s.get(id)])); return { v: 1, mix: this.mix, touched: this.touched, desk, others };
   }
   load(d) {
-    this.kept = null; this.back.length = this.forth.length = 0; if (!d || typeof d !== 'object') return; if (d.desk) { this.mixer.load(d.desk); for (const s of this.strips) if (s.looks && !d.desk.spots?.[s.id]) for (const id of s.controls.keys()) s.set(id, s.start(id)); } // not in there: nobody had touched it
-    for (const [who, o] of Object.entries(d.others || {})) { const s = this.by.get(who); if (s && !s.looks) for (const id of ['mute', ...s.controls.keys()]) if (s.controls.has(id) && Number.isFinite(o?.[id])) s.set(id, o[id]); }
+    this.kept = null; this.back.length = this.forth.length = 0; if (!d || typeof d !== 'object') return; if (d.desk) { this.mixer.load(d.desk); for (const s of this.strips) for (const m of channelsOf(s)) if (!d.desk.spots?.[m]) { const own = this.mixer.start(m); for (const id of s.controls.keys()) this.mixer.set(m, id, own[id]); } } // not in there: nobody had touched it
+    for (const [who, o] of Object.entries(d.others || {})) { const s = this.by.get(who); if (s && !channelsOf(s).length) for (const id of ['mute', ...s.controls.keys()]) if (s.controls.has(id) && Number.isFinite(o?.[id])) s.set(id, o[id]); }
     if (mixOf(d.mix)) this.mix = d.mix; this.touched = !!d.touched;
   }
 }
 const OWN = ['volume', 'pan', 'pedals', 'mute', 'solo'];
+/** The channels of the live desk that a strip turns; none for something that only looks like a strip. */
+const channelsOf = (s) => s.members || (s.looks ? [s.id] : []);

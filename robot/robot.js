@@ -53,7 +53,7 @@ export class Robot {
     this.sticks = makeSticks(this.bones); this.veil = new Veil([...Object.values(this.meshes), this.cables.mesh, this.sticks.L, this.sticks.R]);
     this.gait = new Gait(); this.R = rng(seed);
     this.x = 0; this.z = 0; this.heading = 0; this.speed = 0; this.turn = 0; this.time = 0; this.beat = 0; this.bpm = 88;
-    this.move = { x: 0, z: 0, k: 0 }; this.goal = null; this.pose = null; this.poseK = 0; this.lookAt = null; this.tapKey = [0, 0]; this.room = 0.27; this.slide = 0; this.along = 0; this.ext = { L: 0, R: 0 };
+    this.move = { x: 0, z: 0, k: 0 }; this.goal = null; this.pose = null; this.poseK = 0; this.lookAt = null; this.tapKey = [0, 0]; this.room = 0.27; this.slide = 0; this.along = 0; this.ext = { L: 0, R: 0 }; this.want = null; this.wander = 0;
     this.sp = { pose: new Spring(0, 0.95, 0.95), shift: new Spring(0, 0.7, 0.95), hip: new Spring(0.89, 4.2, 0.62), sway: new Spring(0, 2.4, 0.7), lean: new Spring(0, 2.2, 0.55), roll: new Spring(0, 2.0, 0.55), yaw: new Spring(0, 3, 0.7), armL: new Spring(0, 2.6, 0.55), armR: new Spring(0, 2.6, 0.55), elL: new Spring(0.3, 2.8, 0.5), elR: new Spring(0.3, 2.8, 0.5), headY: new Spring(0, 1.7, 0.62), headP: new Spring(0, 2.1, 0.5), headR: new Spring(0, 1.8, 0.45), ant: new Spring(0, 3.6, 0.13), antS: new Spring(0, 3.3, 0.13), walk: new Spring(0, 1.6, 0.9), phones: new Spring(0, 0.62, 0.95) };
     this.look = { yaw: 0, pitch: 0, next: 1.5, ex: 0, ey: 0 }; this.blink = 2; this.shift = { v: 0, next: 3 }; this.gesture = { on: 0, next: 9 };
     this.color = new T.Color(); this.glow = new T.Color(); this.last = { x: 0, z: 0, v: 0, py: 0 };
@@ -74,7 +74,11 @@ export class Robot {
     for (const k of ['walk', 'lean', 'roll', 'armL', 'armR', 'sway', 'pose', 'phones']) this.sp[k].set(0);
   }
   // step: seconds. env: { ground(x,z), solids, beat? }
-  update(dt, env) { const n = Math.max(1, Math.ceil(dt / 0.0168)); for (let i = 0; i < n; i++) this.step(dt / n, env); this.finish(dt); }
+  update(dt, env) {
+    const m = this.move, to = m.k > 0.01 && !this.goal ? Math.atan2(m.x, m.z) : null, w = to === null || this.want === null ? 0 : wrapAngle(to - this.want) / dt; this.want = to;
+    this.wander = to === null ? 0 : damp(this.wander, Math.abs(w) < 5 ? w : 0, 10, dt); // how fast the way itself turns (circles, the camera swinging round); another key is a jump, not that
+    const n = Math.max(1, Math.ceil(dt / 0.0168)); for (let i = 0; i < n; i++) this.step(dt / n, env); this.finish(dt);
+  }
 
   step(dt, env) {
     this.time += dt; const S = this.sp;
@@ -98,7 +102,7 @@ export class Robot {
     if (this.goal || this.pose) this.room = 0.2; else this.room = Math.min(0.27, this.room + dt * 0.12); // stands close at gear, then eases back out
     if (env.solids && !this.goal && !this.pose) { if (env.solids.push(this, this.room)) { const got = ((this.x - x0) * sin + (this.z - z0) * cos) / dt; this.speed = clamp(got, 0, this.speed); } }
     const acc = (this.speed - this.last.v) / dt; this.last.v = this.speed;
-    this.gait.update(dt, { x: this.x, z: this.z, heading: this.heading, turn: this.turn, speed: this.speed, wants: k > 0.01 }, env.ground);
+    this.gait.update(dt, { x: this.x, z: this.z, heading: this.heading, turn: this.turn, speed: this.speed, wants: k > 0.01, off: wrapAngle((face ?? want) - this.heading), rate: this.wander }, env.ground);
 
     // ---- rhythm ----
     if (env.beat != null) this.beat = env.beat; else this.beat += dt * this.bpm / 60;

@@ -106,7 +106,7 @@ export function build(o) {
   panel.add(face(paper, W, D, 0.52));
   // the upright part: lit gauges behind glass, one per strip
   bridge.add(face(once(key('bridge'), () => printed(W, BD, (p) => {
-    p.x.fillStyle = DARK; p.x.fillRect(0, 0, 8192, 8192); p.grain(8000, 'rgba(255,220,220,.022)', 'rgba(0,0,0,.10)'); p.text('H A R B O U R', X0 + 0.072, -0.0890, 0.0165, '#ffd98a', { align: 'left', sp: 0.6 }); p.text('everything in the studio comes in here', X0 + 0.300, -0.0875, 0.0102, '#d9bfa2', { align: 'left', sp: 0.1, w: 600 });
+    p.x.fillStyle = DARK; p.x.fillRect(0, 0, 8192, 8192); p.grain(8000, 'rgba(255,220,220,.022)', 'rgba(0,0,0,.10)'); p.text('H A R B O U R', X0 + 0.072, -0.0890, 0.0165, '#ffd98a', { align: 'left', sp: 0.6 }); p.text('every instrument in the studio comes in here', X0 + 0.300, -0.0875, 0.0102, '#d9bfa2', { align: 'left', sp: 0.1, w: 600 });
     p.line(X0 + 0.018, -0.0700, X0 + N * SW - 0.012, -0.0700, '#c9a86a88', 0.0012);
     for (let i = 0; i < N; i++) p.text('TOO LOUD', stripX(i) + 0.012, -0.0380, 0.0100, '#cbb294', { sp: 0.2 });
   }, 1700)), W, BD, 0.52));
@@ -191,7 +191,7 @@ export function build(o) {
   // ---- the levels, about 30 times a second from the sound ----
   const chan = strips.map(() => 0), autoDb = strips.map(() => 0), mixPeak = [0, 0], shownL = new Float32Array(N + 2), hold = new Float32Array(N + 2), holdT = new Float32Array(N + 2), needle = new Float32Array(N), needleAt = new Float32Array(N).fill(-1), hot = new Float32Array(N), hotWas = new Float32Array(N).fill(-1), startWas = new Float32Array(marked.length).fill(99); let catching = 0;
   /** v: what sound.watchLevels gives, or null when there is no sound. */
-  const levels = (v) => { mixPeak[0] = v ? v[0] : 0; mixPeak[1] = v ? v[1] : 0; catching = v ? v[2] : 0; strips.forEach((s, i) => { const k = s.channel >= 0 || s.level || !o.outputOf ? s.channel : o.outputOf(s.id) - 1; chan[i] = v && k >= 0 && 4 + 2 * k < v.length ? v[4 + 2 * k] : 0; autoDb[i] = v && k >= 0 && 5 + 2 * k < v.length ? v[5 + 2 * k] : 0; }); };
+  const levels = (v) => { mixPeak[0] = v ? v[0] : 0; mixPeak[1] = v ? v[1] : 0; catching = v ? v[2] : 0; strips.forEach((s, i) => { if (s.channels) { chan[i] = 0; for (const c of s.channels) if (v && c >= 0 && 4 + 2 * c < v.length) chan[i] = Math.max(chan[i], v[4 + 2 * c]); return; } const k = s.channel >= 0 || s.level || !o.outputOf ? s.channel : o.outputOf(s.id) - 1; chan[i] = v && k >= 0 && 4 + 2 * k < v.length ? v[4 + 2 * k] : 0; autoDb[i] = v && k >= 0 && 5 + 2 * k < v.length ? v[5 + 2 * k] : 0; }); };
   const meters = (dt) => {
     for (let i = 0; i < N + 2; i++) {
       const p = i < N ? (strips[i].level ? strips[i].level() || 0 : chan[i]) : mixPeak[i - N], to = clamp(DB(p) / 42 + 1, 0, 1), was = shownL[i]; shownL[i] = to > was ? damp(was, to, 60, dt) : damp(was, to, 9, dt); if (shownL[i] < 0.002) shownL[i] = 0;

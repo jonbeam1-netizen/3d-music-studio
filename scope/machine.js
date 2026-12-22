@@ -10,9 +10,10 @@ import { ToneSource } from './tones.js';
 import { Tube, glassGeo, glassMaterial } from './beam.js';
 
 /** The LISTEN TO knob of every scope. Saved settings hold the number, so new ones go to the end. */
-export const LISTEN = ['ALL', '1', '2', '3', '4', '5', '6', 'TEST', 'SYN', 'X Y'], TEST = 7, WALL = 8, XY = 9;
-export const LONG = ['everything', ...[1, 2, 3, 4, 5, 6].map((n) => 'gear spot ' + n), 'the test tone', 'the giant synth', 'SCOPE X and SCOPE Y of the giant synth'];
-export const sourceOf = (v) => (v === WALL ? 'wall' : v === XY ? 'scope' : SOURCES[v]);
+export const LISTEN = ['ALL', '1', '2', '3', '4', '5', '6', 'TEST', 'SYN', 'X Y', 'BOWLS', 'DICE', 'FLOOR'], TEST = 7, WALL = 8, XY = 9;
+export const LONG = ['everything', ...[1, 2, 3, 4, 5, 6].map((n) => 'gear spot ' + n), 'the test tone', 'the giant synth', 'SCOPE X and SCOPE Y of the giant synth', 'the singing bowls', 'the dice orchestra', 'the floor of lights'];
+export const sourceOf = (v) => SOURCES[v > TEST ? v - 1 : v];
+const ROWS = [-1.10, -0.70, -0.30, 0.10, 0.50, 0.90]; // the words of LISTEN TO right of the knob stand in even rows, or they would touch
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 /** Pitch in half steps (69 = the A at 440) <-> times per second, and its name. */
 export const hz = (p) => 440 * Math.pow(2, (p - 69) / 12), noteOf = (p) => NOTES[((Math.round(p) % 12) + 12) % 12] + (Math.floor(Math.round(p) / 12) - 1);
@@ -57,7 +58,7 @@ export class Machine {
     const { o } = this, C = o.colours; p.x.fillStyle = C.panel; p.x.fillRect(0, 0, 4096, 4096); p.grain(9000, C.light || 'rgba(255,255,255,.05)', C.shade || 'rgba(0,0,0,.05)'); o.print?.(p);
     for (const d of o.dials) {
       const r = o.knobs[d.s].r, ink = d.ink || C.ink, n = d.steps && !d.plain ? d.steps.length - 1 : d.marks || 10, h = d.th || 0.0074;
-      if (d.steps && !d.plain) for (let i = 0; i <= n; i++) { const [x, z] = p.around(d.x, d.z, r + 0.0030, i, n), [x2, z2] = p.around(d.x, d.z, r + 0.0062, i, n), [tx, tz] = p.around(d.x, d.z, r + 0.0065 + h * (d.out || 1.15), i, n); p.line(x, z, x2, z2, ink, 0.0011); const w = (d.words || d.steps)[i]; if (w) p.text(w, tx + (d.shift?.[i] || 0), tz + (d.rise?.[i] || 0), h, ink, { sp: 0 }); }
+      if (d.steps && !d.plain) for (let i = 0; i <= n; i++) { const [x, z] = p.around(d.x, d.z, r + 0.0030, i, n), [x2, z2] = p.around(d.x, d.z, r + 0.0062, i, n), [tx, tz] = p.around(d.x, d.z, r + 0.0065 + h * (d.out || 1.15), i, n); p.line(x, z, x2, z2, ink, 0.0011); const w = (d.words || d.steps)[i]; if (w && d.steps === LISTEN && i >= TEST) { const R = r + 0.0072 + h * 0.62; p.text(w, Math.max(x2 + 0.0014, d.x + R * [0.36, 0.72, 0.93, 0.97, 0.90, 0.62][i - TEST]), d.z + R * ROWS[i - TEST], h * 0.92, ink, { sp: 0, align: 'left' }); } else if (w) p.text(w, tx + (d.shift?.[i] || 0), tz + (d.rise?.[i] || 0), h, ink, { sp: 0 }); }
       else { p.ticks(d.x, d.z, r + 0.0030, n, ink, { big: 5, len: 0.0026, more: 0.0016 }); if ((d.min ?? 0) < 0) p.text('0', d.x, d.z - r - 0.0125, 0.0066, ink, { sp: 0 }); if (d.ends) { for (const i of [0, 1]) { const [x, z] = p.around(d.x, d.z, r + 0.011, i, 1); p.text(d.ends[i], x + (i ? 1 : -1) * 0.005, z + 0.002, 0.0062, ink, { sp: 0 }); } } }
       p.text(d.label, d.x, d.z + r + ((d.steps && !d.plain) || d.ends ? 0.0200 : 0.0135) + (d.low || 0), d.h || 0.0082, ink, { sp: 0.3 });
     }
@@ -84,7 +85,7 @@ export class Machine {
   /** Which starting view is on, or -1 once a knob was turned. */
   current() { const { v } = this, sets = this.sets ??= this.o.views.map((w) => Object.entries(w.params).filter((p) => !w.any?.includes(p[0]))); next: for (let i = 0; i < sets.length; i++) { for (const p of sets[i]) if (Math.abs(v[p[0]] - p[1]) >= 1e-6 && !this.free(p[0], p[1], v[p[0]])) continue next; return i; } return -1; }
   /** A view that looks at music leaves the chosen gear alone. */
-  free(id, wants, has) { return (id === 'source' || id === 'src1' || id === 'src2') && wants < TEST && (has < TEST || has === WALL); }
+  free(id, wants, has) { return (id === 'source' || id === 'src1' || id === 'src2') && wants < TEST && (has < TEST || has === WALL || has > XY); }
   choose(i) { const w = this.o.views[i]; if (!w) return; if (w.again && this.current() === i) { w.again(this); return; } for (const id in w.params) if (!w.any?.includes(id) && !this.free(id, w.params[id], this.v[id])) this.values.set(id, w.params[id]); w.enter?.(this); this.reset?.(); } // any: values the view does not care about; again: pressed while it is on
   press(id) {
     const c = this.by[id]; if (!c) return; c.held = true; this.touched = c; this.touch = 4; this.moved = false; if (c.kind === 'knob') return; c.down = 1; const v = this.values;

@@ -3,8 +3,8 @@
 // built-in test tones always work. Nothing is allocated after the start.
 
 export const RING = 16384, MASK = RING - 1;
-/** Everything a scope can listen to: the mix, the six machines, the giant synth, and what is plugged into its SCOPE X and SCOPE Y sockets. */
-export const SOURCES = ['all', 'spot1', 'spot2', 'spot3', 'spot4', 'spot5', 'spot6', 'wall', 'scope'];
+/** Everything a scope can listen to: the mix, the six machines, the giant synth, what is plugged into its SCOPE X and SCOPE Y sockets, and what stands beside the tables. */
+export const SOURCES = ['all', 'spot1', 'spot2', 'spot3', 'spot4', 'spot5', 'spot6', 'wall', 'scope', 'bowls', 'dice', 'floor'];
 
 export class Source { constructor() { this.L = new Float32Array(RING); this.R = new Float32Array(RING); this.used = false; } }
 

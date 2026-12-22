@@ -100,9 +100,15 @@ export class Desk {
   }
   /** Machines in the room play on while the desk is open, and its own Stop is only for the song: the strip names them, with a Stop. */
   look() {
+    this.first();
     const l = this.machines?.list() || [], names = l.join(', '); if (names === this.names) return; this.names = names; this.plays.hidden = !l.length; if (!l.length) return;
     this.plays.firstChild.textContent = 'Playing in the room: ' + (l.length > 2 ? `${l.length} machines` : l[0] === l[1] ? `${l[0]}, twice` : l.join(' and '));
     this.plays.firstChild.title = names; const b = this.plays.lastChild; b.title = `Stops ${l.length > 1 ? 'these machines' : 'this machine'} for everyone in the room: ${names}. The song is stopped with its own Stop.`; b.setAttribute('aria-label', 'Stop what plays in the room');
+  }
+  /** The first look at a song in this visit: blocks in the song, but the chosen clip is empty (a friend's work, a room just joined)? Then Play means the song. Asked once, as soon as the song is there. */
+  first() {
+    const g = this.inside?.game, u = g?.ui(); if (this.met || !this.isOpen || u?.screen !== 'work') return; this.met = true;
+    const s = g.song(), p = s.patterns[u.patternId]; if (Object.keys(s.placements).length && !Object.values(p?.parts || {}).some((q) => Object.keys(q.notes || {}).length)) g.act('tabSelect', { group: 'playMode', id: 'song' });
   }
   /** A recording that goes on while somebody is at the desk. @param {{text: string, stop?: () => void}|null} t */
   tape(t) { this.taped.hidden = !t; if (!t) return; this.taped.classList.toggle('on', !!t.stop); this.taped.firstChild.textContent = this.taped.firstChild.title = t.text; const b = this.taped.lastChild; b.hidden = !t.stop; b.style.display = t.stop ? '' : 'none'; b.onclick = t.stop || null; }

@@ -6,8 +6,8 @@ import { PLACES } from './places.js';
 
 const KNOB = new Map(CHANNEL.map((k) => [k.id, k])), ALL = new Map(WHOLE.map((k) => [k.id, k])), OWN = CHANNEL.filter((k) => k.own).map((k) => k.id);
 
-const FIXED = ['wall', 'board'];
-/** A channel nobody has touched. The giant synth and the board are always the same thing, so they have their look from the start. */
+const FIXED = [...PLACES, 'board'];
+/** A channel nobody has touched. What stands beside the tables and the board are always the same thing, so they have their look from the start. */
 const blank = (id) => { const own = FIXED.includes(id); return { kind: own ? id : null, look: 'start', values: { ...startsOf(CHANNEL), ...(own ? lookOf(id).mix : {}) }, kept: new Map(), bases: new Map() }; };
 
 export class Mixer {

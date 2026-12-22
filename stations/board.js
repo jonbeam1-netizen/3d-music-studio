@@ -1,6 +1,7 @@
 // The effects board on the flowered rug: any of the six gear spots can be sent through its pedals.
 import * as T from '../lib/three.module.min.js';
 import * as FX from '../board/board.js';
+import { nameOf } from '../mixer/strips.js';
 
 const PLACE = { x: 7.35, z: 2.35, rot: 0.10, name: 'Middle rug' }, WAY = /^way(\d)\.(on|amount)$/;
 export function boardStation({ scene, room, clock, sound, spots, moved }) {
@@ -24,7 +25,7 @@ export function boardStation({ scene, room, clock, sound, spots, moved }) {
     /** The echoes and rooms of the pedals end too: down in a blink, then a fresh board with the same settings. */
     stop() { if (!plugged) return; sound.setBoard({ level: 0 }); clearTimeout(after); after = setTimeout(() => { sound.pedals = all(); sound.send({ type: 'plug', values: all() }); }, 70); },
     update(dt, used, away) {
-      let other = false; for (let i = 0; i < spots.list.length; i++) { const g = spots.list[i].gear.info; if (shown[i] !== g) { shown[i] = g; other = true; } } if (other) fx.showSpots(shown.map((g) => g.short));
+      let other = false; for (let i = 0; i < spots.list.length; i++) { const g = spots.list[i].gear.info; if (shown[i] !== g) { shown[i] = g; other = true; } } if (other) fx.showSpots(shown.map(nameOf));
       if (used || away < 6) { fx.update(dt); invite(dt); } else if ((slow += dt) > 0.25) { fx.update(slow); slow = 0; } // far away: four looks a second are plenty
       if (used) for (const p of fx.pedals) if (p.moved) { moved(PLACE); break; } // the shadow goes with the pedal
     },

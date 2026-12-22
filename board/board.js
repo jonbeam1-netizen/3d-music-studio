@@ -66,7 +66,7 @@ const bridgePrint = () => printed(BW - 0.012, BD - 0.010, (p) => {
   for (let i = 0; i < WAYS; i++) {
     const x = slotX(i); p.field(x, STRIP.z - 0.009, COL - 0.010, 0.112, 0.008, 'rgba(255,240,220,.055)'); p.field(x, NAMES, COL - 0.010, 0.034, 0.006, WAY[i]); p.field(x - 0.094, NAMES, 0.022, 0.026, 0.004, '#1c1614'); p.text(String(i + 1), x - 0.094, NAMES, 0.0165, WAY[i], { w: 900 });
     p.ticks(x + STRIP.knob, STRIP.z - 0.012, 0.0215, 10, WAY[i], { big: 5 });
-    p.text('SEND', x + STRIP.on, STRIP.z + 0.0275, 0.0098); p.text('HOW MUCH', x + STRIP.knob, STRIP.z + 0.0275, 0.0092, CREAM, { sp: 0.3 }); p.text('PLAIN', x + STRIP.mode, STRIP.z + 0.0275, 0.0098);
+    p.text('SEND', x + STRIP.on, STRIP.z + 0.0275, 0.0098); p.text('AMOUNT', x + STRIP.knob, STRIP.z + 0.0275, 0.0092, CREAM, { sp: 0.3 }); p.text('YOU HEAR', x + STRIP.mode, STRIP.z + 0.0275, 0.0088, CREAM, { sp: 0 });
   }
   p.text('EFFECTS BOARD', -0.572, TOP - 0.006, 0.0150, CREAM, { w: 900 }); p.text('send gear here, then step on the pedals', -0.560, TOP + 0.0145, 0.0078, '#cbb899', { w: 600, sp: 0.2 });
   p.text('STARTING BOARDS', -0.318, TOP, 0.0098); p.text('ALL OFF', 0.500, TOP + 0.001, 0.0098); p.text('BOARD', 0.606, TOP - 0.007, 0.0098); p.text('LEVEL', 0.606, TOP + 0.007, 0.0098); p.ticks(0.660, TOP + 0.001, 0.0205, 10, CREAM, { big: 5 });
@@ -90,7 +90,7 @@ export function build({ materials, clock }) {
 
   // ---- knobs, switches and lamps of the pedals ----
   const count = pedals.reduce((a, p) => a + dials(p.P).length, 0), knobs = new Many(panel, boardKnob(0.0150, 0.017, 12), count);
-  const sheet = words([...KEYS.map((k) => k.slice(3)), 'ON', 'OFF', 'STAYS', 'GONE', '\u25C0', '\u25B6', 'X'], { w: 128, h: 64, size: 46, cols: 5 });
+  const sheet = words([...KEYS.map((k) => k.slice(3)), 'ON', 'OFF', 'BOTH', 'PEDALS', '\u25C0', '\u25B6', 'X'], { w: 128, h: 64, size: 46, cols: 5 });
   const round = lathe([[0.0195, 0], [0.0195, 0.0085], [0.0180, 0.0105], [0, 0.0105]], 28); round.normalizeNormals();
   const caps = new Many(panel, round, N, { glow: true, labels: { map: sheet.map, rect: [0, 0, 0.046, 0.023] } });
   const lamps = new Many(panel, new T.SphereGeometry(0.0078, 14, 10), N + 1, { glow: true, cast: false }); let n = 0;
@@ -113,8 +113,8 @@ export function build({ materials, clock }) {
   for (let i = 0; i < WAYS; i++) {
     const w = `way${i + 1}`, x = slotX(i);
     button(2 * i, { id: w + '.on', label: `SPOT ${i + 1}: SEND`, tip: tip[w + '.on'], param: w + '.on', x: x + STRIP.on, z: STRIP.z - 0.008, way: i });
-    controls.push({ id: w + '.amount', kind: 'knob', on: bridge, label: `SPOT ${i + 1}: HOW MUCH`, tip: tip[w + '.amount'], param: w + '.amount', x: x + STRIP.knob, z: STRIP.z - 0.012, w: 0.042, d: 0.042, h: 0.022, m: big, i, shown: 0.5 }); big.color(i, WAY[i]);
-    button(2 * i + 1, { id: w + '.mode', label: `SPOT ${i + 1}: PLAIN SOUND`, tip: 'GONE: only the pedals are heard. STAYS: the plain sound stays and the pedals are added to it', param: w + '.mode', x: x + STRIP.mode, z: STRIP.z - 0.008, mode: i });
+    controls.push({ id: w + '.amount', kind: 'knob', on: bridge, label: `SPOT ${i + 1}: AMOUNT`, tip: tip[w + '.amount'], param: w + '.amount', x: x + STRIP.knob, z: STRIP.z - 0.012, w: 0.042, d: 0.042, h: 0.022, m: big, i, shown: 0.5 }); big.color(i, WAY[i]);
+    button(2 * i + 1, { id: w + '.mode', label: `SPOT ${i + 1}: YOU HEAR`, tip: 'PEDALS: only what comes out of the pedals. BOTH: the sound without pedals plays along with it', param: w + '.mode', x: x + STRIP.mode, z: STRIP.z - 0.008, mode: i });
   }
   controls.push({ id: 'level', kind: 'knob', on: bridge, label: 'BOARD LEVEL', tip: tip.level, param: 'level', x: 0.660, z: TOP + 0.001, w: 0.042, d: 0.042, h: 0.022, m: big, i: WAYS, shown: 0.5 }); big.color(WAYS, CREAM);
   button(12, { id: 'before', label: 'BOARD BEFORE', tip: 'The starting board before this one', x: -0.206, z: TOP + 0.001, sign: '\u25C0', hop: -1 }); button(13, { id: 'next', label: 'NEXT BOARD', tip: 'The next starting board: a whole row of pedals, already set', x: 0.266, z: TOP + 0.001, sign: '\u25B6', hop: 1 });
@@ -195,7 +195,7 @@ export function build({ materials, clock }) {
       if (changed) {
         changed = false; const on = pedals.filter((p) => v[p.id + '.on']).length;
         title.show([[BOARDS[board].name.toUpperCase() + (touched() ? ' *' : ''), 0.5, 0.34, 0.44], [on ? `${on} pedal${on > 1 ? 's' : ''} on` : 'all pedals off', 0.5, 0.76, 0.26, 'center', '#d99a58']]);
-        for (let i = 0; i < WAYS; i++) { const a = v[`way${i + 1}.on`]; tags[i].show([[(spots[i] || 'Spot ' + (i + 1)), 0.5, 0.5, 0.62, 'center', a ? '#ffe9c4' : '#8f7f6c']]); lit.color(2 * i, a ? WAY[i] : '#8b8074').cell(2 * i, sheet.cell(a ? 'ON' : 'OFF'), a ? '#1c1512' : '#2a2320').glow(2 * i, a ? 0.75 : 0); const m = v[`way${i + 1}.mode`]; lit.color(2 * i + 1, a ? '#e8dcc2' : '#8b8074').cell(2 * i + 1, sheet.cell(m ? 'STAYS' : 'GONE'), '#2a2320').glow(2 * i + 1, a && m ? 0.25 : 0); }
+        for (let i = 0; i < WAYS; i++) { const a = v[`way${i + 1}.on`]; tags[i].show([[(spots[i] || 'Spot ' + (i + 1)), 0.5, 0.5, 0.62, 'center', a ? '#ffe9c4' : '#8f7f6c']]); lit.color(2 * i, a ? WAY[i] : '#8b8074').cell(2 * i, sheet.cell(a ? 'ON' : 'OFF'), a ? '#1c1512' : '#2a2320').glow(2 * i, a ? 0.75 : 0); const m = v[`way${i + 1}.mode`]; lit.color(2 * i + 1, a ? '#e8dcc2' : '#8b8074').cell(2 * i + 1, sheet.cell(m ? 'BOTH' : 'PEDALS'), '#2a2320').glow(2 * i + 1, a && m ? 0.25 : 0); }
       }
     },
   };

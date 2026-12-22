@@ -55,7 +55,7 @@ export class Player {
     this.ways = Array.from({ length: SPOTS }, (_, i) => i + 1); // the output of each channel
     this.playing = new Uint8Array(SPOTS); this.own = new Float64Array(SPOTS);
     /** Notes waiting for their moment: { frame, id, on, pitch, vel, slide, semis }, soonest first. Knobs may wait too: { frame, id, param, value }. */
-    this.queue = []; this.levels = null; this.count = 0; this.watched = false; this.tending = false;
+    this.queue = []; this.light = false; this.levels = null; this.count = 0; this.watched = false; this.tending = false;
   }
   spot(id) { for (const s of this.spots) if (s.id === id) return s; return null; }
   /** A spot keeps its channel, also while it is empty. */
@@ -82,7 +82,7 @@ export class Player {
       case 'mix': if (m.id === 'board') { for (const k in m.values) this.desk.ret.set(k, m.values[k]); break; } { const s = this.channel(m.id), i = this.spots.indexOf(s); s.mix = { ...s.mix, ...m.values }; if (m.eq) s.eq = m.eq; for (const k in m.values) this.knob(i, k, m.values[k]); if (m.eq && s.gear) this.change(s, { eq: m.eq }); break; }
       case 'whole': for (const k in m.values) this.desk.set(k, m.values[k]); break;
       case 'tempo': for (const s of this.spots) if (s.gear?.fit) s.gear.tempo(m.bpm); this.desk.tempo(m.bpm, m.start === undefined ? undefined : (this.tape.frame / this.sr - m.start) * m.bpm / 60); break;
-      case 'quality': this.desk.quality(m.light); break;
+      case 'quality': this.light = !!m.light; this.desk.quality(m.light); for (const s of this.spots) s.gear?.setLight?.(this.light); break;
       case 'plug': this.plug(m); break;
       case 'board': if (this.desk.board) this.desk.board.load({ params: m.values }, !!m.snap); break;
       case 'record': case 'lend': case 'cut': this.tape.take(m); break;
@@ -117,7 +117,7 @@ export class Player {
     else {
       if (s.gear) { this.store.give(s.gear); s.gear = null; }
       if (m.kind) {
-        const desk = deskOf(m.kind, m.params), g = this.store.take(desk); if (g.fit) { g.fit(m.kind); g.tempo(this.desk.bpm); } g.id = s.id; g.load({ params: m.params }, true); g.params.kit = m.params.kit || 0; s.gear = g; s.eq = m.eq; if (m.base !== undefined || !m.keep) s.base = plainVolume(m.base ?? m.params.volume); const l = looksOf(desk);
+        const desk = deskOf(m.kind, m.params), g = this.store.take(desk); if (g.fit) { g.fit(m.kind); g.tempo(this.desk.bpm); } g.id = s.id; g.setLight?.(this.light); g.load({ params: m.params }, true); g.params.kit = m.params.kit || 0; s.gear = g; s.eq = m.eq; if (m.base !== undefined || !m.keep) s.base = plainVolume(m.base ?? m.params.volume); const l = looksOf(desk);
         const mix = { ...l.looks[0].mix, ...m.mix }; s.mix = { ...s.mix, ...mix }; for (const k in mix) this.knob(i, k, mix[k]);
         strip.look(l.trim, m.eq || l.looks[0].eq, false, l.level);
       } else strip.clear();

@@ -80,6 +80,8 @@ export class EngineGear {
     if (this.sounding() === 0 && this.moving > 0) this.snap(); // knobs turned in the silence are already there
     this.begin(pitch, Number.isFinite(vel) ? Math.max(0, Math.min(1, vel)) : 0.8, Math.max(-1, Math.min(1, pan || 0)), rel > 0 ? Math.min(100, rel) : 1, slide > 0 ? slide : 0, Number.isFinite(semis) ? semis : 0);
   }
+  /** LIGHT, for engines that have a cheaper way inside; it counts from the next note after a silence. */
+  setLight(on) { if (this.x.light) this.x.light(on ? 1 : 0); }
   noteOff(pitch) { this.end(pitch); }
   allOff() { this.hush(); this.left = 0; }
   activeCount() { return this.sounding(); }
@@ -104,13 +106,14 @@ export class EngineGear {
       }
       const m = this.left < n - done ? this.left : n - done, o = at + done;
       x.render(m);
-      const goal = this.loudness(), by = (goal - this.loud) / this.left;
+      const goal = this.loudness(); let loud = this.loud; const by = (goal - loud) / this.left;
       for (let i = 0; i < m; i++) {
-        this.loud += by;
-        let a = L[i] * this.loud, b = R[i] * this.loud;
+        loud += by;
+        let a = L[i] * loud, b = R[i] * loud;
         if (!(a > -8 && a < 8 && b > -8 && b < 8)) { a = b = 0; this.problems++; }
         outL[o + i] += a; outR[o + i] += b;
       }
+      this.loud = loud;
       this.left -= m; done += m;
     }
     return this.sounding();

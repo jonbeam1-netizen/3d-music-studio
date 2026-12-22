@@ -19,6 +19,9 @@ export class ChordSix extends ChordSynth2 {
     this.voices.forEach((v, i) => { const forget = v.clear; v.clear = () => { forget.call(v); x.clear(i); }; });
     this.snap();
   }
+  /** LIGHT, from the next note after a silence. (?. = the browser may still hold an older engine file.) */
+  setLight(on) { this.wish = on; if (!this.active) this.x.light?.(on ? 1 : 0); }
+  noteOn(...a) { if (!this.active && this.wish !== undefined) this.x.light?.(this.wish ? 1 : 0); super.noteOn(...a); }
   clear() { if (this.x) this.x.quiet(); }
   tail() { return this.x.tail() > 1e-5; }
   /** What all voices share, handed over once for every 16 samples. */

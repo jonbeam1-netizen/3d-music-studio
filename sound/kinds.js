@@ -38,6 +38,7 @@ import { MusicBox } from './gear/musicbox.js';
 import { TalkBox } from './gear/talkbox.js';
 import { SingingBowls } from './gear/singingBowls.js';
 import { DiceOrchestra } from './gear/diceOrchestra.js';
+import { FloorLights } from './gear/floorLights.js';
 export { deskOf, kitOf };
 export { looksOf, lookOf } from './live/looks.js';
 
@@ -65,6 +66,7 @@ export const KINDS = Object.freeze({
   // beside the tables, played by up to four at once (gear/ROOM-GEAR.md); kind and place have the same name
   bowls: kind('', SingingBowls, SingingBowls, 36),
   dice: kind('', DiceOrchestra, DiceOrchestra, 64, [64, 20, 44, 0, 97, 67, 2]), // tune, bass, chords, beat, a landing die
+  floor: kind('', FloorLights, FloorLights, 40, [40, 74, 88, 104, 47, 106]), // tiles, bass, chords, drums of the band
 });
 export const KIND_NAMES = Object.freeze(Object.keys(KINDS));
 /** Could this kind play with its engine now? */

@@ -20,7 +20,7 @@ Nobody named here has endorsed this project.
 The engine files are compiled as they were downloaded, with two exceptions made for speed:
 - `ladder.wasm`: `src/ladder.cpp` holds our own faster versions of the RKSimulation and Improved filters, written after the originals
   above, so their licence texts stay.
-- `finish.wasm`: the Airwindows files are untouched but call our quicker sine, arcsine and power (`src/quick.h`).
+- `finish.wasm` also holds our whole live desk (`src/desk.h`: channels, rooms, echo, limiter). Three Airwindows stages (Density, Console7, ToTape6) are written again there with left and right side by side; same sound to about -90 dB. The Airwindows files are untouched but call our quicker sine, arcsine and power (`src/quick.h`).
 
 `chord.wasm` is entirely ours (`src/chord.cpp`). The code around the engines
 (`src/`, all `.js` files) and every sound setting in `glassFm.js` are ours.

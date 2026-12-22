@@ -18,8 +18,11 @@ export const light = {
 };
 
 function lightUp(s) {
-  if (light.mode === 'full') return;
+  // In every way, also the full one that does not ask for them: a surface keeps the program of each way it was
+  // drawn in, but only one list of values, that of the program built last. Without them there, going back to the
+  // kept light would draw without its pictures: black floors and "two textures of different types" (tools/levels_check.py).
   for (const k in light.uniforms) s.uniforms[k] = light.uniforms[k];
+  if (light.mode === 'full') return;
   s.fragmentShader = '#define KEPT_LIGHT\n' + (light.lite ? '#define KEPT_LITE\n' : '') + s.fragmentShader;
 }
 // Hooked in for all materials at once: a material may still set its own onBeforeCompile and cache key, both run after this.

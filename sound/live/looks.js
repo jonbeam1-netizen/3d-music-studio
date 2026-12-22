@@ -74,6 +74,7 @@ export const LOOKS = Object.freeze({
   talkbox: { trim: -6, looks: [look('start', 'Studio', { drive: 0, width: 0.15, room: 0.14, space: 0.14, echo: 0.1 }, [['cut', 80, 0]])] },
   bowls: { trim: -2.5, looks: [look('start', 'Studio', { drive: 0, width: 0.2, room: 0.1, space: 0.42 }, [['cut', 30, 0]])] },
   dice: { trim: -1.5, looks: [look('start', 'Studio', { drive: 0.1, width: 0.15, room: 0.18, space: 0.1 }, [['cut', 28, 0]])] },
+  floor: { trim: -0.5, looks: [look('start', 'Studio', { drive: 0.1, width: 0.15, room: 0.12, space: 0.2 }, [['cut', 28, 0]])] },
 });
 // The ten kits (kits.js) bring the whole mix of their approved clips along (kitMixes.js), so nothing is added here.
 const KIT = (name, trim, level = 0) => ({ trim, level, looks: [look('start', name, { drive: 0, width: 0, room: 0 })] });

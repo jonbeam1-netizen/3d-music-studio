@@ -121,7 +121,7 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   B.within([11.75, 0, 10.2], NORTH, 1, () => P.bigPlant(B, 91, { h: 2.0, n: 12, size: 0.54, r: 0.24, potC: '#c9b48c' })); S.post(11.75, 10.2, 0.28, 0, 1.2, { cam: false });
   // the drum set in the corner of the den is a station: drums/station.js
   B = zone('den');
-  B.within([5.15, 0, -4.4], [0, 0.35, 0], 1, () => { P.guitarStand(B); B.within([0, 0.47, 0.06], [-0.12, 0, 0], 1, () => P.guitar(B, 'round', '#b5653a')); }); S.post(5.15, -4.4, 0.26, 0, 1.2, { cam: false });
+  B.within([5.15, 0, -4.4], [0, 0.35, 0], 1, () => P.guitarStand(B, 'round', '#c98a4a')); S.post(5.15, -4.4, 0.26, 0, 1.2, { cam: false });
   // open shelves part the places without closing them
   const part = (name, x, z, w, rot, seed) => { B = zone(name); B.within([x, 0, z], [0, rot, 0], 1, () => N.divider(B, w, seed)); S.box(x, z, w, 0.34, rot, 0, 2.2); };
   part('garden', 11.45, -1.55, 2.0, 0, 5); part('stage', 4.75, 9.95, 2.0, Math.PI / 2, 6); part('study', -2.95, 10.15, 1.6, Math.PI / 2, 7);

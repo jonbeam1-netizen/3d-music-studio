@@ -86,8 +86,8 @@ export function buildLounge(k) {
   S.post(-5.55, 2.2, 0.27, 0, 0.9);
   B.within([-5.4, 0, 4.05], [0, 0, 0], 1, () => P.bigPlant(B, 21, { h: 1.9, n: 13, kind: 'oval', size: 0.36, r: 0.21, potC: '#8d4335' })); S.post(-5.4, 4.05, 0.26, 0, 1.2, { cam: false });
   // wall: guitars and pictures
-  B.within([-5.93, 2.0, 1.75], [0, Math.PI / 2, 0], 1, () => { P.guitar(B, 'round', '#d89a55'); B.add('wood', rbox(0.12, 0.2, 0.05, 0.01), { p: [0, 0.63, -0.02], c: W.dark }); });
-  B.within([-5.95, 1.95, 2.42], [0, Math.PI / 2, 0], 1, () => { P.guitar(B, 'slab', '#4f8f8a'); B.add('wood', rbox(0.12, 0.2, 0.05, 0.01), { p: [0, 0.62, -0.02], c: W.dark }); });
+  B.within([-6, 1.98, 1.75], [0, Math.PI / 2, 0], 1, () => P.guitarWall(B, 'round', '#e0a862'));
+  B.within([-6, 1.95, 2.42], [0, Math.PI / 2, 0], 1, () => P.guitarWall(B, 'slab', '#4f8f8a'));
   frame([-6, 2.15, 3.15], [0, Math.PI / 2, 0], 0.46, 0.58, 0); frame([-6, 1.78, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 11); frame([-6, 2.4, 3.74], [0, Math.PI / 2, 0], 0.36, 0.46, 10); frame([-2.2, 1.78, -5], [0, 0, 0], 0.46, 0.58, 13); frame([-6, 2.3, -3.25], [0, Math.PI / 2, 0], 0.5, 0.63, 4);
   B = k.zone('west'); B.within([-2.2, 2.48, -5], [0, 0, 0], 1, () => k.ticking.push(clockFace(B, k.place)));
 
@@ -122,14 +122,14 @@ export function buildLounge(k) {
   // ---- north-east nook: amp, guitars, plant ----
   B.within([3.15, 0, -4.5], [0, -0.12, 0], 1, () => { P.amp(B, 0.72, 0.62, 0.32, { body: '#6b3b28', cloth: '#d3bf95' }); B.within([-0.08, 0.68, 0], [0, 0.1, 0], 1, () => { P.amp(B, 0.6, 0.2, 0.24, { body: '#6b3b28', cloth: '#6b3b28' }); B.within([0.12, 0.095, 0.126], [0, 0, 0], 1, () => k.meters.push(meter(B, k.place, 0.15))); }); });
   S.box(3.15, -4.5, 0.8, 0.45, -0.12, 0, 0.95);
-  B.within([2.25, 0, -4.42], [0, 0.25, 0], 1, () => { P.guitarStand(B); B.within([0, 0.47, 0.06], [-0.12, 0, 0], 1, () => P.guitar(B, 'slab', '#cf5f35')); });
+  B.within([2.25, 0, -4.42], [0, 0.25, 0], 1, () => P.guitarStand(B, 'hollow', '#e08a3a'));
   S.post(2.25, -4.42, 0.26, 0, 1.2, { cam: false });
   B.within([4.0, gy(4, -4.35), -4.35], [0, 0, 0], 1, () => P.bigPlant(B, 5, { h: 1.75, n: 12, size: 0.52, r: 0.22, potC: '#c9b48c' })); S.post(4.0, -4.35, 0.28, 0, 1.2, { cam: false });
 
   // ---- open middle: microphone, stool with guitar ----
   B.within([2.35, gy(2.35, 1.2), 1.3], [0, -2.5, 0], 1, () => P.micStand(B)); S.post(2.35, 1.3, 0.2, 0, 1.5, { cam: false });
   B.within([1.75, gy(1.75, 2.15), 2.15], [0, 0.4, 0], 1, () => P.stool(B)); S.post(1.75, 2.15, 0.22, 0, 0.65);
-  B.within([2.75, gy(2.75, 2.5), 2.65], [0, -2.4, 0], 1, () => { P.guitarStand(B); B.within([0, 0.47, 0.08], [-0.12, 0, 0], 1, () => P.guitar(B, 'round', '#b5653a')); }); S.post(2.75, 2.65, 0.26, 0, 1.2, { cam: false });
+  B.within([2.75, gy(2.75, 2.5), 2.65], [0, -2.4, 0], 1, () => P.guitarStand(B, 'round', '#b5653a')); S.post(2.75, 2.65, 0.26, 0, 1.2, { cam: false });
 
   return { x: dx, y: deskY, z: dz };
 }

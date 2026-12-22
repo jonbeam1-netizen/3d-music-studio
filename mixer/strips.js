@@ -50,15 +50,15 @@ export function besideStrip(mixer, levelAt, members = ['bowls', 'dice', 'floor']
 }
 
 /** Big things with a strip of their own. A strip is there as soon as its id is in PLACES of sound/live/places.js, before that nobody sees it.
- *  Something new is one more line here. */
+ *  Something new is one more line here. soon: true = it has a sound already but does not stand in the room yet: take that out when it does. */
 const BIG = [
   { id: 'drumSet', name: 'Drums', color: '#e0655c', what: 'the drum set' },
-  { id: 'deck', name: 'DJ deck', color: '#8f8cf0', what: 'the DJ deck', role: 'beside' }, // whole songs: the starting mixes leave it in the middle
+  { id: 'deck', soon: true, name: 'DJ deck', color: '#8f8cf0', what: 'the DJ deck', role: 'beside' }, // whole songs: the starting mixes leave it in the middle
   { id: 'tubes', name: 'Tube drums', color: '#5fce8a', what: 'the tube drums', role: 'drums' },
 ];
 /** All strips of the studio's desk in their order: the tables, then everything that stands by itself. tables = the strips of the gear spots. */
-export function studioStrips(mixer, levelAt, tables) {
-  const big = BIG.filter((b) => levelAt(b.id) >= 0).map((b) => ({ ...spotStrip(mixer, b.id, { name: () => b.name, color: b.color, channel: (levelAt(b.id) - 4) / 2, without: ['pedals'], oneLook: true,
+export function studioStrips(mixer, levelAt, tables, { soon = false } = {}) { // soon: also those that do not stand in the room yet (for the checks)
+  const big = BIG.filter((b) => (soon || !b.soon) && levelAt(b.id) >= 0).map((b) => ({ ...spotStrip(mixer, b.id, { name: () => b.name, color: b.color, channel: (levelAt(b.id) - 4) / 2, without: ['pedals'], oneLook: true,
     tips: { volume: `How loud ${b.what} is. Three quarters up is as it was made`, mute: `Silences ${b.what}`, solo: `Only ${b.what} and other strips with SOLO on are heard` } }), ...(b.role ? { role: () => b.role } : {}) }));
   return [...tables, wallStrip(mixer, levelAt), ...big, besideStrip(mixer, levelAt), boardStrip(mixer, levelAt)];
 }

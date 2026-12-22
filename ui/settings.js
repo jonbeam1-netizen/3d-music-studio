@@ -32,7 +32,7 @@ export const SECTIONS = [
   { id: 'controls', name: 'Controls', items: [] },
   { id: 'help', name: 'Help', items: [] },
 ];
-export const KEYS = [['forward', 'Walk forward', 'KeyW'], ['left', 'Walk left', 'KeyA'], ['back', 'Walk back', 'KeyS'], ['right', 'Walk right', 'KeyD'], ['use', 'Play the gear', 'KeyE'], ['before', 'Gear before', 'BracketLeft'], ['next', 'Next gear', 'BracketRight'], ['stop', 'Stop everything', 'Backspace'], ['meter', 'Loudness meter', 'KeyM'], ['settings', 'Settings', 'KeyO']];
+export const KEYS = [['forward', 'Walk forward', 'KeyW'], ['left', 'Walk left', 'KeyA'], ['back', 'Walk back', 'KeyS'], ['right', 'Walk right', 'KeyD'], ['use', 'Play the gear', 'KeyF'], ['before', 'Gear before', 'KeyQ'], ['next', 'Next gear', 'KeyE'], ['stop', 'Stop everything', 'Backspace'], ['meter', 'Loudness meter', 'KeyM'], ['settings', 'Settings', 'KeyO']];
 const NAMES = { BracketLeft: '[', BracketRight: ']', Backspace: 'Backspace', Space: 'Space', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Delete: 'Delete', Enter: 'Enter', Tab: 'Tab' };
 export const keyName = (code) => NAMES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 
@@ -44,10 +44,12 @@ export class Settings {
     k = read(KEY); const old = read('studio3d.sound'); let color; try { color = localStorage.getItem('studio3d.robotColor'); } catch { /* private window */ } // from the first version
     const first = { volume: old.volume, muted: old.muted, color: OLD[color?.toLowerCase()] !== undefined ? COLORS[OLD[color.toLowerCase()]][1] : color };
     for (const i of ITEMS) { const v = k.v?.[i.id] ?? first[i.id]; this.v[i.id] = good(i, v) ? v : i.start; }
-    for (const [id, , start] of KEYS) this.keys[id] = typeof k.keys?.[id] === 'string' ? k.keys[id] : start; this.kept = k.kept || null; /** the colour was really chosen, also when it is the first one */ this.picked = !!k.picked; this.on = () => {};
+    for (const [id, , start] of KEYS) this.keys[id] = typeof k.keys?.[id] === 'string' ? k.keys[id] : start;
+    if (k.keys && !k.near) for (const [id, was, now] of [['use', 'KeyE', 'KeyF'], ['before', 'BracketLeft', 'KeyQ'], ['next', 'BracketRight', 'KeyE']]) if (this.keys[id] === was && !Object.values(this.keys).includes(now)) this.keys[id] = now; // up to play test 0.009: E to use, [ and ] to change, far from the walking hand
+    this.kept = k.kept || null; /** the colour was really chosen, also when it is the first one */ this.picked = !!k.picked; this.on = () => {};
   }
   save() { clearTimeout(this.timer); this.timer = setTimeout(() => this.now(), 250); }
-  now() { clearTimeout(this.timer); try { localStorage.setItem(KEY, JSON.stringify({ v: this.v, keys: this.keys, kept: this.kept, picked: this.picked })); } catch { /* private window: just not remembered */ } }
+  now() { clearTimeout(this.timer); try { localStorage.setItem(KEY, JSON.stringify({ v: this.v, keys: this.keys, kept: this.kept, picked: this.picked, near: true })); } catch { /* private window: just not remembered */ } }
   /** Has the player chosen a colour or a name? If not, a room with friends lends one (friends/friends.js). */
   chose(id) { return id === 'color' ? this.picked || this.v.color !== COLORS[0][1] : !!this.v[id]; }
   set(id, v) { const now = id === 'color' && !this.picked; if (now) this.picked = true; if (this.v[id] === v && !now) return; this.v[id] = v; this.save(); this.on(id); }

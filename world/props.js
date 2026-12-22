@@ -94,43 +94,7 @@ export function amp(B, w = 0.6, h = 0.5, d = 0.26, { body = '#5a3b2c', cloth = '
   }
 }
 
-function guitarShape(kind) {
-  const s = new T.Shape();
-  if (kind === 'round') { // hollow wooden guitar
-    s.moveTo(0, -0.24); s.bezierCurveTo(0.20, -0.24, 0.235, -0.12, 0.19, -0.02); s.bezierCurveTo(0.165, 0.03, 0.115, 0.045, 0.125, 0.10); s.bezierCurveTo(0.17, 0.17, 0.13, 0.245, 0, 0.245);
-    s.bezierCurveTo(-0.13, 0.245, -0.17, 0.17, -0.125, 0.10); s.bezierCurveTo(-0.115, 0.045, -0.165, 0.03, -0.19, -0.02); s.bezierCurveTo(-0.235, -0.12, -0.20, -0.24, 0, -0.24);
-  } else { // our own lopsided electric
-    s.moveTo(-0.02, -0.21); s.bezierCurveTo(0.14, -0.25, 0.20, -0.13, 0.165, -0.04); s.bezierCurveTo(0.14, 0.02, 0.15, 0.06, 0.19, 0.13); s.bezierCurveTo(0.20, 0.17, 0.15, 0.165, 0.11, 0.12); s.bezierCurveTo(0.07, 0.08, 0.05, 0.085, 0.03, 0.10);
-    s.lineTo(-0.03, 0.10); s.bezierCurveTo(-0.06, 0.12, -0.07, 0.20, -0.13, 0.245); s.bezierCurveTo(-0.18, 0.27, -0.185, 0.21, -0.17, 0.14); s.bezierCurveTo(-0.15, 0.06, -0.15, 0.02, -0.18, -0.05); s.bezierCurveTo(-0.22, -0.17, -0.13, -0.20, -0.02, -0.21);
-  }
-  return s;
-}
-export function guitar(B, kind, c) { // body centre at the origin, neck up, facing +z
-  const round = kind === 'round', d = round ? 0.09 : 0.038, z = d / 2 + 0.008;
-  B.add(round ? 'lacquer' : 'gloss', extrude(guitarShape(kind), d, 0.008, 14), { c, uv: [1, 1, 0, 0] });
-  if (round) {
-    B.add('matte', cyl(0.052, 0.052, 0.002, 28), { p: [0, 0.06, z + 0.001], r: [Math.PI / 2, 0, 0], c: '#140d0a' });
-    B.add('satin', new T.TorusGeometry(0.058, 0.004, 6, 32), { p: [0, 0.06, z], c: '#3a2418' });
-    B.add('wood', rbox(0.15, 0.022, 0.012, 0.004), { p: [0, -0.1, z + 0.004], c: WOOD.dark });
-  } else {
-    B.add('satin', rbox(0.11, 0.2, 0.004, 0.0015), { p: [0.05, -0.03, z], r: [0, 0, -0.12], c: CREAM });
-    for (const y of [0.05, -0.05]) B.add('satin', rbox(0.085, 0.026, 0.014, 0.004), { p: [0, y, z + 0.006], c: '#171414' });
-    B.add('metal', rbox(0.08, 0.03, 0.014, 0.004), { p: [0, -0.115, z + 0.005], c: STEEL });
-    for (let i = 0; i < 3; i++) B.add('satin', cyl(0.011, 0.012, 0.014, 14), { p: [0.10 - i * 0.012, -0.09 - i * 0.035, z + 0.009], r: [Math.PI / 2, 0, 0], c: '#171414' });
-  }
-  const y0 = round ? 0.12 : 0.02, y1 = round ? 0.62 : 0.60;
-  B.add('wood', rbox(0.052, y1 - y0, 0.022, 0.006), { p: [0, (y0 + y1) / 2, z], c: WOOD.oak });
-  B.add('wood', rbox(0.05, y1 - y0, 0.006, 0.002), { p: [0, (y0 + y1) / 2, z + 0.013], c: WOOD.dark });
-  for (let i = 0; i < 12; i++) B.add('metal', rbox(0.05, 0.0025, 0.002, 0.0006), { p: [0, y1 - 0.05 * i * (1 - i * 0.018), z + 0.0168], c: '#8d8474' });
-  B.add('wood', rbox(0.075, 0.15, 0.016, 0.006), { p: [0, y1 + 0.07, z - 0.008], r: [-0.18, 0, 0], c: round ? WOOD.dark : WOOD.oak });
-  for (const x of [-1, 1]) for (let i = 0; i < 3; i++) B.add('metal', rbox(0.02, 0.014, 0.008, 0.003), { p: [x * 0.048, y1 + 0.03 + i * 0.042, z - 0.008 - i * 0.008], c: STEEL });
-  for (let i = 0; i < 6; i++) B.add('matte', rbox(0.0013, y1 + 0.1, 0.0012, 0.0003), { p: [(i - 2.5) * 0.0075, (y1 - 0.1) / 2, z + 0.02], c: '#8a7a66' });
-}
-export function guitarStand(B) {
-  for (const a of [-0.5, 0.5, Math.PI]) B.add('metal', rod([0, 0.16, 0], [Math.sin(a) * 0.24, 0.012, Math.cos(a) * 0.24], 0.008), { c: IRON });
-  B.add('metal', rod([0, 0.15, 0], [0, 0.72, -0.03], 0.008), { c: IRON });
-  for (const x of [-1, 1]) B.add('matte', tube([[x * 0.02, 0.2, 0], [x * 0.09, 0.19, 0.02], [x * 0.10, 0.2, 0.13], [x * 0.10, 0.24, 0.14]], 0.009, 10, 6), { c: '#1b1919' });
-}
+export { guitar, guitarWall, guitarStand } from './guitars.js'; // guitars have their own file
 
 export function lampShade(B, y, rt, rb, h, c = '#ff7a26', k = 1, seg = 28) { // cloth shade lit from inside
   B.add('shade', new T.CylinderGeometry(rt, rb, h, seg, 6, true), { p: [0, y, 0], c, uv: [3, 1.2, 0, 0], tint: (x, yy) => k * (1.15 + 2.4 * Math.exp(-((yy / h + 0.12) ** 2) * 9)) });

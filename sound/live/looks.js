@@ -74,6 +74,7 @@ export const LOOKS = Object.freeze({
   talkbox: { trim: -6, looks: [look('start', 'Studio', { drive: 0, width: 0.15, room: 0.14, space: 0.14, echo: 0.1 }, [['cut', 80, 0]])] },
   bowls: { trim: -2.5, looks: [look('start', 'Studio', { drive: 0, width: 0.2, room: 0.1, space: 0.42 }, [['cut', 30, 0]])] },
   dice: { trim: -1.5, looks: [look('start', 'Studio', { drive: 0.1, width: 0.15, room: 0.18, space: 0.1 }, [['cut', 28, 0]])] },
+  deck: { trim: 0, looks: [look('start', 'Studio', { drive: 0, width: 0, room: 0, space: 0 })] },
   drumSet: { trim: 0, looks: [look('start', 'Studio', { drive: 0.08, width: 0, room: 0.04, space: 0 }, [['cut', 30, 0]])] },
   floor: { trim: -10.5, level: -10, looks: [look('start', 'Studio', { drive: 0.1, width: 0.15, room: 0.12, space: 0.2 }, [['cut', 28, 0]])] },
 });

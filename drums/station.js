@@ -65,12 +65,12 @@ export function drumStation({ scene, room, clock, robot, friends = null }) {
   // ---- the places: the stool, and the way around the drums to it ----
   const camera = { eye: [0, 2.25, -1.14], look: [0, 0.62, -0.075], fov: 53 }, info = { id: ID, name: ROOM_GEAR.drumSet.name, short: 'DRUM SET' }, controls = [];
   const loading = () => ready === 'coming' || ready === 'far', ask = () => (net?.taken.size ? '' : 'Play the drums' + (ready === 'coming' ? ' (their sound is loading)' : ''));
-  const hint = () => (loading() ? 'The sound of the drums is loading, simple drums play until then. ' : '') + `The keys are on the drums, Space: bass drum. Hold a key: roll. Hold A: open hi-hat. Mouse: faster is louder. [ ]: ${SOUNDS[state.get('sound')].name}. Esc: leave`;
+  const hint = () => (loading() ? 'The sound of the drums is loading, simple drums play until then. ' : '') + `The keys are on the drums, Space: bass drum. Hold a key: roll. Hold A: open hi-hat. Mouse: faster is louder. Q and R: ${SOUNDS[state.get('sound')].name}. Esc: leave`;
   const face = (stand, next) => ({
     info, name: 'drum set', tall: 1.25, group: kit.group, panel: kit.group, controls, by: {}, sound: null, camera, stand, get hint() { return hint(); }, repeats: [],
     get hands() { return next ? null : own; }, running: false, wall: { get walk() { if (!next) return null; const p = at(stand.x, stand.z); return Math.hypot(p.x - robot.x, p.z - robot.z) < 0.42 ? places[next()] : null; } },
     key(code, down) {
-      if (code === 'BracketLeft' || code === 'BracketRight') { if (down) flip(code === 'BracketLeft' ? -1 : 1); return ID; }
+      if (code === 'KeyQ' || code === 'KeyR' || code === 'BracketLeft' || code === 'BracketRight') { if (down) flip(code === 'KeyQ' || code === 'BracketLeft' ? -1 : 1); return ID; }
       if (code === FOOT) { foot(down && seated()); return ID; } const id = KEYS[code]; if (!id) return null;
       if (!down) { held.delete(code); if (id === 'kick') kit.held = [...held.values()].some((h) => h.id === 'kick'); return ID; } if (seated() && !held.has(code)) press(code, id, id === 'kick' ? 0.74 : 0.70); return ID;
     },

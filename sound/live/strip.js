@@ -44,7 +44,7 @@ export const fader = (v) => (v <= 0 ? 0 : Math.pow(v / 0.75, 2.5));
 /** Places in the list of numbers a channel gives the engine for each block; the same names and order as in desk.h. */
 const P = Object.freeze(Object.fromEntries('GIN0 GIN1 DRIVING FORCE MIX0 MIX1 AFTER0 AFTER1 SQUEEZE THR SLOPE SQMIX MAKE WIDTH1 WIDTH0 KEEP1 KEEP0 GL0 GL1 GR0 GR1 GATE GATETO FADE FADETO CONSOLE TOP'.split(' ').map((n, i) => [n, i]))), TONES = 32, PARS = TONES + 6 * 7;
 /** How many channels the engine has room for; the last one is for what comes back from the effects board. */
-export const SEATS = 13;
+export const SEATS = 21;
 
 export class Strip {
   /** air: the shared stages or null, place: which of its eight console channels, seat: its place in the quick engine, -1 = none */

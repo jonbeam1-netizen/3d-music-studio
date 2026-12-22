@@ -162,6 +162,7 @@ crew = new Friends({
 crew.onChange = () => { page?.refresh(); first.page?.refresh(); };
 
 // ---- keyboard ----
+let began = null; // the key that opened the gear plays nothing on it while it is still held
 const keys = new Set(), WAYS = { forward: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] }, ARROWS = { ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right' };
 const jobOf = (code) => ARROWS[code] || Object.keys(settings.keys).find((k) => settings.keys[k] === code);
 addEventListener('keydown', (e) => {
@@ -169,13 +170,13 @@ addEventListener('keydown', (e) => {
   if (ui.set.open && ui.set.key(e.code)) { e.preventDefault(); e.stopPropagation(); return; } // choosing a new key
   if (e.code === 'Escape') { if (ui.set.open) ui.open(false); else if (using) leave(); else loud.show(false); return; }
   if (e.target.tagName === 'INPUT') return; const job = jobOf(e.code);
-  if (using) { if (ui.set.open) return; if (e.repeat && !using.repeats?.includes(e.code)) { e.preventDefault(); return; } const id = using.key(e.code, true); if (id) { e.preventDefault(); tap(id); } else if (job === 'stop') { e.preventDefault(); stopAll(); } else if (job === 'meter') loudnessPanel(); return; }
+  if (using) { if (ui.set.open) return; if (e.repeat && (e.code === began || !using.repeats?.includes(e.code))) { e.preventDefault(); return; } const id = using.key(e.code, true); if (id) { e.preventDefault(); tap(id); } else if (job === 'stop') { e.preventDefault(); stopAll(); } else if (job === 'meter') loudnessPanel(); return; }
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   if (lightFloor.key(e.code, true)) { e.preventDefault(); return; }
   if (WAYS[job]) { keys.add(e.code); e.preventDefault(); return; } if (e.repeat || !job) return; e.preventDefault();
-  if (job === 'settings') ui.open(!ui.set.open); else if (job === 'stop') stopAll(); else if (job === 'meter') loudnessPanel(); else if (!near) return; else if (job === 'use') use(near); else flip(job === 'before' ? -1 : 1);
+  if (job === 'settings') ui.open(!ui.set.open); else if (job === 'stop') stopAll(); else if (job === 'meter') loudnessPanel(); else if (!near) return; else if (job === 'use') { began = e.code; use(near); } else flip(job === 'before' ? -1 : 1);
 });
-addEventListener('keyup', (e) => { keys.delete(e.code); lightFloor.key(e.code, false); if (using) using.key(e.code, false); });
+addEventListener('keyup', (e) => { if (e.code === began) began = null; keys.delete(e.code); lightFloor.key(e.code, false); if (using) using.key(e.code, false); });
 function letGo() { keys.clear(); lightFloor.letGo(); release(); using?.letGo(); }
 addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { letGo(); last = 0; plan(); resting = document.hidden && !P.away; DO.muted(); if (document.hidden) { spots.save(); stations.save(); settings.now(); } });
 
@@ -190,8 +191,9 @@ const TURNED = ['knob', 'wheel', 'slider'], tap = (id) => { const c = using.by[i
 const mouse = { x: 0, y: 0, in: false, over: null, since: 0 }; view.addEventListener('pointerleave', () => { mouse.in = false; mouse.over = null; if (using?.pointer && !hold) hand('out'); });
 function release() { if (hold && using?.pointer) hand('cancel'); if (hold?.control && using) using.release(hold.control.id); hold = null; }
 view.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return; if (using && ui.set.open) ui.open(false); view.focus({ preventScroll: true }); try { view.setPointerCapture(e.pointerId); } catch { /* fine */ }
-  hold = { x: e.clientX, y: e.clientY, moved: 0, control: null };
+  const look = e.button === 2 && !using; // the right button looks around too, and never uses anything
+  if (e.button !== 0 && !look) return; if (using && ui.set.open) ui.open(false); view.focus({ preventScroll: true }); try { view.setPointerCapture(e.pointerId); } catch { /* fine */ }
+  hold = { x: e.clientX, y: e.clientY, moved: 0, control: null, look };
   if (using?.pointer) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; hand('down', 0, 0, 0, e.shiftKey); return; }
   if (using) { const c = under(using, e.clientX, e.clientY); hold.control = c; if (c) { using.press(c.id); tap(c.id); } }
 });
@@ -206,7 +208,7 @@ view.addEventListener('pointermove', (e) => {
     else if (c.kind === 'piano') { const n = under(using, e.clientX, e.clientY); if (n?.kind === 'piano' && n !== c) { using.release(c.id); using.press(n.id); hold.control = n; } } // slide over the keys
   } else { follow.drag(dx, dy); view.style.cursor = 'grabbing'; }
 });
-view.addEventListener('pointerup', (e) => { if (using?.pointer) { if (hold) hand('up'); hold = null; view.style.cursor = 'default'; return; } if (!using && hold && hold.moved < 5) { const hit = stations.inReach(robot.x, robot.z).find((s) => onGear(s, e.clientX, e.clientY)); if (hit) { hold = null; use(hit); return; } ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); stations.click(ray); } release(); view.style.cursor = using ? 'default' : 'grab'; });
+view.addEventListener('pointerup', (e) => { if (using?.pointer) { if (hold) hand('up'); hold = null; view.style.cursor = 'default'; return; } if (!using && hold && !hold.look && hold.moved < 5) { const hit = stations.inReach(robot.x, robot.z).find((s) => onGear(s, e.clientX, e.clientY)); if (hit) { hold = null; use(hit); return; } ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); stations.click(ray); } release(); view.style.cursor = using ? 'default' : 'grab'; });
 view.addEventListener('pointercancel', release);
 view.addEventListener('wheel', (e) => { e.preventDefault(); if (!using) follow.zoom(clamp(e.deltaY, -240, 240)); else if (using.pointer) hand('wheel', 0, 0, e.deltaY); }, { passive: false });
 view.addEventListener('contextmenu', (e) => e.preventDefault());

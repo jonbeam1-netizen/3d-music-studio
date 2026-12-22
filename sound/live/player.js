@@ -136,7 +136,7 @@ export class Player {
   process(outputs, n, frame) {
     const { queue, spots, desk, tape, playing, own } = this, strips = desk.strips; let at = 0; tape.frame = frame;
     for (let i = 0; i < spots.length; i++) if (spots[i].next && (strips[i].fade <= 0.0001 || !(strips[i].awake || spots[i].gear?.activeCount() > 0))) this.settle(spots[i], i, strips[i]);
-    for (let i = 0; i < spots.length; i++) { playing[i] = 0; const s = spots[i]; if (s.gear) { const v = s.gear.params.volume; own[i] = v === undefined ? 0 : v > 0.01 ? 40 * Math.log10(v / s.base) : -99; } if (strips[i].awake || (s.gear && s.gear.activeCount() > 0)) { strips[i].L.fill(0); strips[i].R.fill(0); strips[i].clean = true; } else strips[i].clean = false; }
+    for (let i = 0; i < spots.length; i++) { playing[i] = 0; const s = spots[i]; if (s.gear) { const v = s.gear.params.volume; own[i] = s.gear.steady ? -99 : v === undefined ? 0 : v > 0.01 ? 40 * Math.log10(v / s.base) : -99; } if (strips[i].awake || (s.gear && s.gear.activeCount() > 0)) { strips[i].L.fill(0); strips[i].R.fill(0); strips[i].clean = true; } else strips[i].clean = false; }
     while (at < n) {
       while (queue.length && queue[0].frame <= frame + at) { const e = queue.shift(), s = this.spot(e.id); if (s) { if (s.next && !s.next.eq) s.held.push(e); else this.play(s, e); } }
       const till = queue.length ? queue[0].frame - frame : n, m = Math.max(1, Math.min(n, till) - at);

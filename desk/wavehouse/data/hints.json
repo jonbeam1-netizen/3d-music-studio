@@ -1,0 +1,1226 @@
+{
+  "format": 1,
+  "about": "The words of the hint bar at the top left of the screen (item 59, view/hintBar.js). It shows, for whatever is under the pointer: a name, its value now, the mouse moves (dimmer) and one plain sentence on what it does. Keep each sentence short (under about 90 letters), plain, for someone new to music software, and say the main mouse move. idle: what it says over nothing. how: the mouse moves of each kind of control (knob, fader, toggle, choice, number), optionally per scope kind (\"mix.fader\"). words: small words it puts together. hints: by key; an element names its key in data-hint (\"seq.grid\", or \"key|subject\" where the subject, a song's or a track's own name, is shown as the name), a button is found by its action (\"action:group:id\", \"action:id\", \"action:group\", \"action\"), and a canvas adds the part under the pointer (\"roll.grid.noteEnd\"). An entry is {name, text, how} or just the sentence. params: the sentence of a knob, fader, switch or choice, by a key made from what it is: synth.<param> with digits as # (\"synth.osc#.level\"), sampler.<param>, drums.<param>, fx.<effect>.<param>, mix.<param>, master.<param>, track.<param>, slot.<param>, mod.depth, mod.curve, and ui.<scope>.<param> for the controls of the screens themselves. A param with no line here shows the hint in its own data file. screen: words drawn on the screens themselves (not the hint bar), by key, e.g. the sequencer's head and the words on its empty rows; a list is a few ways of saying one thing, from the longest to the shortest (\"seq.noHits\"): the longest that fits whole is shown.",
+  "idle": {
+    "name": "",
+    "text": "Point at any button, knob or window: what it does shows here."
+  },
+  "how": {
+    "knob": "Drag up or down · Shift: finer · Ctrl+click: reset · Right click: menu",
+    "fader": "Drag · Shift: finer · Ctrl+click: reset · Right click: menu",
+    "toggle": "Click: on or off",
+    "choice": "Click: the list · Arrows or wheel: the next one",
+    "number": "Drag up or down, or double-click and type",
+    "route.knob": "Drag up or down · Right click: menu"
+  },
+  "words": {
+    "on": "On",
+    "off": "Off",
+    "movedBy": "Moved by",
+    "moves": "Moves"
+  },
+  "hints": {
+    "top.brand": {
+      "name": "Wavehouse",
+      "text": "The play-test number: say it when you tell Jon about a bug."
+    },
+    "top.songName": {
+      "name": "Song",
+      "text": "The song's name. Click to rename it.",
+      "how": "Click: rename"
+    },
+    "top.saved": {
+      "name": "Saved",
+      "text": "Your song is kept in this browser as you work."
+    },
+    "top.notSaved": {
+      "name": "Not saved here",
+      "text": "This browser cannot keep songs. Use Song ▸ Save to a file."
+    },
+    "top.pos": {
+      "name": "Position",
+      "text": "Where the music is: bar . beat . step."
+    },
+    "top.time": {
+      "name": "Time",
+      "text": "Where the music is in minutes and seconds, from the start of the song (00:00.0)."
+    },
+    "top.tempo.whole": {
+      "name": "Tempo",
+      "text": "How fast the song plays. Drag the whole number for 1 BPM steps, the decimals for 0.01.",
+      "how": "Drag up or down: 1 BPM · Wheel: 1 · Shift+wheel: 0.01 · Double-click: type · Ctrl+click: 120"
+    },
+    "top.tempo.frac": {
+      "name": "Tempo",
+      "text": "The tempo's decimals: drag up or down for 0.01 BPM steps, to fine-tune.",
+      "how": "Drag up or down: 0.01 BPM · Wheel: 0.01 · Double-click: type · Ctrl+click: 120"
+    },
+    "top.tempo.type": {
+      "name": "Tempo",
+      "text": "Type a tempo (40 to 240). Enter keeps it, Escape puts the old one back.",
+      "how": "Enter: keep · Escape: undo"
+    },
+    "top.load": {
+      "name": "Voices and load",
+      "text": "Notes sounding now, and how busy the sound engine is (100% = one core full)."
+    },
+    "top.meter": {
+      "name": "Master level",
+      "text": "How loud the whole mix is right now."
+    },
+    "top.player.sounds": {
+      "name": "Player",
+      "text": "A friend in this room. Takes sound files friends load."
+    },
+    "top.player.noSounds": {
+      "name": "Player",
+      "text": "A friend in this room. Does not take sound files friends load."
+    },
+    "top.engineNote": {
+      "name": "No sound",
+      "text": "The sound engine could not start. Reload the page; ask Jon if it stays."
+    },
+    "menu:song": {
+      "name": "Song File menu",
+      "text": "New song, open, save to a file, export a WAV, and your settings."
+    },
+    "menu:online": {
+      "name": "Online",
+      "text": "Play together: host a room or join a friend's with a code."
+    },
+    "menu:layout": {
+      "name": "Layout",
+      "text": "Where the windows sit. Pick a layout, keep your own, tidy the desk."
+    },
+    "menu:windows": {
+      "name": "Windows",
+      "text": "Show, bring to the front or hide each window."
+    },
+    "playToggle": {
+      "name": "Play / stop",
+      "text": "Plays the pattern or the song, as the tab beside it says.",
+      "how": "Click or Space"
+    },
+    "stop": {
+      "name": "Stop",
+      "text": "Stops the music and goes back to the start."
+    },
+    "recToggle": {
+      "name": "Record",
+      "text": "Turn on, then Play: the notes you play go into the picked pattern."
+    },
+    "metronomeToggle": {
+      "name": "Metronome",
+      "text": "A click on every beat while the music plays. Only you hear it."
+    },
+    "countInStep": {
+      "name": "Count-in",
+      "text": "Clicks before recording starts: off, one bar or two. Click for the next."
+    },
+    "recMenu": {
+      "name": "Recording",
+      "text": "Count-in (off, one bar or two) and snap while recording. Lit while Snap is on."
+    },
+    "recSnapToggle": {
+      "name": "Snap while recording",
+      "text": "On: recorded notes land on the piano roll's grid. Off: true timing."
+    },
+    "tabSelect:playMode:pattern": {
+      "name": "Pattern mode",
+      "text": "Play loops the picked pattern. A green dot shows what plays now."
+    },
+    "tabSelect:playMode:song": {
+      "name": "Song mode",
+      "text": "Play runs the playlist from the start marker. A green dot shows what plays now."
+    },
+    "undo": {
+      "name": "Undo",
+      "text": "Takes back your last change.",
+      "how": "Ctrl+Z"
+    },
+    "redo": {
+      "name": "Redo",
+      "text": "Puts back what Undo took back.",
+      "how": "Ctrl+Y"
+    },
+    "loopToggle": {
+      "name": "Loop",
+      "text": "On: Song mode plays the loop region (shown on the playlist's ruler) over and over; with no region of your own it loops the whole song. Off: the song plays through and starts again at bar 1 after its last bar.",
+      "how": "Click: on or off (for the whole room) · Drag on the ruler or a Select box: a region · Ctrl+Shift+L: loop round the picked blocks"
+    },
+    "followToggle": {
+      "name": "Follow",
+      "text": "While the music plays, the view turns the page when the play marker runs off it.",
+      "how": "Click: on or off (Playlist and Piano roll, kept on this PC) · Scrolling by hand pauses it"
+    },
+    "patternClone": {
+      "name": "Clone",
+      "text": "Clone this pattern: a copy with every instrument's notes",
+      "how": "Click · Ctrl+Shift+C · the copy is picked"
+    },
+    "compactToggle": {
+      "name": "Compact",
+      "text": "Narrower columns at the left of the Sequencer and the Playlist: more room for steps and blocks.",
+      "how": "Click: on or off (one switch for both windows, kept on this PC)"
+    },
+    "fullscreen": {
+      "name": "Fullscreen",
+      "text": "The whole app fills the screen, without the browser's tabs and bars. Press it again, or Esc, to go back. Your windows fit themselves to the new size."
+    },
+    "blk.osc": {"text": "An oscillator: the source of the tone. It plays a wavetable, a set of waves you sweep through with Position."},
+    "blk.sub": {"text": "The sub: a plain wave an octave or two under the note, for weight in the low end."},
+    "blk.noise": {"text": "Noise: a hiss you mix in, for breath, air or the crack of a hit."},
+    "blk.filter": {"text": "A filter cuts part of the sound away: a low-pass keeps the lows and makes it darker."},
+    "blk.filters": {"text": "How the two filters are joined: one after the other, or side by side."},
+    "blk.voice": {"text": "How notes are played: how many at once, gliding between them, how hard hits change them."},
+    "blk.macros": {"text": "Macros: knobs of your own. Route one to several knobs to turn them all at once."},
+    "blk.routes": {"text": "A route links a source (an envelope, an LFO, a macro) to a knob, so the knob moves by itself."},
+    "src.env": {"text": "An envelope: a shape every note follows, rising when the key goes down and fading when it is let go. Drag its handle onto a knob."},
+    "src.lfo": {"text": "An LFO: a slow wave that moves a knob up and down, again and again (wobble, vibrato). Drag its handle onto a knob. Alt + drag this tab onto another LFO tab to copy its shape and settings there."},
+    "src.rnd": {"text": "A random source: moves a knob to new random places, in steps or smoothly. Drag its handle onto a knob. Alt + drag this tab onto another Rnd tab to copy its settings there."},
+    "curve.open": {"text": "Opens this source's drawn curve. Its own source, the (curve) one, moves knobs through the curve you draw."},
+    "curve.vel": {"name": "Velocity curve", "text": "How hard a key is hit (soft at the left, hard at the right) becomes this height. Drag points; double-click adds one."},
+    "curve.note": {"name": "Note curve", "text": "Which key is played (lowest at the left, highest at the right) becomes this height. Drag points; double-click adds one."},
+    "curveReset": {"text": "Puts this curve back to a straight line (one undo step)."},
+    "route.on": {"name": "Route on", "text": "Switch this route off: it keeps its depth and settings but moves nothing."},
+    "route.off": {"name": "Route off", "text": "This route is off: it moves nothing. Click to switch it on again."},
+    "shape.step": {"name": "Step tool", "text": "Press and drag across: each grid step becomes a level line at the pointer's height."},
+    "shape.rampUp": {"name": "Ramp up tool", "text": "Press and drag across: each grid step rises from the bottom to the pointer's height."},
+    "shape.rampDown": {"name": "Ramp down tool", "text": "Press and drag across: each grid step falls from the pointer's height to the bottom."},
+    "shapeTool.point": {"name": "Point tool", "text": "Drag points and bend lines; double-click adds or removes a point."},
+    "shapeTool.step": {"name": "Step tool", "text": "Draw stairs: drag across the grid, each step is a level line."},
+    "shapeTool.rampUp": {"name": "Ramp up tool", "text": "Draw rising ramps: drag across the grid, one ramp per step."},
+    "shapeTool.rampDown": {"name": "Ramp down tool", "text": "Draw falling ramps: drag across the grid, one ramp per step."},
+    "shape.grid": {"name": "Grid", "text": "How many steps the grid has across. Step and Ramp tools draw one per step."},
+    "shape.snap": {"name": "Snap", "text": "Points you move or add land on the grid's lines. Shift moves freely."},
+    "shape.clear": {"name": "Clear", "text": "A level line at rest, to draw on from scratch (one undo step)."},
+    "shape.flip": {"name": "Flip", "text": "The shape back to front (one undo step)."},
+    "shape.invert": {"name": "Invert", "text": "The shape upside down (one undo step)."},
+    "shape.mirror": {"name": "Mirror", "text": "The shape in the first half, back to front in the second (one undo step)."},
+    "route.onHead": {"name": "On", "text": "Switches a route off without losing it: its depth and settings stay, it moves nothing."},
+    "toggleMute": {
+      "name": "Mute",
+      "text": "Mutes your own speakers. The song itself does not change."
+    },
+    "paneToggle:browser": {
+      "name": "Browser",
+      "text": "Shows or hides the sound browser at the left."
+    },
+    "paneToggle:playlist": {
+      "name": "Playlist",
+      "text": "Shows the playlist, brings it to the front, or hides it."
+    },
+    "paneToggle:sequencer": {
+      "name": "Sequencer",
+      "text": "Shows the step sequencer, brings it to the front, or hides it."
+    },
+    "paneToggle:pianoroll": {
+      "name": "Piano roll",
+      "text": "Shows the piano roll, brings it to the front, or hides it."
+    },
+    "paneToggle:mixer": {
+      "name": "Mixer",
+      "text": "Shows the mixer, brings it to the front, or hides it."
+    },
+    "paneToggle:instrument": {
+      "name": "Instrument",
+      "text": "Opens the picked instrument's window, brings it to the front, or shrinks it."
+    },
+    "paneToggle:keys": {
+      "name": "Keyboard",
+      "text": "Shows a big piano keyboard to play with the mouse or PC keys."
+    },
+    "paneToggle:automation": {
+      "name": "Automation",
+      "text": "Shows the automation editor of the picked clip."
+    },
+    "paneToggle": {
+      "name": "Window",
+      "text": "Shows this window, brings it to the front, or hides it."
+    },
+    "cancel": {
+      "name": "",
+      "text": "Click outside to close this menu."
+    },
+    "win.bar": {
+      "name": "Window",
+      "text": "The window's title bar. Drag it to move the window.",
+      "how": "Double-click: maximise"
+    },
+    "win.max": {
+      "name": "Maximise",
+      "text": "Makes this window fill the desk.",
+      "how": "Or double-click the title bar"
+    },
+    "win.restore": {
+      "name": "Back to a window",
+      "text": "Puts the window back to its own size and place."
+    },
+    "win.close": {
+      "name": "Close",
+      "text": "Hides this window. Its button in the top bar shows it again."
+    },
+    "win.pin": {
+      "name": "Pin",
+      "text": "Keeps this window open when you pick another track, to compare two sounds."
+    },
+    "win.pinned": {
+      "name": "Pinned",
+      "text": "This window stays open when you pick another track. Click to let it go."
+    },
+    "inst.max": {
+      "name": "Maximise",
+      "text": "Makes the instrument fill the desk.",
+      "how": "F, or double-click the bar"
+    },
+    "inst.restore": {
+      "name": "Back to a window",
+      "text": "Puts the instrument back to its own size.",
+      "how": "F, or double-click the bar"
+    },
+    "inst.close": {
+      "name": "Close",
+      "text": "Closes this instrument. Open it again from its track or the top bar."
+    },
+    "inst.shrink": {
+      "name": "Shrink",
+      "text": "Shrinks this instrument to a bar in the tray at the bottom.",
+      "how": "Alt+6"
+    },
+    "inst.meter": {
+      "name": "Level",
+      "text": "How loud this instrument is, after its own effects, before its mixer track."
+    },
+    "inst.scope": {
+      "name": "Scope",
+      "text": "The wave this instrument is making right now."
+    },
+    "instBar": {
+      "name": "Instrument",
+      "text": "A shrunk instrument. Click to open its window again."
+    },
+    "tabSelect:synthPage:sound": {
+      "name": "Sound page",
+      "text": "The oscillators, sub, noise and filters: where the sound is made."
+    },
+    "tabSelect:synthPage:mix": {
+      "name": "Mix page",
+      "text": "A strip per source and filter: where it goes, its level and pan."
+    },
+    "tabSelect:synthPage:fx": {
+      "name": "Effects page",
+      "text": "This instrument's own effects, in the order the sound runs through them."
+    },
+    "tabSelect:synthPage:routes": {
+      "name": "Routes page",
+      "text": "Every modulation route as a table: what moves which knob, and how far."
+    },
+    "tabSelect:synthPage:setup": {
+      "name": "Setup page",
+      "text": "Voices, quality, volume and your own habits for this synth."
+    },
+    "smpPage.sound": {
+      "name": "Sample page",
+      "text": "The sound, its marks, pitch, filter, envelopes, LFO and voices."
+    },
+    "smpPage.fx": {
+      "name": "Effects page",
+      "text": "This sampler's own effects. Its mixer track's slots come after them."
+    },
+    "tabSelect:wave-osc1:wave": {
+      "name": "Wave",
+      "text": "Shows the wave this oscillator plays now."
+    },
+    "tabSelect:wave-osc2:wave": {
+      "name": "Wave",
+      "text": "Shows the wave this oscillator plays now."
+    },
+    "tabSelect:wave-osc3:wave": {
+      "name": "Wave",
+      "text": "Shows the wave this oscillator plays now."
+    },
+    "tabSelect:wave-osc1:table": {
+      "name": "Table",
+      "text": "Shows every wave of the table, front to back."
+    },
+    "tabSelect:wave-osc2:table": {
+      "name": "Table",
+      "text": "Shows every wave of the table, front to back."
+    },
+    "tabSelect:wave-osc3:table": {
+      "name": "Table",
+      "text": "Shows every wave of the table, front to back."
+    },
+    "bandTab": {
+      "name": "Modulator",
+      "text": "Shows this envelope, LFO or random source below. Drag its handle onto a knob."
+    },
+    "mod.source": {
+      "name": "",
+      "text": "Moves nothing yet. Drag this handle onto a knob to make it move that knob.",
+      "how": "Drag onto a knob"
+    },
+    "osc.wave": {
+      "name": "Wave",
+      "text": "The wave this oscillator plays. Position picks where in the table."
+    },
+    "env.shape": {
+      "name": "Envelope",
+      "text": "How a note rises and falls. Drag a part up or down to bend it.",
+      "how": "Drag a part up or down: bend · Double-click: straight again"
+    },
+    "env.points": {
+      "name": "Envelope",
+      "text": "Time runs across. Drag a point to set a time; the third point also sets the sustain level.",
+      "how": "Drag a point: time (and sustain) · Drag a diamond: bend · Shift: fine · Right click: menu"
+    },
+    "env.zoom.in": {"name": "Zoom in", "text": "Shows a shorter time across the envelope picture."},
+    "env.zoom.out": {"name": "Zoom out", "text": "Shows a longer time across the envelope picture."},
+    "env.zoom.lock": {"name": "Keep zoom", "text": "On: the picture keeps this zoom. Off: it fits the whole envelope again when the times change."},
+    "env.menu": {"name": "Envelope menu", "text": "More settings of this envelope: Restart in legato."},
+    "env.num.attack": {"name": "Attack", "text": "How long a note takes to rise to full (drag the first point)."},
+    "env.num.hold": {"name": "Hold", "text": "How long it stays at full (drag the second point)."},
+    "env.num.decay": {"name": "Decay", "text": "How long it takes to fall to the sustain level (drag the third point across)."},
+    "env.num.sustain": {"name": "Sustain", "text": "The level it holds while the key is down; in dB on the volume envelope (drag the third point up or down)."},
+    "env.num.release": {"name": "Release", "text": "How long it fades after the key is let go (drag the last point)."},
+    "lfo.mode.free": {"name": "Free", "text": "The LFO keeps running whatever you play."},
+    "lfo.mode.retrig": {"name": "Retrig", "text": "The LFO starts again from its start with every note."},
+    "lfo.mode.env": {"name": "Envelope", "text": "The LFO plays its shape once per note and stops at the end; pull the marker at its foot to loop the tail."},
+    "lfo.mono": {"name": "Mono", "text": "One LFO for all notes: every note hears the same movement. Off: each note has its own."},
+    "lfo.menu": {"name": "LFO menu", "text": "Clear, Flip, Invert or Mirror the shape, and the LFO's older settings."},
+    "lfo.shapes": {"name": "Shape", "text": "The shape's name: click for the list of our shapes and yours, or to save this one."},
+    "lfo.shapePrev": {"name": "Previous shape", "text": "Puts the shape before this one in our list into the LFO (one undo step)."},
+    "lfo.shapeNext": {"name": "Next shape", "text": "Puts the next shape of our list into the LFO (one undo step)."},
+    "lfo.dir.0": {"name": "Forward", "text": "The shape is played from left to right."},
+    "lfo.dir.1": {"name": "Backward", "text": "The shape is played from right to left."},
+    "lfo.dir.2": {"name": "Back and forth", "text": "Forward then backward within one cycle."},
+    "shape.gridY": {"name": "Grid up", "text": "How many steps the grid has up. With Snap (or Alt held) points and steps land on them."},
+    "lfo.anchor": {"name": "Bar lock", "text": "A Free LFO on Tempo sits on the song's bars while it plays, so it always lands on the bar."},
+    "lfo.len": {"name": "Rate", "text": "How long one cycle lasts, as a note length that follows the tempo. Tri and Dot change it.", "how": "Drag up or down · Ctrl + click: start value"},
+    "lfo.tri": {"name": "Triplet", "text": "The note length as a triplet: two thirds as long."},
+    "lfo.dot": {"name": "Dotted", "text": "The note length dotted: half as long again."},
+    "lfo.loop": {"name": "Loop from", "text": "Envelope mode: while the key is held the tail repeats from here. Double-click: no loop.", "how": "Drag across · Double-click: no loop"},
+    "route.wayOne": {"name": "One way", "text": "This route moves the knob one way from where it stands. Click: both ways (also Shift + Alt + click on the ring)."},
+    "route.wayTwo": {"name": "Both ways", "text": "This route swings the knob to both sides of where it stands. Click: one way (also Shift + Alt + click on the ring)."},
+    "voice.bendRange": {"name": "Bend range", "text": "How far a MIDI keyboard's pitch bend wheel bends every note, up and down, in semitones."},
+    "src.bend": {"text": "A MIDI keyboard's pitch bend wheel as a source. Drag its handle onto a knob."},
+    "src.modwheel": {"text": "A MIDI keyboard's mod wheel as a source. Drag its handle onto a knob."},
+    "src.vel": {"text": "How hard each key is hit. Drag its handle onto a knob; the curve below bends it for the Curve handle."},
+    "src.note": {"text": "Which key is played, low to high. Drag its handle onto a knob; the curve below bends it for the Curve handle."},
+    "curve.handle": {"text": "This source goes through the curve you draw here. Drag its handle onto a knob."},
+    "curve.menu": {"name": "Curve menu", "text": "Back to straight, or Flip, Invert or Mirror the curve (one undo step)."},
+    "curve.reset": {"name": "Straight", "text": "The curve back to a straight line (one undo step)."},
+    "fx.add": {"name": "+ Add", "text": "Adds an effect at the end of this chain. Drag a line by its grip to move it."},
+    "fx.meter": {"name": "Level", "text": "How loud the sound coming out of this effect is."},
+    "macro.rename": {"name": "Macro name", "text": "Type a name for this macro. Enter keeps it, Escape leaves the old one, an empty name goes back to Macro and its number."},
+    "lfo.shape": {
+      "name": "LFO shape",
+      "text": "Click to add a point, drag to move it, right click to remove it.",
+      "how": "Click: a point · Drag: move · Right click or double-click a point: remove"
+    },
+    "piano.keys": {
+      "name": "Keyboard",
+      "text": "Click a key to hear the picked instrument. PC keys play it too.",
+      "how": "Click: hear the note"
+    },
+    "tabSelect:presetTag": {
+      "name": "Sound kinds",
+      "text": "Shows only sounds of this kind in the list below."
+    },
+    "tabSelect:presetTag:*fav": {
+      "name": "Favourites",
+      "text": "Shows only the sounds you starred."
+    },
+    "tabSelect:presetGenre": {
+      "name": "Styles",
+      "text": "Shows only the sounds made for this style of music. It narrows together with the kinds above: Trap and bass shows the trap basses."
+    },
+    "browser.search": {
+      "name": "Search",
+      "text": "Type to find a sound by its name. Synth sounds and drum hits are also found by their kind or style: trap bass, trap kick."
+    },
+    "browser.sound": {
+      "text": "Click to hear it. Double-click it, or click its arrow, to load it.",
+      "how": "Click: hear · Double-click: load · Drag: onto an instrument"
+    },
+    "browser.bankSound": {
+      "text": "Click to hear it. Double-click to give it to the picked sampler or pad.",
+      "how": "Click: hear · Double-click: load · Drag: onto a sampler or pad row"
+    },
+    "browser.ownSound": {
+      "text": "A sound loaded into this song. Click to hear it, double-click to use it.",
+      "how": "Click: hear · Double-click: load · Drag: onto a sampler or pad row"
+    },
+    "browser.load": {
+      "text": "Loads it on the selected instrument, the same as a double-click."
+    },
+    "browser.loadBank": {
+      "text": "Gives it to the selected sampler (or the picked pad of a kit)."
+    },
+    "mine.caption": {
+      "name": "My sounds",
+      "text": "Your own presets, kept on this PC. Save one from an instrument’s preset bar. Drag this caption up or down to move the section.",
+      "how": "Click: open or close · Drag: move this section"
+    },
+    "browser.olderKits": {
+      "name": "Older kits",
+      "text": "The kits from before the 16-pad kits. They still work, and songs made with them sound the same.",
+      "how": "Click: show or hide them"
+    },
+    "browser.fold": {
+      "text": "A section of the Browser. Click its caption to close it to this one line, or to open it again. Drag the caption up or down to move the section. Kept on this PC.",
+      "how": "Click: open or close · Drag: move this section"
+    },
+    "browser.kind": {
+      "text": "One kind of drum hit. Click to show or hide its sounds, sorted by style (Older sounds last). Kept on this PC.",
+      "how": "Click: show or hide"
+    },
+    "browser.orderReset": {
+      "name": "Default order",
+      "text": "Puts the Browser's sections back in their first order: My sounds, Built-in sounds, Synth sounds, Sampler presets, Drum kits, This song's sounds.",
+      "how": "Click: first order again"
+    },
+    "mine.sound": {
+      "text": "One of your own presets. Click to hear it. Double-click it, or click its arrow, to load it.",
+      "how": "Click: hear · Double-click: load · Drag: onto an instrument"
+    },
+    "mine.load": {
+      "text": "Loads it on the selected instrument. Friends in your room get the whole sound."
+    },
+    "mine.rename": {
+      "text": "Give this preset of yours another name (on this PC only)."
+    },
+    "mine.export": {
+      "text": "Saves this preset to a file, to keep or to give to a friend."
+    },
+    "mine.delete": {
+      "text": "Takes this preset out of My sounds. It asks first."
+    },
+    "mine.deleteYes": {
+      "text": "Deletes it from My sounds. “Bring back” undoes it."
+    },
+    "mine.keep": {
+      "name": "Keep",
+      "text": "Keeps it: nothing is deleted."
+    },
+    "mine.bringBack": {
+      "name": "Bring back",
+      "text": "Puts the preset you deleted last back in My sounds."
+    },
+    "mine.noteClose": {
+      "text": "Closes this note."
+    },
+    "mine.exportAll": {
+      "name": "Save all to a file",
+      "text": "Saves every preset of My sounds into one file."
+    },
+    "mine.import": {
+      "name": "Import",
+      "text": "Adds the presets of a file (made with “Save to a file”) to My sounds. Each is checked first."
+    },
+    "mine.saveBar": {
+      "name": "Save preset",
+      "text": "Keeps this sound as it is now in My sounds, on this PC. It asks for a name."
+    },
+    "mine.saveMenu": {
+      "name": "Save as my preset",
+      "text": "Keeps this instrument’s sound in My sounds, on this PC. It asks for a name."
+    },
+    "mine.askSave": {
+      "name": "Save",
+      "text": "Keeps the sound under this name in My sounds (Enter does it too)."
+    },
+    "settings.pcOctave": {
+      "name": "PC piano",
+      "text": "The note the Z key plays. The - and = keys move it too."
+    },
+    "settings.rollSnap": {
+      "name": "Piano roll snap",
+      "text": "What the piano roll snaps to when the game starts. Picked now, it changes at once."
+    },
+    "settings.plSnap": {
+      "name": "Playlist snap",
+      "text": "What the playlist snaps to when the game starts. Picked now, it changes at once."
+    },
+    "settings.noteLen": {
+      "name": "New note length",
+      "text": "How long a new note in the piano roll is at first."
+    },
+    "tapTempo": {
+      "name": "Tap tempo",
+      "text": "Tap with the beat: the tempo follows. Stop for 2 seconds to set it.",
+      "how": "Click in time · Shift+T"
+    },
+    "previewToggle": {
+      "name": "Hear sounds in the Browser",
+      "text": "On: a click on a sound in the Browser plays it, short and quiet."
+    },
+    "trackSelect": {
+      "name": "Instrument",
+      "text": "Picks this instrument: the piano roll and its window show it."
+    },
+    "seq.grid": {
+      "name": "Steps",
+      "text": "The step grid: one row per instrument, one cell per step."
+    },
+    "seq.grid.open": {
+      "name": "Open the kit",
+      "text": "Click to open the kit: a row of steps for every drum (the same as the arrow)."
+    },
+    "seq.grid.close": {
+      "name": "Fold",
+      "text": "Click to fold it back to one line (the same as the arrow)."
+    },
+    "seq.grid.notes": {
+      "name": "Notes",
+      "text": "A picture of its notes in this pattern. The piano roll button by the name opens them in the piano roll."
+    },
+    "seq.grid.cell": {
+      "name": "Step",
+      "text": "Click to add a hit, click again to remove it. Drag to paint several.",
+      "how": "Click: on or off · Drag: paint · Right click or right drag: remove"
+    },
+    "seq.ruler": {
+      "name": "Ruler",
+      "text": "The bars and beats of the pattern."
+    },
+    "seq.lane": {
+      "name": "Lane",
+      "text": "Each hit's value (velocity, chance, repeat, shift). Drag a bar to set it.",
+      "how": "Click or drag: set the bars · Shift+drag or right drag: a straight ramp · Esc while dragging: put them back"
+    },
+    "roll.grid": {
+      "name": "Piano roll",
+      "text": "Notes of the picked instrument: higher is higher pitch, right is later."
+    },
+    "roll.grid.empty": {
+      "name": "Empty",
+      "text": "Click to add a note, drag to move it. Shift+drag draws its length. Hold right: slice.",
+      "how": "Ctrl+drag: select · Right-drag: rub out"
+    },
+    "roll.grid.note": {
+      "name": "Note",
+      "text": "Drag to move, Shift+drag to copy. Alt+wheel: velocity. Right click removes it.",
+      "how": "Double-click: its properties"
+    },
+    "roll.grid.noteEnd": {
+      "name": "Note end",
+      "text": "Drag to make the note longer or shorter.",
+      "how": "Double-click: its properties"
+    },
+    "roll.grid.noteStart": {
+      "name": "Note start",
+      "text": "Drag to move where the note starts.",
+      "how": "Double-click: its properties"
+    },
+    "roll.grid.key": {
+      "name": "Keys",
+      "text": "Click a key to hear that note. Ctrl+click picks every note of that pitch.",
+      "how": "Middle-drag: row height"
+    },
+    "roll.grid.ruler": {
+      "name": "Ruler",
+      "text": "Click: Play starts here. Drag sideways to scroll. Ctrl+drag picks the notes in a span.",
+      "how": "Wheel: zoom in or out sideways"
+    },
+    "noteProps": {
+      "name": "Note properties",
+      "text": "The note's own values: turn a knob, or type a key, start or length. Undo takes each back."
+    },
+    "noteProps.reset": {
+      "name": "Reset",
+      "text": "Puts back the values the notes had when this box opened."
+    },
+    "noteProps.done": {
+      "name": "Done",
+      "text": "Closes the box. The changes stay (Escape or a click beside it does the same)."
+    },
+    "roll.lane": {
+      "name": "Note values",
+      "text": "Each note's velocity, pan and more. Drag a bar to set it, drag across for several.",
+      "how": "Click or drag: set the bars · Shift+drag or right drag: a straight ramp"
+    },
+    "pl.lane": {
+      "name": "Lane",
+      "text": "A lane of the playlist. Any pattern can sit on any lane.",
+      "how": "Right click: menu · Double-click or F2: rename · Shift+wheel: move up or down"
+    },
+    "pl.laneMute": {
+      "name": "Lane mute",
+      "text": "Lit: the blocks on this lane play. Click to mute the lane for everyone in the room.",
+      "how": "Click: mute · Ctrl+Z: undo"
+    },
+    "pl.laneMuted": {
+      "name": "Lane muted",
+      "text": "Muted: the blocks on this lane are silent, automation too. Click to hear them again.",
+      "how": "Click: unmute · Ctrl+Z: undo"
+    },
+    "pl.grid": {
+      "name": "Playlist",
+      "text": "The song: blocks of patterns laid out in time, on lanes."
+    },
+    "pl.grid.row": {
+      "name": "Empty timeline",
+      "text": "Click to place the picked pattern, as long as the block you last clicked or stretched.",
+      "how": "Shift+drag: paint a run · Ctrl+drag: pick · Ctrl+right-drag: zoom · Double right-click: Mute tool"
+    },
+    "pl.grid.none": {
+      "name": "Playlist",
+      "text": "Below the last lane. Scroll up to the lanes."
+    },
+    "pl.grid.block": {
+      "name": "Block",
+      "text": "Click: its pattern and length are what the next click places. Drag to move.",
+      "how": "Shift+drag: copy · Right-drag: remove · Shift+Alt+wheel: nudge · Double-click: open"
+    },
+    "pl.grid.blockStart": {
+      "name": "Block start",
+      "text": "Drag to start the block later or earlier. The next click places that length.",
+      "how": "Alt: single steps · Shift: keep the picked blocks"
+    },
+    "pl.grid.blockEnd": {
+      "name": "Block end",
+      "text": "Drag to make the block longer or shorter. The next click places that length.",
+      "how": "Alt: single steps · Shift: keep the picked blocks"
+    },
+    "pl.grid.muted": {
+      "name": "Muted block",
+      "text": "This block is muted: it stays in the song but does not play.",
+      "how": "Mute tool click or Right Alt+click: unmute · Alt+Shift+M: unmute the picked ones"
+    },
+    "pl.grid.muteTool": {
+      "name": "Mute tool",
+      "text": "Click to mute this block or unmute it. Drag across blocks to do the same to each.",
+      "how": "Right click: remove · Ctrl+drag: pick · Double right-click on a lane: this tool"
+    },
+    "pl.grid.playTool": {
+      "name": "Playback tool",
+      "text": "Press and hold to hear the song from here; drag to listen along. Let go to stop.",
+      "how": "Hold: play · Drag: play from the pointer · Right click: remove · Ctrl+drag: pick"
+    },
+    "pl.grid.sliceTool": {
+      "name": "Slice tool",
+      "text": "Click a block to cut it here. Drag up or down to cut every block the line crosses.",
+      "how": "Drag: straight cut · Shift+drag: slanted cut · Alt: single steps · Right click: remove"
+    },
+    "pl.grid.paintTool": {
+      "name": "Paint tool",
+      "text": "Press and drag along the lane to paint copies of the pattern back to back.",
+      "how": "Drag: paint · Right-drag: rub out · Ctrl+drag: pick"
+    },
+    "pl.grid.auto": {
+      "name": "Automation block",
+      "text": "A knob moving by itself here. Double-click to edit its line.",
+      "how": "Double-click: edit its line"
+    },
+    "pl.grid.ruler": {
+      "name": "Loop lane",
+      "text": "Drag to make a loop region. Click to play from here (outside the loop region, a click also clears the loop).",
+      "how": "Wheel: zoom sideways · Double-click: loop off · Alt+T: marker"
+    },
+    "pl.grid.scrub": {
+      "name": "Play position",
+      "text": "Click or drag along the bar numbers to set where the song plays from. The loop is never changed here.",
+      "how": "Wheel: zoom sideways · Alt: single steps"
+    },
+    "pl.grid.loopStart": {
+      "name": "Loop start",
+      "text": "Drag to move where the loop starts. A click sets where the song plays from.",
+      "how": "Right click: clear the loop · Alt: single steps · Esc while dragging: put it back"
+    },
+    "pl.grid.loopEnd": {
+      "name": "Loop end",
+      "text": "Drag to move where the loop ends. A click sets where the song plays from.",
+      "how": "Right click: clear the loop · Alt: single steps · Esc while dragging: put it back"
+    },
+    "pl.grid.loop": {
+      "name": "Loop region",
+      "text": "The part of the song that loops while Loop is on. Drag it to move it; drag an end to make it longer or shorter.",
+      "how": "Click: play from here · Right click: clear the loop · Alt: single steps"
+    },
+    "pl.grid.marker": {
+      "name": "Marker",
+      "text": "A named place in the song. Drag to move it; double-click for its menu.",
+      "how": "Click: play from here · Right click: remove"
+    },
+    "scroll.strip": {
+      "name": "Scroll strip",
+      "text": "Shows which part of the time is in view. Click to jump there, drag to move through it.",
+      "how": "Drag: scroll · Wheel: scroll sideways"
+    },
+    "scroll.thumb": {
+      "name": "In view",
+      "text": "The part of the time you see. Drag it to move through the bars.",
+      "how": "Drag: scroll · Wheel: scroll sideways"
+    },
+    "scroll.thumbZoom": {
+      "name": "In view",
+      "text": "The part of the time you see. Drag it to move through the song; drag one of its ends to zoom.",
+      "how": "Drag: scroll · Drag an end: zoom · Wheel: scroll sideways"
+    },
+    "scroll.thumbEnd": {
+      "name": "Zoom",
+      "text": "Drag this end to show more or less of the time. The other end stays put.",
+      "how": "Drag: zoom"
+    },
+    "auto.grid": {
+      "name": "Automation line",
+      "text": "How the knob moves over time. Click to add a point."
+    },
+    "auto.grid.empty": {
+      "name": "Automation line",
+      "text": "Click to add a point here, keep the button down to drag it.",
+      "how": "Click: a point (keep the button down to drag it) · Alt while dragging: off the grid"
+    },
+    "auto.grid.point": {
+      "name": "Point",
+      "text": "Drag to move it. Right click removes it.",
+      "how": "Drag: move · Right click: remove"
+    },
+    "auto.grid.bend": {
+      "name": "Bend",
+      "text": "Drag up or down to bend the line here. Double-click straightens it.",
+      "how": "Drag up or down: bend · Double-click: straight again"
+    },
+    "modSelect": {
+      "name": "Route",
+      "text": "Picks this route: its knob lights up in the other pages."
+    },
+    "setupSet": {
+      "name": "",
+      "text": "Click to pick this way of working."
+    },
+    "slotPut": {
+      "name": "Effect",
+      "text": "Puts this effect in the slot."
+    },
+    "layout.name": {
+      "name": "Layout name",
+      "text": "Type a name, then Save to keep where your windows sit now."
+    },
+    "tabSelect:plTool:draw": {
+      "name": "Draw tool",
+      "text": "Click a lane to place the pattern; drag to move it. Click a block to place its pattern and length next.",
+      "how": "Shift+drag: paint a run · Shift+drag a block: copy · No key (P plays the piano)"
+    },
+    "tabSelect:plTool:paint": {
+      "name": "Paint tool",
+      "text": "Press and drag along a lane to paint copies of the pattern back to back.",
+      "how": "Drag: paint · Right-drag: rub out · No key (B plays the piano)"
+    },
+    "tabSelect:plTool:mute": {
+      "name": "Mute tool",
+      "text": "Click a block to mute it or unmute it; drag across blocks to do the same to each. A muted block is grey and silent.",
+      "how": "Double right-click a lane · Right Alt+click · Alt+M · No key (T plays the piano)"
+    },
+    "tabSelect:plTool:slice": {
+      "name": "Slice tool",
+      "text": "Click a block to cut it there. Drag up or down for a cut line: every block it crosses is cut.",
+      "how": "Shift+drag: slanted cut · Ctrl+E: at the play start · No key (C plays the piano)"
+    },
+    "tabSelect:plTool:select": {
+      "name": "Select tool",
+      "text": "Drag a box over blocks to pick them; the time it spans becomes the loop region (Loop turns on). Click empty space to let go.",
+      "how": "Shift+drag: add · Ctrl+drag: any tool · No key (E plays the piano)"
+    },
+    "tabSelect:plTool:play": {
+      "name": "Playback tool",
+      "text": "Press and hold on the lanes to hear the song from there; drag to listen along. Let go to stop.",
+      "how": "Hold: play · Drag: scrub · No key (Y plays the piano)"
+    },
+    "pl.snapMenu": {
+      "name": "Snap",
+      "text": "What blocks, the loop, markers and the play start land on. Click for the list.",
+      "how": "Click: the list · Alt while dragging: single steps"
+    },
+    "pl.snap.main": {
+      "name": "Snap: Main",
+      "text": "Follows the top bar's Snap button: on, the piano roll's snap; off, no snap."
+    },
+    "pl.snap.line": {
+      "name": "Snap: Line",
+      "text": "Clicks and drags land on the nearest grid line drawn at this zoom."
+    },
+    "pl.snap.cell": {
+      "name": "Snap: Cell",
+      "text": "A click lands at the start of the grid cell it is in; drags go a cell at a time."
+    },
+    "pl.snap.none": {
+      "name": "Snap: none",
+      "text": "No snap: single 16th steps, the finest place a block can sit."
+    },
+    "pl.snap.step6": {
+      "name": "Snap: 1/6 step",
+      "text": "A sixth of a 16th step: blocks go on that part of a step (64th-note triplets). The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.step4": {
+      "name": "Snap: 1/4 step",
+      "text": "A quarter of a 16th step: blocks go on 64th notes. The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.step3": {
+      "name": "Snap: 1/3 step",
+      "text": "A third of a 16th step: blocks go on 32nd-note triplets. The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.step2": {
+      "name": "Snap: 1/2 step",
+      "text": "Half a 16th step: blocks go on 32nd notes. The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.step": {
+      "name": "Snap: Step",
+      "text": "Every 16th step."
+    },
+    "pl.snap.beat6": {
+      "name": "Snap: 1/6 beat",
+      "text": "A sixth of a beat: blocks go on 16th-note triplets. The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.beat4": {
+      "name": "Snap: 1/4 beat",
+      "text": "A quarter of a beat: every 16th step."
+    },
+    "pl.snap.beat3": {
+      "name": "Snap: 1/3 beat",
+      "text": "A third of a beat: blocks go on 8th-note triplets. The ruler, the loop and markers stay on whole steps."
+    },
+    "pl.snap.beat2": {
+      "name": "Snap: 1/2 beat",
+      "text": "Half a beat: every second 16th step."
+    },
+    "pl.snap.beat": {
+      "name": "Snap: Beat",
+      "text": "Every beat (four 16th steps)."
+    },
+    "pl.snap.bar": {
+      "name": "Snap: Bar",
+      "text": "Every bar (sixteen 16th steps)."
+    },
+    "pl.snap.events": {
+      "name": "Snap: Events",
+      "text": "A block lands on the start or end of another block when near it; else single steps."
+    },
+    "pl.snap.markers": {
+      "name": "Snap: Markers",
+      "text": "Blocks, the loop and the play start land on a marker when near it; else single steps."
+    },
+    "tabSelect:rollTool:draw": {
+      "name": "Draw tool",
+      "text": "Click to add a note, drag to move it, drag an end to resize it.",
+      "how": "Right click: rub out"
+    },
+    "tabSelect:rollTool:paint": {
+      "name": "Paint tool",
+      "text": "Press and drag over empty space to lay notes one after another."
+    },
+    "tabSelect:rollTool:mute": {
+      "name": "Mute tool",
+      "text": "Click a note to mute it or unmute it; drag across notes to do the same to each. A muted note is grey and silent.",
+      "how": "Click a picked note: all picked · Ctrl+drag: pick"
+    },
+    "tabSelect:rollTool:slice": {
+      "name": "Slice tool",
+      "text": "Click a note to cut it in two there. Drag a line: every note it crosses is cut.",
+      "how": "Alt: off the snap · Right-hold+drag: slice with any tool"
+    },
+    "tabSelect:rollTool:select": {
+      "name": "Select tool",
+      "text": "Drag a box over notes to pick them. Click empty space to let go.",
+      "how": "Ctrl+drag with any tool"
+    },
+    "tabSelect:rollTool:play": {
+      "name": "Playback tool",
+      "text": "Press and hold on the roll to hear the row under the pointer; drag up or down to run over the rows.",
+      "how": "Hold: hear · Drag: other rows"
+    },
+    "seq.len": {
+      "name": "Pattern length",
+      "text": "Auto: as long as its notes, in whole bars; it grows and shrinks by itself. Drag the gold end handle on the ruler to set any length by hand. Right click the handle: back to Auto."
+    },
+    "seq.end": {
+      "name": "Pattern end",
+      "text": "Drag to make the pattern as many beats long as you like (Shift: steps). It loops at that length, and its blocks in the playlist follow. Notes past the end do not play. Right click: back to Auto."
+    }
+  },
+  "params": {
+    "ui.song.bpm": "How fast the song plays, in beats per minute.",
+    "ui.song.swing": "Makes every second 16th play late, for a bouncy feel.",
+    "ui.seq.grid": "How fine the steps are shown: 16ths, 32nds or triplets.",
+    "ui.roll.snap": "The grid notes land on. Hold Alt while dragging to ignore it.",
+    "ui.roll.track": "Which instrument's notes the piano roll shows.",
+    "ui.roll.zoomX": "Zoom in time. The wheel over the ruler, or Ctrl + wheel over the notes, does it too.",
+    "ui.roll.rowH": "Taller or shorter rows. Alt + wheel over empty space, or a middle-drag on the keys, does it too.",
+    "ui.note.vel": "How hard the note plays. New notes take the velocity of the last note you touched.",
+    "ui.note.pan": "Where the note sits, left or right, on top of its instrument's own pan.",
+    "ui.note.release": "How long the note rings on after it ends, times its instrument's own release.",
+    "ui.note.chance": "How often the note plays: 100% always, 50% about every other time round.",
+    "ui.note.repeat": "How many times the note is hit inside its step (a roll): 1 to 4.",
+    "ui.note.slide": "The note glides in from the pitch of the note before it, in this time.",
+    "ui.note.root": "The note's key.",
+    "ui.note.start": "Where the note starts, in 16th steps from the start of the pattern.",
+    "ui.note.length": "How long the note is, in 16th steps.",
+    "ui.pl.snap": "What blocks and the loop land on: bars, beats or steps.",
+    "ui.pl.zoomX": "Zoom in time. The wheel over the ruler, or Ctrl + wheel over the playlist, does it too.",
+    "ui.pl.rowH": "Taller or shorter lanes. Alt + wheel over the playlist does it too.",
+    "ui.route.amount": "How much of this mixer track goes into that one.",
+    "track.volume": "This instrument's own volume, before its mixer track.",
+    "track.pan": "Where this instrument sits from left to right.",
+    "track.mute": "Silences this instrument. Click again to hear it.",
+    "track.solo": "Hear only this instrument. Ctrl+click adds more to the solos.",
+    "track.swing": "How much of the song's swing this instrument takes.",
+    "mix.volume": "This mixer track's volume, for everything that plays into it.",
+    "mix.pan": "Where this mixer track sits from left to right.",
+    "mix.mute": "Silences this mixer track.",
+    "mix.solo": "Hear only this mixer track.",
+    "master.volume": "The master fader: how loud the whole song is.",
+    "master.pan": "Where the whole mix sits from left to right.",
+    "slot.slotMix": "How much of this effect you hear. 0 is as if it were off.",
+    "fx.on": "Turns this effect on or off.",
+    "fx.mix": "How much of the effect you hear against the dry sound.",
+    "fx.link": "Listen to this effect's own output.",
+    "mod.depth": "How far this route moves its knob. Minus moves it the other way.",
+    "mod.curve": "Bends how the route moves the knob: slow first or fast first.",
+    "synth.voice.level": "The synth's own volume. Its mixer track comes after it.",
+    "synth.voice.mode": "Poly plays many notes at once. Mono plays one at a time.",
+    "synth.voice.voices": "How many notes can sound at once.",
+    "synth.osc#.on": "Turns this oscillator on or off.",
+    "synth.osc#.table": "The wavetable this oscillator plays: its family of waves.",
+    "synth.osc#.level": "How loud this oscillator is.",
+    "synth.osc#.pan": "Where this oscillator sits from left to right.",
+    "synth.osc#.octave": "Moves this oscillator up or down by whole octaves.",
+    "synth.osc#.semi": "Moves this oscillator up or down in semitones.",
+    "synth.osc#.fine": "Tunes this oscillator very slightly, in cents.",
+    "synth.osc#.unison": "How many copies of the oscillator play at once, for a thicker sound.",
+    "synth.osc#.warpAmt": "How strong the warp is.",
+    "synth.osc#.out": "Where this oscillator goes: a filter, both, or straight out.",
+    "synth.sub.on": "Turns the sub oscillator on: a simple wave under the rest.",
+    "synth.sub.shape": "The sub's wave: sine, triangle, saw or square.",
+    "synth.sub.octave": "How many octaves below the note the sub plays.",
+    "synth.sub.level": "How loud the sub is.",
+    "synth.sub.pan": "Where the sub sits from left to right.",
+    "synth.sub.out": "Where the sub goes: a filter, both, or straight out.",
+    "synth.noise.on": "Turns the noise on: a hiss for breath, air or grit.",
+    "synth.noise.level": "How loud the noise is.",
+    "synth.noise.color": "Darker or brighter noise.",
+    "synth.noise.width": "How wide the noise spreads from left to right.",
+    "synth.noise.out": "Where the noise goes: a filter, both, or straight out.",
+    "synth.filters.routing": "Series: one filter after the other. Parallel: side by side.",
+    "synth.filter#.on": "Turns this filter on or off.",
+    "synth.filter#.type": "What the filter cuts: lows, highs, a band, and more.",
+    "synth.filter#.cutoff": "Where the filter starts to cut. Lower is darker on a low-pass.",
+    "synth.filter#.res": "Boosts the sound right at the cutoff, for a sharper, ringing tone.",
+    "synth.env#.attack": "How long a note takes to rise to full.",
+    "synth.env#.hold": "How long it stays at full before falling.",
+    "synth.env#.decay": "How long it takes to fall to the sustain level.",
+    "synth.env#.sustain": "The level it holds while the key is down.",
+    "synth.env#.release": "How long it takes to fade after the key is let go.",
+    "synth.env#.attackCurve": "Bends the rise: fast first or slow first.",
+    "synth.env#.decayCurve": "Bends the fall to sustain: fast first or slow first.",
+    "synth.env#.releaseCurve": "Bends the fade-out: fast first or slow first.",
+    "synth.lfo#.rate": "How fast the LFO moves, in times per second.",
+    "synth.lfo#.sync": "On: the LFO follows the song's tempo. Off: it runs at its own rate.",
+    "synth.lfo#.beats": "How long one round of the LFO lasts, in notes of the song.",
+    "synth.lfo#.phase": "Where in its shape the LFO starts.",
+    "synth.rnd#.sync": "On: the random source follows the song's tempo.",
+    "synth.rnd#.beats": "How often the random source picks a new value, in notes.",
+    "synth.macro#": "A knob of your own. Route it to several knobs to turn them together.",
+    "drums.kit.volume": "The volume of the whole kit.",
+    "drums.kit.tune": "Tunes every drum of the kit up or down.",
+    "drums.kit.decay": "Makes every drum of the kit ring shorter or longer.",
+    "drums.kit.drive": "Pushes the whole kit harder, for grit.",
+    "drums.tone": "Shapes this drum's sound. What it does depends on the drum.",
+    "drums.snap": "The click or crack at the very start of the hit.",
+    "drums.color": "A second shape knob of this drum. Its name says what it does.",
+    "fx.distortion.mode": "The kind of distortion: soft, hard, fold and more.",
+    "fx.distortion.drive": "How hard the sound is pushed. More is dirtier.",
+    "fx.distortion.tone": "Darker or brighter after the distortion.",
+    "fx.distortion.output": "The volume after the distortion.",
+    "fx.filter.mode": "What the filter cuts: lows, highs or a band.",
+    "fx.filter.cutoff": "Where the filter starts to cut.",
+    "fx.filter.res": "Boosts the sound right at the cutoff.",
+    "fx.eq.lowFreq": "Where the low band sits.",
+    "fx.eq.lowGain": "Turns the lows up or down.",
+    "fx.eq.lowWidth": "How wide the low band is.",
+    "fx.eq.midFreq": "Where the middle band sits.",
+    "fx.eq.midGain": "Turns the middle up or down.",
+    "fx.eq.midWidth": "How wide the middle band is.",
+    "fx.eq.highFreq": "Where the high band sits.",
+    "fx.eq.highGain": "Turns the highs up or down.",
+    "fx.eq.highWidth": "How wide the high band is.",
+    "fx.delay.time": "How long until the echo, in milliseconds.",
+    "fx.delay.sync": "On: the echo follows the song's tempo.",
+    "fx.delay.beats": "How long until the echo, in notes of the song.",
+    "fx.delay.feedback": "How many times the echo repeats.",
+    "fx.delay.pingpong": "Makes the echoes bounce between left and right.",
+    "fx.delay.damp": "Makes each echo darker than the one before.",
+    "fx.reverb.size": "How big the room sounds.",
+    "fx.reverb.decay": "How long the reverb rings.",
+    "fx.reverb.damp": "Makes the reverb darker as it fades.",
+    "fx.reverb.lowCut": "Takes the lows out of the reverb, so it does not get muddy.",
+    "fx.reverb.highCut": "Takes the highs out of the reverb.",
+    "fx.reverb.predelay": "A short gap before the reverb starts.",
+    "fx.reverb.width": "How wide the reverb spreads.",
+    "fx.pump.rate": "How often the sound ducks: on every beat, every half beat...",
+    "fx.pump.depth": "How far the sound ducks.",
+    "fx.pump.shape": "The shape of the duck: sharp or smooth.",
+    "fx.pump.release": "How fast the sound comes back up.",
+    "fx.pump.attack": "How fast the sound ducks.",
+    "fx.pump.threshold": "How loud the sound must be before it ducks.",
+    "fx.compressor.threshold": "Above this level the sound is turned down.",
+    "fx.compressor.ratio": "How hard loud parts are turned down.",
+    "fx.compressor.knee": "How softly the turning down starts.",
+    "fx.compressor.attack": "How fast it turns loud parts down.",
+    "fx.compressor.release": "How fast it lets go again.",
+    "fx.compressor.makeup": "Turns everything back up after compressing.",
+    "fx.utility.gain": "Turns the sound up or down.",
+    "fx.utility.pan": "Moves the sound left or right.",
+    "fx.utility.width": "Narrower or wider stereo. 0 is mono.",
+    "fx.utility.mono": "Makes the sound mono.",
+    "fx.utility.invertL": "Flips the left side upside down (phase).",
+    "fx.utility.invertR": "Flips the right side upside down (phase).",
+    "fx.utility.swap": "Swaps left and right.",
+    "ui.local.volume": "How loud you hear it, on this PC only. Friends and the song are not changed.",
+    "ui.synthui.modSort": "The order the routes are listed in.",
+    "ui.modsrc": "What moves the knob: an envelope, an LFO, a macro, the note...",
+    "ui.modvia": "A second source that scales the route, like the mod wheel.",
+    "ui.slot.link": "Listen to this effect's own output.",
+    "ui.track.swing": "How much of the song's swing this instrument takes."
+  },
+  "screen": {
+    "seq.length": "Length",
+    "seq.auto": "Auto",
+    "seq.bar": "bar",
+    "seq.bars": "bars",
+    "seq.beat": "beat",
+    "seq.beats": "beats",
+    "seq.steps": "steps",
+    "seq.newRow": "Drag a sound from the browser to here for a new instrument, or onto an instrument to change its sound.",
+    "seq.noHits": ["No hits in this pattern yet. Click here to open the kit and paint steps.", "No hits yet. Click to open the kit.", "No hits. Click to open.", "No hits yet"],
+    "seq.clickRoll": ["No notes yet. The piano roll button by the name writes them.", "No notes yet: piano roll button", "No notes yet"],
+    "browser.help": "Click a sound to hear it. Double-click it, or click the arrow beside it, to load it on the selected instrument. Drag it onto an instrument in the sequencer to change its sound, onto a pad row of a kit for that pad, or onto the sequencer’s last line for a new instrument.",
+    "browser.noMatch": "No sound with that name here.",
+    "browser.orderReset": "↺ Order",
+    "browser.olderSounds": "Older sounds",
+    "browser.filterKind": "Kind",
+    "browser.filterStyle": "Style",
+    "browser.searchHolder": "Name, kind or style",
+    "browser.searchHolderKind": "Name or kind",
+    "browser.searchHolderName": "Search by name",
+    "top.tap": "Tap",
+    "phone.bar": "Windows",
+    "phone.tab.sequencer": "Sequencer",
+    "phone.tab.pianoroll": "Piano roll",
+    "phone.tab.playlist": "Playlist",
+    "phone.tab.mixer": "Mixer",
+    "phone.tab.instrument": "Instrument",
+    "phone.tab.browser": "Browser",
+    "phone.keys": "Sticky keys: tap one to hold it down for every touch until you tap it again",
+    "phone.key.shift": "Shift",
+    "phone.key.ctrl": "Ctrl",
+    "phone.key.alt": "Alt",
+    "phone.more": "More: the song, record, metronome, online, volume",
+    "phone.copy": "Copy",
+    "phone.paste": "Paste",
+    "phone.duplicate": "Dup",
+    "phone.copyHint": "Copy the picked notes or blocks",
+    "phone.pasteHint": "Paste at the play start",
+    "phone.duplicateHint": "Duplicate the picked notes or blocks right after them",
+    "settings.browser": "Browser",
+    "settings.preview": "Hear a sound when you click it",
+    "settings.previewOn": "On: a click on a sound in the Browser plays it, short and quiet. Double-click or drag to load it.",
+    "settings.previewOff": "Off: a click on a sound in the Browser does nothing. Double-click or drag to load it.",
+    "mine.caption": "My sounds",
+    "mine.exportAll": "Save all to a file",
+    "mine.import": "Import…",
+    "mine.empty": "Nothing here yet. In an instrument’s preset bar (or its ⋯ menu in the sequencer), “Save preset” keeps its sound here, on this PC.",
+    "mine.bringBack": "Bring back",
+    "mine.noteClose": "Close this note",
+    "mine.deleteAsk": "Delete for good?",
+    "mine.delete": "Delete",
+    "mine.keep": "Keep",
+    "mine.renameField": "New name",
+    "mine.load": "Load",
+    "mine.rename": "Rename",
+    "mine.export": "Save to a file",
+    "mine.deleteLabel": "Delete",
+    "mine.saveBar": "Save preset",
+    "mine.saveMenu": "Save as my preset…",
+    "mine.askTitle": "Save as my preset",
+    "mine.askName": "Name",
+    "mine.askFoot": "Kept on this PC, in the Browser under My sounds. When you load it into a song, friends hear it too.",
+    "mine.askSave": "Save",
+    "mine.askReplace": "Replace",
+    "mine.askCancel": "Cancel",
+    "mine.askTaken": "My sounds already has a sound with this name: saving replaces it.",
+    "mine.kindSynth": "synth",
+    "mine.kindSampler": "sampler",
+    "mine.saved": "Saved to My sounds: “{name}”.",
+    "mine.replaced": "Replaced “{name}” in My sounds.",
+    "mine.soundLeft": "Its sound file stays in this song: the preset keeps the sampler’s settings.",
+    "mine.noName": "Type a name first.",
+    "mine.tooMany": "My sounds is full ({n} sounds). Delete some first.",
+    "mine.full": "My sounds is full (it may hold about 2 MB). Delete some first.",
+    "mine.blocked": "This browser does not let the game keep things (a private window?), so it is not kept.",
+    "mine.cannot": "This sound could not be kept.",
+    "mine.deleted": "Deleted “{name}” from My sounds.",
+    "mine.back": "“{name}” is back in My sounds.",
+    "mine.nothing": "Nothing in My sounds to save yet.",
+    "mine.allFile": "My sounds",
+    "mine.exported": "Saved to your downloads as “{file}”.",
+    "mine.importNotFile": "That is not a file.",
+    "mine.importTooBig": "That file is too big to be presets.",
+    "mine.importBroken": "That file could not be read: it is not a presets file of this game.",
+    "mine.importNotPresets": "That file is not a presets file of this game.",
+    "mine.importNewer": "That presets file is from a newer play-test. Update the game first.",
+    "mine.importEmpty": "That presets file has no sounds in it.",
+    "mine.importNone": "No sound in that file could be added.",
+    "mine.imported": "Added {n} to My sounds.",
+    "mine.importRefused": "{n} did not pass the checks and were left out.",
+    "mine.importFull": "{n} did not fit (My sounds is full).",
+    "settings.notes": "Notes and grids",
+    "settings.pcOctave": "PC piano starts at",
+    "settings.pcOctaveSay": "The note the Z key plays. The - and = keys move it an octave too; it is kept.",
+    "settings.rollSnap": "Piano roll snap",
+    "settings.rollSnapSay": "What the piano roll snaps to when the game starts.",
+    "settings.plSnap": "Playlist snap",
+    "settings.plSnapSay": "What the playlist snaps to when the game starts.",
+    "settings.noteLen": "New note length",
+    "settings.noteLenSay": "How long a new note in the piano roll is at first. After that it takes the length of the last note you touched.",
+    "lane.title": "Track",
+    "lane.name": "Name",
+    "lane.nameLabel": "Name of the lane",
+    "lane.nameHint": "A name of its own for the lane. Empty: it is called by its number.",
+    "lane.colorCaption": "Colour",
+    "lane.color": "Colour",
+    "lane.noColor": "No colour",
+    "lane.muteClips": "Mute all clips",
+    "lane.muteClipsHint": "Mute every block on this lane (the lane's light stays as it is)",
+    "lane.unmuteClips": "Unmute all clips",
+    "lane.unmuteClipsHint": "Unmute every muted block on this lane",
+    "lane.insert": "Insert one",
+    "lane.insertHint": "A new empty lane here; this lane and the ones under it move down one",
+    "lane.delete": "Delete",
+    "lane.deleteHint": "Take this lane out with its blocks; the lanes under it move up one",
+    "lane.clone": "Clone",
+    "lane.cloneHint": "A copy of this lane, its blocks, name and colour, right under it",
+    "lane.up": "Move up",
+    "lane.upHint": "Trade places with the lane above (also Shift + wheel over the name)",
+    "lane.down": "Move down",
+    "lane.downHint": "Trade places with the lane below (also Shift + wheel over the name)",
+    "lane.empty": "No blocks on this lane.",
+    "lane.count": "{n} blocks, {m} muted.",
+    "lane.countOne": "1 block, {m} muted.",
+    "noteProps.title": "Note properties",
+    "noteProps.titleMany": "Note properties · {n} notes",
+    "noteProps.many": "Sets every picked note. The key and the times show for one note.",
+    "noteProps.vel": "Velocity",
+    "noteProps.pan": "Pan",
+    "noteProps.release": "Release",
+    "noteProps.chance": "Chance",
+    "noteProps.repeat": "Repeat",
+    "noteProps.slide": "Slide",
+    "noteProps.key": "Key",
+    "noteProps.start": "Starts at",
+    "noteProps.length": "Length",
+    "noteProps.steps": "steps",
+    "noteProps.reset": "Reset",
+    "noteProps.done": "Done"
+  }
+}

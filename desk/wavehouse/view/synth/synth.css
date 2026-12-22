@@ -1,0 +1,1237 @@
+/* The synth window (and the drum panel inside the same window). Every colour and size is a theme
+   value (data/themes/default.json, groups "Synth window", "Synth panel" and "Drum panel"). Every
+   block and zone has a background value of its own (--synwin-bg-osc1, --synwin-bg-env...), so a
+   theme can paint each one differently; a value may be any CSS background, a picture included.
+
+   The window, top to bottom:   bar / page (+ the modulation band under it) / foot
+   (Item 59: the hint line that was under the foot is now the hint bar in the top bar.)
+   These three sit in one box, the stage (.inst-stage). A synth (and a sampler) is one picture: the
+   stage is always laid out at its design size (--inst-design-w x --inst-design-h, class is-fixed)
+   and drawn bigger or smaller as a whole with the window (--inst-zoom), centred in it; numbers and
+   rules in view/instrumentPanel.js and data/layouts.json. Everything in it, text included, grows
+   and shrinks alike. So every size in this file is the size at scale 1, and the proportions at
+   scale 1 are the look at every size; a theme does not have to think about the scale.
+   The folds are classes the window sets on itself by the room it is laid out in (the same file):
+   is-fold-osc, is-fold-band, band-docks, no-scope, is-short, is-roomy. For a synth they only show
+   in the last resort, when the desk itself is smaller than the design times the floor (and
+   is-fold-band on the Effects page, which has no band). */
+
+/* ================================================================ the window */
+/* Like an instrument's panel: a drag that misses a control never selects the labels. Text fields still do. */
+.inst-window { background: var(--synwin-bg); user-select: none; }
+.inst-window input { user-select: text; }
+
+/* The stage. "zoom" (not a transform) scales it: zoom is real layout, so text and lines stay sharp
+   at any scale, and the menus fixed to the screen are not moved by it. Those menus are outside the
+   stage (.synth-floats, .synth-menus) and keep their usual size. It is the box the window's own
+   buttons sit in (top right of the bar). A drum kit's stage, and the last resort, fill the window:
+   laid out at window size / zoom. */
+.inst-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  zoom: var(--inst-zoom, 1);
+}
+
+/* A synth or a sampler: the stage is laid out at the design size and centred, so it is the same
+   picture at every size. Where the window is not the panel's shape, its own background shows
+   round it. */
+.inst-window.is-fixed { align-items: center; justify-content: center; background: var(--synwin-surround); }
+.inst-window.is-fixed > .inst-stage {
+  flex: none;
+  width: var(--inst-design-w);
+  height: var(--inst-design-h);
+  background: var(--synwin-bg);
+  border-radius: inherit;
+}
+
+/* Scaled text keeps the widths it has at scale 1, only smaller: without this the browser rounds
+   every letter to whole pixels, small text comes out up to 5% wider for its size than large
+   text, and names that fit at scale 1 would be squeezed at some scales. */
+.inst-window.is-scaled .inst-stage { text-rendering: geometricPrecision; }
+
+/* Two lists are made inside the stage: the preset list, which hangs under the preset bar, and the
+   menu of an effect in the rack (view/fxRack.js), which is fixed to the screen at a place worked
+   out in screen pixels. Both are zoomed back, so they keep their usual size, and the effect's
+   menu its place: inside a zoomed box a fixed place would be scaled as well. */
+.inst-window.is-scaled .preset-sheet,
+.inst-window.is-scaled .fx-menu { zoom: calc(1 / var(--inst-zoom, 1)); }
+
+.inst-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.inst-main > .inst-scroll { flex: 1 1 0; }
+
+/* ---- the bar ---- */
+/* Item 125: two rows. The title row (the track, an empty part for moving the window, the window's
+   buttons) looks like any window's title bar; the tool row under it holds the pages and the tools.
+   Every gap in both rows moves the window too, but the empty part of the title row is always there:
+   never narrower than --win-grab-w. */
+.inst-head {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0;
+  background: var(--synwin-head-bg);
+  cursor: move;
+}
+
+.inst-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--synwin-title-h);
+  padding: 0 0.2rem 0 0.5rem;
+  background: var(--win-bar-bg);
+  border-bottom: 1px solid var(--win-bar-line);
+}
+.inst-grab { flex: 1 1 0; min-width: var(--win-grab-w); align-self: stretch; }
+/* A drum kit's undo, redo and mixer track sit in its title row (view/instrumentPanel.js). */
+.inst-title > .inst-history, .inst-title > .inst-level { cursor: default; }
+.inst-title .meter { --meter-w: 4rem; }
+
+.inst-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  padding: 0.3rem 0.5rem;
+  min-height: var(--synwin-head-h);
+}
+.inst-tools > * { cursor: default; }
+
+.inst-id { position: relative; display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: none; width: var(--synwin-id-w); cursor: default; }
+/* The name gives way first (cut short with …): the bar's width never follows it (item 51). */
+.inst-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.inst-kind { flex: none; }
+/* Item 124: the instrument's menu at the right end of the name's room (it never moves with the name),
+   and the name being typed, laid over the name and the kind so nothing else moves. */
+.inst-menu-btn { flex: none; margin-left: auto; width: 1.4rem; height: 1.4rem; font-size: var(--fs-sm); color: var(--text-3); }
+.inst-menu-btn:hover { color: var(--text-1); }
+.inst-name-field {
+  position: absolute;
+  left: 0.8rem;
+  right: 1.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  height: 1.65rem;
+  padding: 0 0.3rem;
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-1);
+}
+.inst-id.is-naming > .inst-name, .inst-id.is-naming > .inst-kind { visibility: hidden; }
+
+.inst-pages { display: flex; gap: 2px; flex: none; }
+
+.page-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.9rem;
+  padding: 0 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--synwin-page-text);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page-btn:hover { color: var(--text-1); background: var(--bg-hover); }
+.page-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.page-btn.is-selected {
+  color: var(--synwin-page-on-text);
+  background: var(--synwin-page-on-bg);
+  border-color: var(--synwin-blk-line);
+  box-shadow: inset 0 -2px 0 var(--synwin-page-on);
+}
+
+/* How many routes or effects there are, on the button of their page. The button keeps the room for
+   it, so a count that appears or grows from 9 to 10 moves nothing (item 51). */
+.page-btn[data-count] { padding-right: calc(0.45rem + var(--synwin-page-count-w)); }
+.page-btn[data-count]:not([data-count=""])::after {
+  content: attr(data-count);
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  min-width: 1rem;
+  max-width: var(--synwin-page-count-w);
+  padding: 0 0.2rem;
+  border-radius: 0.5rem;
+  background: var(--synwin-page-count-bg);
+  color: var(--synwin-page-count-text);
+  font-size: var(--fs-2xs);
+  line-height: 1rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.inst-head .preset-bar { gap: 0.3rem; }
+.inst-head .preset-bar > .bar-caption { display: none; }
+.inst-head .preset-box { width: 12.5rem; }
+.inst-history { display: flex; gap: 2px; flex: none; }
+.inst-history .icon-btn { font-size: var(--fs-lg); }
+.inst-history .icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+.inst-level { display: flex; align-items: center; gap: 0.45rem; flex: none; }
+/* The bar's knob lies on its side: the dial, then its name (or its value). */
+.inst-level .knob { --size: 1.7rem; display: flex; align-items: center; gap: 0.3rem; width: auto; }
+.inst-level .knob-label { width: 3.7rem; text-align: left; }
+.inst-level .knob-value { left: 0; transform: none; padding: 0; background: none; }
+.inst-level .meter { --meter-w: 5rem; }
+
+/* ================================================================ pages */
+.synth-panel { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.synth-pages { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: var(--synwin-gap); }
+.synth-page { flex: 1 1 0; min-height: 0; min-width: 0; }
+
+/* ---- a block: head, bar, picture, face ---- */
+.blk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--synwin-bg-block);
+}
+
+.blk-sub { background: var(--synwin-bg-sub); }
+.blk-osc1 { background: var(--synwin-bg-osc1); }
+.blk-osc2 { background: var(--synwin-bg-osc2); }
+.blk-osc3 { background: var(--synwin-bg-osc3); }
+.blk-noise { background: var(--synwin-bg-noise); }
+.blk-filter1 { background: var(--synwin-bg-filter1); }
+.blk-filter2 { background: var(--synwin-bg-filter2); }
+
+.blk-head, .mix-head, .mz-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--synwin-blk-head-h);
+  padding: 0 0.3rem 0 0.4rem;
+  background: var(--synwin-blk-head-bg);
+  border-bottom: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: calc(var(--synwin-blk-r) - 1px) calc(var(--synwin-blk-r) - 1px) 0 0;
+}
+
+.blk-title {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--synwin-blk-title);
+  white-space: nowrap;
+}
+
+.blk-tail { margin-left: auto; display: flex; align-items: center; gap: 0.15rem; }
+.blk-menu { width: 1.4rem; height: 1.4rem; }
+
+/* "More": the block's second face. The mark says something behind it is away from its start. */
+.blk-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  background: var(--bg-raised);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.blk-fold:hover { color: var(--text-1); border-color: var(--line-3); }
+.blk-fold.is-on { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-fill); }
+/* "More" and "Back" lie in one place: the button is as wide as the longer one (item 51). */
+.blk-fold-text { display: inline-grid; }
+.blk-fold-text > * { grid-area: 1 / 1; text-align: center; }
+.blk-fold-ghost { visibility: hidden; }
+.blk-fold-mark { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--line-3); }
+.blk-fold.has-mark .blk-fold-mark { background: var(--synwin-fold-mark); box-shadow: 0 0 0.3rem var(--accent-glow); }
+
+.blk-bar { flex: none; display: flex; align-items: center; gap: 0.3rem; padding: var(--synwin-pad) var(--synwin-pad) 0; min-width: 0; }
+.blk-bar > .choice { flex: 1 1 auto; display: grid; }
+.blk-bar .choice-name { min-width: 0; }
+.blk-bar .tabs-segment { flex: none; }
+.blk-bar .tabs-segment .tab { padding: 0 0.4rem; font-size: var(--fs-2xs); }
+
+.blk-pic {
+  position: relative;
+  flex: 1 1 var(--synwin-pic-min-h);
+  min-height: var(--synwin-pic-min-h);
+  margin: var(--synwin-pad) var(--synwin-pad) 0;
+}
+
+.blk-pic > .display, .synth-panel .blk-pic > .display { position: absolute; inset: 0; width: auto; height: auto; }
+
+.wave-note {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0.3rem;
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--synth-sub-cap);
+  pointer-events: none;
+}
+
+.blk-face { flex: none; padding: var(--synwin-pad); display: grid; gap: 0.3rem; min-width: 0; }
+.blk .blk-face-more { display: none; }
+.blk.is-more .blk-face-first { display: none; }
+.blk.is-more .blk-face-more { display: flex; }
+
+/* A block that is switched off stays usable, drawn faint. */
+.blk.is-off .blk-face, .blk.is-off .blk-pic, .blk.is-off .blk-bar { opacity: var(--synwin-off); }
+/* Item 137: the part that holds an open list is drawn whole while the list is open. Faint (opacity
+   below 1) it would be a layer of its own: the list would show see-through, under the block's
+   other controls, and take no clicks. */
+.blk.is-off :is(.blk-face, .blk-pic, .blk-bar):has(.choice.is-open) { opacity: 1; }
+.blk.is-off .blk-title { color: var(--text-3); }
+
+.blk-row { display: flex; align-items: flex-end; justify-content: space-around; gap: 0.25rem 0.22rem; min-width: 0; }
+/* A knob is as wide as its name needs; what room is left over is shared out. */
+.blk-row > .knob { flex: 1 1 auto; width: auto; min-width: 2.4rem; }
+.blk-row > .choice { flex: none; }
+.blk-stack { justify-content: center; }
+.blk-stack > .choice { flex: 1 1 auto; display: grid; }
+.blk-stack .choice-name { min-width: 0; }
+
+.blk-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem; align-items: stretch; }
+.blk-knobs { display: grid; gap: 0.3rem; min-width: 0; align-content: space-between; }
+/* Pan and level stand at the block's edge. */
+.blk-edge { display: flex; flex-direction: column; justify-content: space-between; padding-left: 0.3rem; border-left: 1px solid var(--synth-sub-line); }
+.blk-edge > .knob { flex: none; width: 2.7rem; }
+
+/* A warp: its kind, and a knob for its amount beside it (item 134, B5). */
+.blk-warps { align-items: stretch; gap: 0.5rem; }
+.blk-warp { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem; align-items: end; }
+.blk-warp > .choice { display: grid; }
+.blk-warp .choice-name { min-width: 0; }
+.blk-warp > .knob { width: 3rem; }
+/* Item 134 (B5): the tuning boxes over the picture, the start boxes under it. */
+.blk-tune { flex: none; justify-content: flex-start; gap: 0.4rem; padding: var(--synwin-pad) var(--synwin-pad) 0; }
+.blk-start { justify-content: flex-start; gap: 0.4rem; }
+.blk-row > .knob-box { flex: none; width: auto; }
+
+/* Choices without step arrows (the wheel, the keys and the list still step them). */
+.choice-compact .choice-step { display: none; }
+.choice-compact .choice-name { border-left: 0; border-right: 0; border-radius: var(--r-2); }
+
+/* Lists open towards where there is room: up from the lower rows of a block, the band and the
+   foot; to the left from the blocks at the right edge. */
+.blk-face .choice-list, .mod-band .choice-list, .inst-foot .choice-list, .mix-under .choice-list { top: auto; bottom: calc(100% + 0.2rem); }
+.blk-filter .choice-list, .blk-noise .choice-list, .mix-filter .choice-list, .mix-out .choice-list, .mz-voice .choice-list, .mz-note .choice-list { left: auto; right: 0; }
+
+/* ---- the Sound page: sub | oscillators | noise | filters ---- */
+.page-sound {
+  display: grid;
+  grid-template-columns: minmax(6.7rem, 0.36fr) minmax(0, 3fr) minmax(6.7rem, 0.36fr) minmax(0, 1.42fr);
+  gap: var(--synwin-gap);
+}
+
+.page-sound[hidden], .synth-page[hidden] { display: none; }
+
+.blk-set { display: flex; flex-direction: column; gap: var(--synwin-gap); min-width: 0; min-height: 0; }
+.blk-set-head { flex: none; display: none; align-items: center; gap: 0.5rem; min-height: var(--synwin-blk-head-h); }
+.blk-set-filter .blk-set-head { display: flex; justify-content: flex-end; }
+.blk-set-head .tabs { display: none; }
+.blk-set-tool { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; }
+.blk-set-body { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: var(--synwin-gap); }
+
+/* Folded: the oscillators (and the filters) are tabs. */
+.is-fold-osc .page-sound { grid-template-columns: minmax(6.2rem, 0.5fr) minmax(0, 2.4fr) minmax(6.2rem, 0.5fr) minmax(0, 1.7fr); }
+.is-fold-osc .blk-set-head { display: flex; }
+.is-fold-osc .blk-set-head .tabs { display: flex; }
+.is-fold-osc .blk-set-tool > .bar-caption { display: none; }
+.is-fold-osc .blk-set-body { grid-template-columns: minmax(0, 1fr); }
+.is-fold-osc .blk-set .blk.is-tab-off { display: none; }
+.is-fold-osc .blk-set-osc .blk-row > .knob { max-width: 4.4rem; }
+
+/* Too low for a page that does not scroll: it scrolls, and the pictures keep a height worth reading. */
+.is-short .synth-pages { overflow: hidden auto; }
+.is-short .page-sound { flex: none; min-height: 21rem; }
+.is-short .blk-pic { flex-basis: 5.5rem; }
+
+/* ---- named groups of controls (the second face of an oscillator, the drum pad) ---- */
+.sub-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--synth-group-gap-y) var(--synth-group-gap-x);
+}
+
+.sub-group {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--synth-sub-line);
+}
+
+.sub-cap {
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--synth-sub-cap);
+  white-space: nowrap;
+}
+
+.sub-cap:empty { display: none; }
+.sub-cap[title] { cursor: help; }
+
+.sub-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.3rem 0.2rem;
+}
+
+/* A knob is as wide as the theme says, and wider when its name needs it (names are never cut). */
+.sub-items > .knob { width: auto; min-width: var(--synth-knob-w); }
+.sub-items > .choice { margin: 0 0.15rem 0.15rem; }
+.sub-items > .choice .choice-name { min-width: 3.2rem; }
+.sub-items > .toggle { margin: 0 0.15rem 0.15rem; }
+.sub-items > .choice.is-off, .sub-items > .knob.is-off { opacity: var(--synth-dim); }
+.sub-items > .choice.is-off.is-open { opacity: 1; }
+/* The second face of an oscillator is tight at 1280 wide: its groups sit close. */
+.blk-face-more { gap: 0.3rem 0.7rem; align-content: flex-start; }
+.blk-face-more .sub-group { gap: 0.15rem; padding-top: 0.15rem; flex: 1 1 auto; }
+.blk-face-more .sub-cap { line-height: 1.05; }
+.blk-face-more .sub-items { flex-wrap: nowrap; justify-content: space-between; gap: 0.2rem; }
+.blk-face-more .sub-items > .knob { flex: 1 1 auto; min-width: 2.4rem; max-width: 4.5rem; }
+.blk-face-more .sub-items > .choice { margin: 0; flex: 0 1 auto; }
+
+/* ================================================================ the modulation band */
+.mod-band {
+  position: relative;
+  flex: none;
+  display: grid;
+  /* Item 130: Voicing holds glide too (its time, bend and "when" on one line): it takes its room
+     from the envelopes; the LFO keeps the room its tools need. */
+  grid-template-columns: minmax(12rem, 0.95fr) minmax(0, 2.1fr) minmax(39rem, 3fr) minmax(22.5rem, 1.6fr);
+  /* Item 134 (B4): Velocity and Note over Voicing in the right-hand column. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--synwin-gap);
+  height: var(--synwin-band-h);
+  padding: 0 var(--synwin-gap) var(--synwin-gap);
+}
+
+/* A tall window shares its extra height with the band, so the envelope and LFO pictures grow too. */
+.is-roomy .mod-band { height: calc(var(--synwin-band-h) * 1.22); }
+
+.mz {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--zone-bg);
+}
+
+.mz-macros { --zone-bg: var(--synwin-bg-macros); }
+.mod-band > .mz-macros, .mod-band > .mz-env, .mod-band > .mz-lfo { grid-row: 1 / span 2; }
+.mod-band > .mz-note { grid-column: 4; grid-row: 1; }
+.mod-band > .mz-voice { grid-column: 4; grid-row: 2; }
+.mod-band > .mz-voice > .mz-body { flex: none; }
+.mz-env { --zone-bg: var(--synwin-bg-env); }
+.mz-lfo { --zone-bg: var(--synwin-bg-lfo); }
+.mz-note { --zone-bg: var(--synwin-bg-note); }
+.mz-voice { --zone-bg: var(--synwin-bg-voice); }
+
+.mz-head { padding: 0; align-items: stretch; overflow: hidden; }
+.mz-title {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--synwin-blk-title);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.mz-tag { align-self: center; margin: 0 0.4rem; flex: none; }
+.mz-body { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; padding: var(--synwin-pad); }
+.mz-close { display: none; position: absolute; right: 0.3rem; top: 0.3rem; z-index: 2; width: 1.6rem; height: 1.6rem; font-size: var(--fs-lg); color: var(--text-1); border-color: var(--line-2); background: var(--bg-raised); }
+.mz-row { flex: none; display: flex; align-items: flex-end; justify-content: space-around; gap: 0.25rem 0.2rem; min-width: 0; }
+.mz-row > .knob { flex: 1 1 auto; width: auto; min-width: 2.4rem; max-width: 5rem; }
+
+/* ---- a source's tab and its handle ---- */
+.src-tabs { flex: 1 1 auto; display: flex; min-width: 0; }
+
+/* Tabs share the strip equally, so a count that appears on one, or the "Volume" tag, moves none of them. */
+.src-tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0 0.1rem;
+  border-right: 1px solid var(--synwin-blk-line);
+  color: var(--text-3);
+}
+
+.src-tab:hover { color: var(--text-1); }
+.src-tab.is-selected { color: var(--text-1); background: var(--synwin-tab-on-bg); box-shadow: inset 0 2px 0 var(--synwin-tab-on); }
+
+.src-tab-name {
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The name takes a click anywhere on its tab, not only on its word: an unseen layer over the whole
+   tab belongs to the name button. The handle (positioned, later in the tab) stays on top of it, and
+   nothing moves. */
+.src-tab { position: relative; }
+.src-tab-name::before { content: ''; position: absolute; inset: 0; }
+
+.src-tab-name:focus-visible, .mz-title:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* The handle: press it, drag up onto a knob, let go. */
+.src-handle {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 1.3rem;
+  padding: 0 0.16rem;
+  border: 1px solid var(--synwin-handle-line);
+  border-radius: var(--r-1);
+  background: var(--synwin-handle-bg);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.src-handle:hover { border-color: var(--synwin-handle); background: var(--mod-fill); }
+.src-handle.is-dragging { opacity: 0.45; cursor: grabbing; }
+.src-handle.has-text { padding: 0 0.4rem 0 0.3rem; gap: 0.35rem; height: var(--control-h); }
+.src-handle-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Six dots: "you can pick this up". */
+.src-grip {
+  width: 0.4rem;
+  height: 0.75rem;
+  flex: none;
+  background-image: radial-gradient(circle, var(--synwin-handle) 0.09rem, transparent 0.1rem);
+  background-size: 0.2rem 0.25rem;
+}
+
+.src-count {
+  display: none;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.18rem;
+  border-radius: 0.5rem;
+  background: var(--synwin-handle);
+  color: var(--mod-ink);
+  font-size: var(--fs-2xs);
+  line-height: 0.95rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.src-handle.has-targets .src-count { display: inline-block; }
+/* On a tab the count's room is always kept beside the handle (the handle grows into it when the
+   source gets its first route) and holds two digits: the name and the handle do not move when the
+   first route, or the tenth, appears (item 51). */
+.src-tab .src-count { width: var(--synwin-src-count-w); min-width: 0; padding: 0 0.05rem; }
+.src-tab .src-handle:not(.has-targets) { margin-right: calc(var(--synwin-src-count-w) + 0.2rem); }
+/* Where the source is right now, while sound plays. */
+.src-level { position: absolute; left: 1px; right: 1px; bottom: 0; height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--mod-bright) calc(var(--level, 0) * 100%), transparent 0); }
+
+/* ---- macros ---- */
+.macro-grid { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0 0.3rem; align-items: center; }
+.macro-cell { display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 0; }
+.macro-cell > .knob { flex: none; width: auto; min-width: 3.3rem; }
+/* A name of its own never widens the knob: only the unseen "Macro 88" sets the width, and a
+   longer name is cut with "…" (the hint bar says it whole). Nothing beside it shifts. */
+.macro-cell .knob-name { width: 0; min-width: 100%; }
+/* Item 134 (B7): a macro's name is typed in a box over the cell's foot. */
+.macro-cell { position: relative; }
+.macro-cell .knob-label[data-dblaction] { cursor: text; }
+.macro-rename { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 1.35rem; padding: 0 0.3rem; font-size: var(--fs-xs); }
+.macro-rename[hidden] { display: none; }
+/* A macro's handle has no room for a count: it fills with the modulation colour once it moves something. */
+.macro-cell .src-handle.has-targets .src-count { display: none; }
+.macro-cell .src-handle.has-targets { background: var(--synwin-handle); border-color: var(--synwin-handle); }
+.macro-cell .src-handle.has-targets .src-grip { background-image: radial-gradient(circle, var(--mod-ink) 0.09rem, transparent 0.1rem); }
+
+/* ---- envelopes ---- */
+.mod-band .env-page, .mod-band .lfo-page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.mod-band .env-page[hidden], .mod-band .lfo-page[hidden] { display: none; }
+.env-top, .lfo-top { flex: 1 1 0; min-height: 3.6rem; display: grid; gap: 0.35rem; }
+.env-top { grid-template-columns: minmax(0, 1fr) auto; }
+.lfo-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mod-band .envelope, .mod-band .lfo-editor { height: auto; min-height: 0; }
+.envelope.can-bend .display-canvas { cursor: ns-resize; }
+.env-timed.can-grab .display-canvas { cursor: grab; }
+/* Item 134 (B1): the picture's own tools in a slim column at its right edge (zoom, keep zoom, Loop,
+   the envelope's menu), the numbers always on show, and the knob row under them; each time knob
+   has its note-length knob in the very same spot (shown while Tempo is on). */
+.pic-tools { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 2.4rem; min-height: 0; }
+.pic-tool { width: 100%; height: 1.15rem; flex: none; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--bg-inset); }
+.pic-tool-icon { width: 0.8rem; height: 0.8rem; fill: none; stroke: var(--text-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pic-more .pic-tool-icon { stroke-width: 2.4; }
+.pic-tool:hover .pic-tool-icon { stroke: var(--text-1); }
+.pic-tool.is-on { border-color: var(--shape-tool-on); background: var(--shape-tool-bg); }
+.pic-tool.is-on .pic-tool-icon { stroke: var(--shape-tool-on); }
+.pic-tools .toggle-pill { height: 1.15rem; flex: none; padding: 0 0.2rem; gap: 0.2rem; justify-content: center; font-size: var(--fs-2xs); }
+.pic-tools .pic-more { margin-top: auto; }
+.env-grid { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; align-items: end; justify-items: center; gap: 0.1rem 0.2rem; }
+.env-num { width: 100%; text-align: center; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--accent); background: var(--bg-inset); border-radius: var(--r-1); padding: 0.05rem 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.env-slot { display: grid; justify-items: center; min-width: 0; width: 100%; }
+.env-slot > .knob { grid-area: 1 / 1; width: auto; min-width: 2.6rem; max-width: 4.6rem; }
+.env-slot > .env-beats-knob, .env-slot.has-beats.is-beats > .knob:not(.env-beats-knob) { visibility: hidden; }
+.env-slot.is-beats > .env-beats-knob { visibility: visible; }
+/* A switch drawn as two words: the lit word says what it is now. */
+.toggle.seg-switch { gap: 0; padding: 0; overflow: hidden; height: 1.3rem; align-self: center; }
+.seg-switch .seg-off, .seg-switch .seg-on { padding: 0 0.35rem; line-height: 1.3rem; color: var(--text-3); }
+.seg-switch:not(.is-on) .seg-off, .seg-switch.is-on .seg-on { color: var(--text-1); background: var(--shape-tool-bg); box-shadow: inset 0 -2px 0 var(--shape-tool-on); }
+.band-menu-sheet { position: fixed; z-index: 60; width: min(15rem, calc(100vw - 1rem)); display: flex; flex-direction: column; gap: 0.3rem; }
+.band-menu-items { display: flex; flex-direction: column; gap: 0.3rem; }
+.band-menu-items[hidden] { display: none; }
+.band-menu-items .toggle-pill, .band-menu-items .pill-btn { justify-content: flex-start; }
+
+/* ---- LFOs and random sources ---- */
+/* Item 134 (B2): mode rows and Mono at the left; the picture with its name, direction and grids
+   under it; the tools in a column at its right; the speed row at the foot. */
+.lfo-left { display: flex; flex-direction: column; gap: 0.25rem; width: 6.4rem; min-width: 0; }
+.radio-rows { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.radio-row { display: flex; align-items: center; gap: 0.35rem; height: 1.3rem; padding: 0 0.4rem; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--bg-inset); color: var(--text-2); font-size: var(--fs-sm); text-align: left; min-width: 0; }
+.radio-row:hover { color: var(--text-1); background: var(--bg-hover); }
+.radio-led { flex: none; width: 0.45rem; height: 0.45rem; border-radius: 50%; border: 1px solid var(--text-3); }
+.radio-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radio-row.is-on { color: var(--text-1); border-color: var(--shape-tool-on); background: var(--shape-tool-bg); }
+.radio-row.is-on .radio-led { background: var(--shape-tool-on); border-color: var(--shape-tool-on); }
+.lfo-left > .toggle-pill { width: 100%; justify-content: flex-start; height: 1.3rem; }
+.lfo-mid { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.2rem; min-width: 0; min-height: 0; }
+.lfo-under { display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 1.25rem; }
+.lfo-shape-name { flex: 1 1 auto; min-width: 0; height: 1.2rem; }
+.lfo-shape-name .choice-name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.2rem; }
+.lfo-shape-name .choice-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lfo-dir { flex-direction: row; flex: none; }
+.lfo-dir .radio-row { height: 1.2rem; padding: 0 0.25rem; }
+.dir-icon { width: 0.85rem; height: 0.85rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lfo-under .shape-steps { flex: none; }
+.lfo-tools .shape-tool { width: 100%; height: 1.15rem; }
+.lfo-tools .shape-snap.is-dim { opacity: var(--synwin-off); }
+.lfo-bottom { align-items: flex-end; justify-content: space-between; }
+.lfo-bottom > .toggle-pill { flex: none; align-self: center; height: 1.3rem; }
+.lfo-bottom > .lfo-slot, .lfo-bottom > .knob { flex: 1 1 0; min-width: 2.6rem; max-width: 4.6rem; }
+.lfo-bottom > .lfo-slot > .knob { min-width: 2.6rem; }
+.band-menu-row { display: flex; flex-wrap: wrap; gap: 2px; }
+.band-menu-row .shape-do { padding: 0 0.45rem; height: 1.3rem; }
+.band-menu-items .menu-caption { margin: 0.1rem 0 0; font-size: var(--fs-2xs); font-weight: 650; letter-spacing: var(--track); text-transform: uppercase; color: var(--text-3); }
+
+.lfo-side { display: flex; flex-direction: column; justify-content: space-between; gap: 0.2rem; min-width: 0; width: 7rem; }
+.lfo-side > .choice { display: grid; }
+.lfo-side .choice-name { min-width: 0; }
+.lfo-side .pill-btn, .lfo-side .toggle-pill { width: 100%; justify-content: flex-start; }
+.lfo-side .pill-btn { text-align: left; }
+/* Batch 5a: the shape editor with its drawing strip over it (tools, grid, snap, helpers). */
+.lfo-draw { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.2rem; min-width: 0; min-height: 0; }
+.shape-tools { display: flex; align-items: center; gap: 0.3rem; min-width: 0; height: 1.2rem; }
+.shape-tool-group { display: flex; flex: none; gap: 1px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--bg-inset); }
+.shape-tool { width: 1.3rem; height: 1.1rem; border-radius: calc(var(--r-1) - 1px); }
+.shape-tool-icon { width: 0.85rem; height: 0.85rem; fill: none; stroke: var(--text-3); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.shape-tool:hover .shape-tool-icon { stroke: var(--text-1); }
+.shape-tool.is-on { background: var(--shape-tool-bg); border-color: var(--shape-tool-on); }
+.shape-tool.is-on .shape-tool-icon { stroke: var(--shape-tool-on); }
+.shape-steps { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; }
+.shape-tools .choice { flex: none; }
+.shape-tools .toggle-pill, .shape-tools .shape-do { height: 1.2rem; flex: none; }
+.shape-tools .toggle-pill { padding: 0 0.45rem 0 0.4rem; gap: 0.3rem; }
+.shape-snap.is-dim { opacity: var(--synwin-off); }
+.shape-dos { display: flex; gap: 2px; margin-left: auto; min-width: 0; }
+.shape-tools .shape-do { padding: 0 0.4rem; font-weight: 500; }
+/* The strip never runs past the panel: in a narrow box the word "Steps" goes (the hint bar still
+   names the box) and the gaps close up; as a last resort the helper buttons shrink (ellipsis). */
+.lfo-draw { container: shapedraw / inline-size; }
+.shape-tools .shape-do { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container shapedraw (max-width: 34rem) {
+  .shape-tools { gap: 0.2rem; }
+  .shape-steps > .bar-caption { display: none; }
+  .shape-tools .toggle-pill { padding: 0 0.35rem 0 0.3rem; gap: 0.25rem; }
+  .shape-tools .shape-do { padding: 0 0.3rem; }
+}
+.lfo-editor.is-paint .display-canvas { cursor: crosshair; }
+
+.rnd-row { justify-content: flex-start; gap: 0.4rem 0.7rem; flex-wrap: wrap; }
+.rnd-row > .knob { flex: none; width: 3.3rem; }
+.rnd-note { margin: 0; max-width: 34rem; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-3); }
+
+.lfo-shape-sheet { position: fixed; z-index: 60; width: min(27rem, calc(100vw - 1rem)); max-height: min(30rem, calc(100vh - 1rem)); overflow: auto; }
+.shape-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: 2px; }
+.shape-own { display: flex; align-items: center; min-width: 0; }
+.shape-own .shape-item { flex: 1; }
+
+.shape-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: 1.7rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shape-item:hover, .shape-item:focus-visible { background: var(--bg-hover); outline: none; }
+.shape-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shape-icon { flex: none; width: 2.1rem; height: 0.95rem; }
+.shape-icon path { fill: none; stroke: var(--mod); stroke-width: 1.3; stroke-linejoin: round; }
+
+/* ---- what a note brings, voicing ---- */
+/* Item 134 (B4): the picked curve with its handle and menu beside it, the note's random values and Vel sense under it. */
+.mz-note .mz-body { gap: 0.2rem; }
+.mz-note .mz-body { flex-direction: row; }
+.note-main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.note-page { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.2rem; }
+.note-page[hidden] { display: none; }
+.note-pic { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.mod-band .note-curve { height: auto; min-height: 0; }
+.note-pic .curve-axis { display: flex; justify-content: space-between; color: var(--text-3); font-size: var(--fs-2xs); padding: 0 0.2rem; }
+.note-tools { display: flex; gap: 0.2rem; align-items: center; }
+.note-tools .src-handle { flex: 1 1 auto; }
+.note-tools .pic-more { width: 2.4rem; height: 1.2rem; }
+.note-side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; width: 6.7rem; }
+.note-side > .knob { width: auto; margin-top: auto; align-self: center; }
+.mz-note .mz-row { margin-top: 0; }
+.curve-across { flex: 1 1 auto; text-align: center; }
+.voice-row { justify-content: flex-start; gap: 0.3rem 0.6rem; flex-wrap: wrap; }
+.voice-row > .knob { flex: none; width: 3.3rem; }
+.voice-row { flex-wrap: nowrap; align-items: flex-end; gap: 0.3rem 0.3rem; }
+.voice-row > .knob { width: 2.8rem; }
+.voice-row > .knob.voice-wide { width: 4.1rem; }
+/* Item 130: glide, its own captioned group in Voicing. */
+.voice-glide { display: flex; flex-direction: column; gap: 0.1rem; margin-left: auto; }
+.voice-glide-row { display: flex; align-items: flex-end; gap: 0.3rem; }
+.voice-glide-row > .knob { flex: none; width: 2.6rem; }
+.voice-cap { flex: none; font-size: var(--fs-2xs); font-weight: 650; letter-spacing: var(--track); text-transform: uppercase; color: var(--synth-sub-cap); }
+
+/* ---- the band folded to its tabs ---- */
+.is-fold-band .mod-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  height: auto;
+  padding: 0;
+  border-top: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  background: var(--synwin-blk-head-bg);
+}
+
+.is-fold-band .mz { display: contents; }
+.is-fold-band .mz-head { flex: 0 0 auto; border-bottom: 0; border-right: 1px solid var(--synwin-blk-line); border-radius: 0; }
+.is-fold-band .mz-env .mz-head { flex: 2 1 auto; }
+.is-fold-band .mz-lfo .mz-head { flex: 4 1 auto; }
+.is-fold-band .mz-note .mz-head { flex: 1.2 0 auto; }
+.is-fold-band .mz-title { cursor: pointer; padding: 0 0.4rem; }
+.is-fold-band .src-tab { padding: 0 0.1rem; gap: 0.12rem; }
+.is-fold-band .mz-title:hover { color: var(--text-1); background: var(--bg-hover); }
+.is-fold-band .mz-tag { display: none; }
+.is-fold-band .mz-body { display: none; }
+/* Only the open zone's tabs stay lit: the others are just a way in. */
+.is-fold-band .mz:not(.is-open) .src-tab.is-selected { background: none; box-shadow: none; color: var(--text-2); }
+.is-fold-band .mz.is-open .mz-head { background: var(--synwin-tab-on-bg); }
+.is-fold-band .mz.is-open .mz-title { color: var(--accent); }
+
+.is-fold-band .mz.is-open .mz-body {
+  display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 15;
+  height: var(--synwin-band-h);
+  max-height: 70vh;
+  padding: 0.45rem 2.2rem 0.45rem 0.6rem;
+  background: var(--zone-bg);
+  border-top: var(--synwin-blk-line-w) solid var(--line-3);
+  border-bottom: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  box-shadow: var(--shadow-pop);
+}
+
+.is-fold-band .mz.is-open .mz-close { display: inline-grid; }
+/* A handle is being dragged: the open zone lets the page through, so every knob can be reached. */
+.is-fold-band .mod-band.is-dragging .mz.is-open .mz-body { opacity: 0; pointer-events: none; }
+/* Narrow but tall enough: the open zone does not lie over the page, it takes its own row above
+   the tabs and the page makes room. */
+.band-docks.is-fold-band .mz.is-open .mz-body {
+  position: relative;
+  bottom: auto;
+  order: -1;
+  flex: 0 0 100%;
+  height: min(var(--synwin-band-h), 14rem);
+  max-height: none;
+  border-top: 0;
+  box-shadow: none;
+}
+
+.band-docks.is-fold-band .mod-band.is-dragging .mz.is-open .mz-body { opacity: 1; pointer-events: auto; }
+/* Should the page not fit above an opened zone after all, it scrolls instead of being cut. */
+.band-docks.is-fold-band .synth-pages { overflow: hidden auto; }
+.is-fold-band .macro-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 40rem; }
+.is-fold-band .note-main { flex: 0 1 30rem; }
+.is-fold-band .env-top, .is-fold-band .lfo-top { max-width: 60rem; }
+.is-fold-band .mz-row { justify-content: flex-start; }
+
+/* ================================================================ the foot and the hint line */
+.inst-foot {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  min-height: var(--synwin-foot-h);
+  padding: 0.3rem 0.5rem 0.35rem;
+  border-top: 1px solid var(--line-1);
+  background: var(--synwin-bg-foot);
+}
+
+.foot-src { flex: none; display: flex; align-items: center; gap: 0.4rem; }
+.foot-src-handles { display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }
+.foot-src > .knob { width: 2.8rem; }
+.foot-src[hidden] { display: none; }
+.foot-src .src-handle { width: 5.4rem; }
+.foot-piano { flex: 1 1 0; min-width: 0; display: flex; }
+.foot-piano:empty { display: none; }
+.foot-piano .piano-strip { flex: 1 1 0; height: auto; min-height: 2.7rem; }
+.foot-scope { flex: 0 0 11rem; display: flex; }
+.foot-scope[hidden] { display: none; }
+.foot-scope .scope { flex: 1 1 0; height: auto; min-height: 2.7rem; }
+.no-scope .foot-scope { display: none; }
+/* Too low: the foot keeps only the keyboard (if it has it). */
+.is-short .foot-scope { display: none; }
+.is-short .inst-foot:has(.foot-piano:empty) { display: none; }
+.inst-window[data-kind=""] .inst-foot:has(.foot-piano:empty) { display: none; }
+.inst-window[data-kind="drums"].no-scope .inst-foot:has(.foot-piano:empty) { display: none; }
+
+
+/* ================================================================ the Mix page */
+.page-mix { display: flex; }
+.mix-strips { flex: 1 1 0; min-width: 0; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(5.8rem, 1fr); gap: var(--synwin-gap); overflow-x: auto; }
+
+.mix-strip {
+  display: grid;
+  grid-template-rows: auto auto minmax(5rem, 1fr) auto;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: 0.45rem;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--synwin-bg-mix);
+}
+
+.mix-strip.mix-filter { background: var(--synwin-bg-mix-filter); }
+.mix-strip.mix-out { background: var(--synwin-bg-mix-out); }
+.mix-head { justify-self: stretch; }
+.mix-top { justify-self: stretch; min-height: calc(var(--control-h) + 1.1rem); display: grid; align-content: end; padding: 0 0.35rem; }
+.mix-top > .choice { display: grid; }
+.mix-top .choice-name { min-width: 0; }
+.mix-mid { display: flex; align-items: stretch; justify-content: center; gap: 0.6rem; min-height: 0; height: 100%; }
+.mix-mid .fader-v.fader-small { grid-template-rows: auto minmax(0, 1fr); height: 100%; min-width: 3.6rem; }
+.mix-mid .fader-v .fader-head { flex-direction: column; align-items: center; gap: 0; }
+.mix-mid .fader-v.fader-small .fader-track { width: 0.55rem; height: auto; min-height: 3rem; }
+.mix-mid .meter { --meter-h: 100%; height: auto; align-self: stretch; }
+.mix-under { min-height: 3.3rem; display: flex; align-items: flex-end; justify-content: center; }
+.mix-note { font-size: var(--fs-2xs); color: var(--text-3); letter-spacing: var(--track); text-transform: uppercase; }
+.mix-strip.is-off .mix-top, .mix-strip.is-off .mix-mid, .mix-strip.is-off .mix-under { opacity: var(--synwin-off); }
+.mix-strip.is-off :is(.mix-top, .mix-mid, .mix-under):has(.choice.is-open) { opacity: 1; }
+.mix-strip.is-off .blk-title { color: var(--text-3); }
+.is-short .page-mix { flex: none; min-height: 19rem; }
+
+/* ================================================================ the Effects page */
+.page-fx { display: grid; grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr); gap: var(--synwin-gap); }
+.page-fx[hidden] { display: none; }
+
+.fxl, .fx-slot {
+  min-width: 0;
+  min-height: 0;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--synwin-bg-fx);
+}
+
+.fxl { display: flex; flex-direction: column; }
+.fxl-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-height: var(--synwin-blk-head-h); padding: 0 0.45rem; background: var(--synwin-blk-head-bg); border-bottom: 1px solid var(--synwin-blk-line); }
+.fxl-list { flex: 0 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 1px; padding: 0.25rem; }
+.fxl > .empty-note { padding: 0.4rem 0.5rem; }
+.fxl-item { display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 2.3rem; padding: 0 0.3rem 0 0.3rem; border-radius: var(--r-1); }
+/* Item 134 (B6): + Add at the top of the chain, its list under it; each line ends in its Mix knob and
+   a small level meter. The rack's own Add button is not shown on this page. */
+.fxl { position: relative; }
+/* Item 134 (B8): an LFO tab Alt-dragged onto another: where it comes from, where it will be copied. */
+.src-tab.is-copy-from { outline: 1px dashed var(--mod); outline-offset: -1px; }
+.src-tab.is-copy-target { background: var(--mod-dim); box-shadow: inset 0 0 0 1px var(--mod-bright); }
+.fxl-head .panel-hint { margin-right: auto; }
+.fxl-add { flex: none; }
+.fxl-pop { position: absolute; top: var(--synwin-blk-head-h); left: 0.25rem; right: 0.25rem; z-index: 20; }
+.fxl-pop[hidden] { display: none; }
+.fxl-pop .fx-types { position: relative; z-index: 1; display: grid; gap: 1px; padding: 0.25rem; background: var(--bg-raised); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--shadow-pop); }
+.fxl-pop .choice-backdrop { z-index: 0; } /* under the list: its own stacking layer (.fxl-pop) would put the 40 of widgets.css on top of the entries */
+.fxl-pop .fx-type { text-align: left; }
+.fxl-item > .fxl-mix { --size: 1.65rem; flex: none; width: 2rem; }
+.fxl-mix .knob-name { display: none; }
+.fxl-item > .fxl-mix { position: relative; }
+.fxl-mix .knob-label { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+.fxl-meter { flex: none; position: relative; width: 0.3rem; height: 1.6rem; overflow: hidden; border-radius: 1px; background: var(--line-1); }
+.fxl-meter-fill { position: absolute; inset: 0; transform-origin: bottom; transform: scaleY(0); background: var(--meter-low); }
+.fxl-meter-fill.is-hot { background: var(--meter-clip); }
+.page-fx .fx-rack .fx-add, .page-fx .fx-rack .fx-pop { display: none; }
+.fxl-item:hover { background: var(--bg-hover); }
+.fxl-item.is-shown { background: var(--accent-fill); }
+.fxl-num { flex: none; width: 0.9rem; font-size: var(--fs-2xs); color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+.fxl-name { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font-size: var(--fs-sm); font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fxl-item.is-off .fxl-name { color: var(--text-3); }
+.fxl-item.is-dragging { opacity: 0.45; }
+.fxl-item.is-drop-before { box-shadow: inset 0 2px 0 var(--mx-drop); }
+.fxl-item.is-drop-after { box-shadow: inset 0 -2px 0 var(--mx-drop); }
+
+.fx-slot { overflow: auto; padding: 0.4rem 0.5rem 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; }
+/* The line under the rack (its mixer track comes after these): at the bottom of the page. */
+.fx-slot > .route-note { margin: auto -0.5rem -0.5rem; }
+/* On this page the rack's list of types opens downward (in the drum panel it sits at the bottom and opens up). */
+.inst-window .page-fx .fx-pop { top: calc(100% + 3px); bottom: auto; }
+/* The modules one under the other, each in one row: its name on the left, its controls beside it. */
+.page-fx .fx-modules { grid-template-columns: minmax(0, 1fr); }
+.page-fx .fx { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); }
+.page-fx .fx-top { border-bottom: 0; border-right: 1px solid var(--fx-module-line); }
+.page-fx .fx-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; }
+.page-fx .fx-picture { flex: 0 0 13rem; }
+.page-fx .fx-gr { flex: 0 0 13rem; }
+.page-fx .fx-rows { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.page-fx .fx-note { flex: 1 1 100%; }
+.page-fx .fx-knobs > .knob, .page-fx .fx-row-knobs > .knob { width: auto; min-width: 3.3rem; }
+
+/* ================================================================ the Routes page */
+.page-routes {
+  display: flex;
+  flex-direction: column;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--synwin-bg-routes);
+}
+
+.routes-bar { flex: none; display: flex; align-items: center; gap: 0.6rem; min-height: var(--synwin-blk-head-h); padding: 0.15rem 0.5rem; background: var(--synwin-blk-head-bg); border-bottom: 1px solid var(--synwin-blk-line); border-radius: calc(var(--synwin-blk-r) - 1px) calc(var(--synwin-blk-r) - 1px) 0 0; }
+.routes-bar .panel-hint { margin-left: auto; }
+.page-routes .mod-matrix { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 0; }
+.routes-scroll { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 0.15rem 0; }
+.routes-empty { padding: 0.8rem 0.6rem; }
+
+.page-routes .mod-row {
+  grid-template-columns: 9.6rem minmax(4.2rem, 0.7fr) minmax(5.6rem, 1.1fr) 6.2rem minmax(7.4rem, 1.3fr) 9.6rem 1.5rem 1.4rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.page-routes .mod-row-head { flex: none; padding-top: 0.3rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line-1); }
+.mod-sort { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* The count reads "32 / 32" at most: its room is kept, and the Sort box keeps its place while it is
+   not needed (one route), so neither moves the hint along (item 51). */
+.routes-bar > .panel-tag { min-width: 4.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.mod-row .choice.is-unset .choice-name-text { color: var(--text-3); }
+.mod-row button.mod-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 0.45rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--bg-inset);
+  cursor: pointer;
+}
+
+.mod-row button.mod-target:hover { border-color: var(--line-3); }
+.mod-row .mod-curve .fader-fill { background: var(--mod-dim); }
+.mod-row .mod-way { padding: 0 0.35rem; white-space: nowrap; }
+.mod-row .mod-way.is-set { color: var(--mod-bright); border-color: var(--mod-dim); }
+.mod-row-head > span[title] { cursor: help; }
+/* A route that is switched off: still there, drawn faint. */
+.mod-row.is-route-off > :not(.mod-on):not(.mod-remove) { opacity: var(--synwin-off); }
+
+/* Narrow: two lines per route, who and where on the first, how on the second. */
+.is-fold-osc .page-routes .mod-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) 1.5rem 1.4rem; row-gap: 0.2rem; }
+.is-fold-osc .page-routes .mod-row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.is-fold-osc .page-routes .mod-row > :nth-child(5) { grid-column: 2; grid-row: 1; }
+.is-fold-osc .page-routes .mod-row > :nth-child(6) { grid-column: 3; grid-row: 1; }
+.is-fold-osc .page-routes .mod-row > :nth-child(7) { grid-column: 4; grid-row: 1; }
+.is-fold-osc .page-routes .mod-row > :nth-child(8) { grid-column: 5; grid-row: 1; }
+.is-fold-osc .page-routes .mod-row > :nth-child(2) { grid-column: 1; grid-row: 2; }
+.is-fold-osc .page-routes .mod-row > :nth-child(3) { grid-column: 2; grid-row: 2; }
+.is-fold-osc .page-routes .mod-row > :nth-child(4) { grid-column: 3; grid-row: 2; justify-self: start; }
+.is-fold-osc .page-routes .mod-row-head > :nth-child(2), .is-fold-osc .page-routes .mod-row-head > :nth-child(3), .is-fold-osc .page-routes .mod-row-head > :nth-child(4) { display: none; }
+.is-fold-osc .page-routes .mod-row .fader-name { display: inline; }
+.is-fold-osc .routes-bar .panel-hint { display: none; }
+
+.mod-target-sheet { position: fixed; z-index: 60; width: min(52rem, calc(100vw - 1rem)); max-width: none; max-height: min(34rem, calc(100vh - 1rem)); overflow: auto; }
+.mod-target-groups { columns: 5 8.5rem; column-gap: 0.6rem; }
+.mod-target-group { display: grid; gap: 0; break-inside: avoid; margin-bottom: 0.45rem; }
+.mod-target-group .sub-cap { padding: 0.1rem 0.4rem; }
+.mod-target-group .menu-item { padding: 0.2rem 0.4rem; font-size: var(--fs-xs); border-radius: var(--r-1); cursor: pointer; }
+.mod-target-group .menu-item.is-current { background: var(--mod-wash); color: var(--mod-bright); }
+
+/* ================================================================ the Setup page */
+.page-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--synwin-gap); align-content: start; overflow: auto; }
+.page-setup[hidden] { display: none; }
+.is-fold-osc .page-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.setup-part {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem 0.7rem;
+  border: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: var(--synwin-blk-r);
+  background: var(--synwin-bg-setup);
+}
+
+.setup-note { margin: 0; font-size: var(--fs-xs); color: var(--text-3); }
+.setup-body { display: grid; gap: 0.1rem; }
+.setup-line { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; min-height: 2.6rem; padding: 0.3rem 0; border-top: 1px solid var(--synth-sub-line); }
+.setup-label { display: grid; gap: 0.1rem; min-width: 0; }
+.setup-name { font-size: var(--fs-sm); color: var(--text-1); }
+.setup-about { font-size: var(--fs-xs); line-height: 1.35; color: var(--text-3); }
+.setup-line > :last-child { flex: none; }
+.setup-pick .tab { text-transform: none; letter-spacing: 0; font-size: var(--fs-xs); }
+.setup-habits { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem 0.8rem; margin: 0; font-size: var(--fs-xs); line-height: 1.35; }
+.setup-habits dt { color: var(--accent); font-weight: 650; white-space: nowrap; }
+.setup-habits dd { margin: 0; color: var(--text-2); }
+
+/* ---- the Arp section (item 69): the synth's Setup page and the sampler's Effects page ---- */
+.arp-sec { display: grid; gap: 0.5rem; min-width: 0; padding-top: 0.35rem; border-top: 1px solid var(--synth-sub-line); }
+.arp-dir { display: flex; flex-wrap: wrap; }
+.arp-dir .tab { flex: 1 1 auto; text-transform: none; letter-spacing: 0; font-size: var(--fs-xs); }
+.arp-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.4rem 0.3rem; min-width: 0; }
+.arp-row > .knob { flex: 1 1 0; min-width: 2.6rem; max-width: 4.4rem; }
+.arp-sec.is-off .arp-row { opacity: 0.55; }
+/* Item 140: as item 137, the row that holds an open list (the Chord list while the Arp is off) is
+   drawn whole while the list is open, so the list is solid, on top and takes clicks. */
+.arp-sec.is-off .arp-row:has(.choice.is-open) { opacity: 1; }
+
+/* ================================================================ the menus */
+.ctl-menu, .blk-menu-sheet { position: fixed; z-index: 60; min-width: 13.5rem; max-width: min(26rem, calc(100vw - 1rem)); }
+.ctl-menu-pop .choice-backdrop, .blk-menu-pop .choice-backdrop { z-index: 59; }
+.ctl-page { display: grid; gap: 2px; }
+.ctl-page[hidden] { display: none; }
+.ctl-title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.ctl-title-value { color: var(--accent); font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.ctl-menu .menu-item, .blk-menu-sheet .menu-item { padding: 0.35rem 0.55rem; }
+.ctl-menu .menu-item:disabled, .blk-menu-sheet .menu-item:disabled { opacity: 0.4; cursor: default; background: none; }
+.menu-item.ctl-line, .menu-item.ctl-more { display: flex; align-items: baseline; justify-content: space-between; gap: 1.2rem; }
+.ctl-side { color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctl-arrow { color: var(--text-3); }
+.ctl-more { color: var(--mod-bright); }
+.ctl-routes { display: grid; gap: 1px; padding: 0.15rem 0; }
+.ctl-route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 0.45rem; padding: 0.12rem 0.3rem 0.12rem 0.5rem; font-size: var(--fs-sm); }
+.ctl-route-name { color: var(--mod-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-route-depth { color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ctl-route-way { width: 1.5rem; height: 1.2rem; padding: 0; justify-content: center; }
+.ctl-route.is-route-off .ctl-route-name, .ctl-route.is-route-off .ctl-route-depth { color: var(--text-3); }
+.ctl-sources { columns: 3 6.5rem; column-gap: 0.4rem; margin-top: 0.3rem; }
+.ctl-source-group { display: grid; gap: 0; break-inside: avoid; margin-bottom: 0.4rem; }
+.ctl-source-group .sub-cap { padding: 0.1rem 0.45rem; }
+.ctl-source-group .menu-item { padding: 0.2rem 0.45rem; font-size: var(--fs-xs); }
+.ctl-source-group .menu-item.is-current { background: var(--mod-wash); color: var(--mod-bright); }
+.ctl-field { width: 100%; height: 2rem; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.ctl-menu .pill-btn, .blk-menu-sheet .pill-btn { justify-self: start; }
+
+/* ================================================================ controls: what was added to the kit's looks */
+/* A knob that cannot take the modulation source held over it. */
+.knob.is-no-drop .knob-body { stroke: var(--knob-no-drop); }
+.knob.is-no-drop .knob-name { color: var(--knob-no-drop); }
+.knob.is-no-drop .knob-value { visibility: visible; color: var(--knob-no-drop); }
+.modchip-ghost.is-no { border-color: var(--knob-no-drop); color: var(--knob-no-drop); }
+
+/* ================================================================ sound lists and the preset bar */
+.sound-search { width: 100%; }
+.sound-cell { display: flex; align-items: stretch; min-width: 0; border-radius: var(--r-1); }
+.sound-cell[hidden] { display: none; }
+.sound-cell .sound-item { flex: 1; min-width: 0; }
+
+.sound-fav {
+  flex: none;
+  width: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  opacity: var(--fav-off);
+  cursor: pointer;
+}
+
+.sound-cell:hover .sound-fav, .sound-fav:focus-visible { opacity: 0.85; }
+.sound-fav.is-on { color: var(--fav-on); opacity: 1; }
+/* Batch 1: the Browser's load button (the same as a double-click) and the sound being heard. */
+.sound-load {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  opacity: var(--fav-off);
+  cursor: pointer;
+}
+.sound-load-icon.drum-icon { width: 0.85rem; height: 0.85rem; stroke: currentColor; }
+.sound-cell:hover .sound-load, .sound-load:focus-visible { opacity: 0.85; }
+.sound-load:hover { color: var(--accent); opacity: 1; }
+.sound-item.is-previewing { box-shadow: inset 2px 0 0 var(--accent); color: var(--text-1); }
+.sound-list .empty-note { padding: 0.3rem 0.45rem; }
+
+.preset-ab { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0 0.3rem; }
+.ab-side { width: 1.15rem; line-height: 1.2rem; text-align: center; border-radius: var(--r-1); font-weight: 650; }
+.ab-side.is-on { background: var(--accent-fill); color: var(--accent); }
+
+/* ================================================================ the drum panel */
+/* Pads beside the picked pad, the kit beside the kit list. */
+.drum-panel .synth-grid.drum-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+/* workspace.css gives every section it does not know a third of a row with a long :not() chain;
+   only !important gets past that here. */
+.drum-panel .synth-grid.drum-grid > .sec { grid-column: auto !important; }
+
+@container inst (max-width: 52rem) {
+  .drum-panel .synth-grid.drum-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pad { position: relative; }
+.pad-mark { position: absolute; right: 0.3rem; top: 0.2rem; font-size: var(--fs-2xs); color: var(--pad-mark); font-variant-numeric: tabular-nums; }
+.sec-pads.is-picking .pad.is-target { border-style: dashed; border-color: var(--pad-target); color: var(--text-1); cursor: copy; }
+.pad-pick-note { color: var(--pad-target); }
+.pad-rename { width: 9rem; height: 1.35rem; }
+/* Fix 3 of the 0.013 check: the Drum box is wide enough for a whole drum name ("Crash A (bright,
+   fast)": the part in brackets tells A, B and C apart). In a narrow window it gives way first, down
+   to its old width (6.4rem and the two arrows), before the head's buttons wrap or its title is cut:
+   it counts as that old width when the line is laid out, then grows into the room that is left. */
+.pad-type-slot { display: flex; flex: 1 1 8.7rem; max-width: var(--pad-type-w); min-width: 0; }
+.pad-type-slot > .pad-type { flex: 1 1 auto; width: var(--pad-type-w); min-width: 0; }
+.pad-groups { align-items: flex-start; }
+.pad-groups .sub-items { gap: 0.3rem 0.5rem; }
+.sec-padsound .panel-tools { flex: 0 1 auto; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; }
+.sec-padsound .panel-tools .pill-btn { flex: none; height: 1.35rem; padding: 0 0.45rem; }
+/* The title gives way first (a long pad name must not move the tools), down to a few letters. */
+/* Item 158: one fixed width with room for every built-in pad name ("Pad 16 · Closed hat 2"), so a
+   title is whole and a rename never moves the tools; only a long typed name ends in dots. */
+.sec-padsound .panel-title { flex: 0 0 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================================================================ item 91: groups at a glance */
+/* Every block and zone keeps its box and caption band; the band now carries a thin stripe in its
+   group's colour at its left, with a faint tint of that colour fading along it (the Browser's
+   language of item 84). Groups: what makes the sound (amber), the filters (teal), what moves
+   things (violet, the colour of the drag handles and of the rings on the knobs they move, so a
+   source and what it drives read as connected), how notes are played and leave (steel), effects
+   (green). The stripe lies over the band, so nothing moves. */
+.blk, .mz, .mix-strip, .fxl, .page-fx .fx-slot, .page-routes, .setup-part { --grp: var(--grp-voice); }
+.blk-sub, .blk-osc, .blk-noise, .mix-sub, .mix-osc, .mix-noise, .smp-blk-sample { --grp: var(--grp-sound); }
+.blk-filter, .mix-filter, .smp-blk-filter { --grp: var(--grp-filter); }
+.mz-macros, .mz-env, .mz-lfo, .mz-note, .page-routes, .smp-zone-amp, .smp-zone-menv, .smp-zone-lfo { --grp: var(--grp-mod); }
+.fxl, .page-fx .fx-slot { --grp: var(--grp-fx); }
+.blk.is-off, .mix-strip.is-off { --grp: var(--grp-off); }
+/* The box's edge takes a touch of the same colour, so each group is outlined in it. */
+.blk, .mz, .mix-strip, .fxl, .page-fx .fx-slot, .page-routes, .setup-part {
+  border-color: color-mix(in srgb, var(--grp) var(--grp-edge), var(--synwin-blk-line));
+}
+
+.blk-head, .mz-head, .mix-head, .fxl-head, .routes-bar {
+  position: relative;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--grp, var(--grp-voice)) var(--grp-wash), transparent) 0, transparent var(--grp-wash-reach)),
+    var(--synwin-blk-head-bg);
+}
+
+.blk-head::before, .mz-head::before, .mix-head::before, .fxl-head::before, .routes-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: var(--grp-stripe-w);
+  background: var(--grp, var(--grp-voice));
+  border-top-left-radius: inherit;
+  pointer-events: none;
+}
+
+/* The Setup page's parts take the same caption band as the blocks (their title was plain text). */
+.setup-part > .blk-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--synwin-blk-head-h);
+  margin: -0.55rem -0.7rem 0;
+  padding: 0 0.7rem;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--grp) var(--grp-wash), transparent) 0, transparent var(--grp-wash-reach)),
+    var(--synwin-blk-head-bg);
+  border-bottom: var(--synwin-blk-line-w) solid var(--synwin-blk-line);
+  border-radius: calc(var(--synwin-blk-r) - 1px) calc(var(--synwin-blk-r) - 1px) 0 0;
+  box-shadow: inset var(--grp-stripe-w) 0 0 var(--grp);
+}
+
+/* The rack on the Effects page: each effect's name row gets the effects' stripe, so the chain on
+   the left and the modules on the right read as one group. */
+.page-fx .fx-top { box-shadow: inset var(--grp-stripe-w) 0 0 color-mix(in srgb, var(--grp) 70%, transparent); }
+.page-fx .fx.is-off .fx-top { box-shadow: inset var(--grp-stripe-w) 0 0 var(--grp-off); }
+
+/* The drum panel's sections (and the instrument window's effects section) in the same language. */
+.inst-window .panel { --grp: var(--grp-voice); }
+.inst-window .sec-pads, .inst-window .sec-padsound { --grp: var(--grp-sound); }
+.inst-window .sec-kits { --grp: var(--grp-list); }
+.inst-window .sec-fx { --grp: var(--grp-fx); }
+.inst-window .panel-head {
+  position: relative;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--grp) var(--grp-wash), transparent) 0, transparent var(--grp-wash-reach)),
+    var(--synwin-blk-head-bg);
+  box-shadow: inset var(--grp-stripe-w) 0 0 var(--grp);
+}
+.inst-window .panel-title { color: var(--synwin-blk-title); }
+

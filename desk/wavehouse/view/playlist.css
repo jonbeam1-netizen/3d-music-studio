@@ -1,0 +1,296 @@
+/* The Playlist pane (view/playlistPane.js, playlistMenu.js). Every colour and size is a theme
+   value: the --pl-* ones are listed with the rest in data/themes/default.json. */
+
+.playlist { position: relative; display: grid; grid-template-columns: var(--pat-list-w) minmax(0, 1fr); height: 100%; min-height: 0; }
+
+/* Item 74: Compact (the switch in the head, the same one as the Sequencer's; on by default, kept on
+   this PC): the pattern list and the lane names take the -compact theme values. */
+.playlist.is-compact {
+  --pat-list-w: var(--pat-list-w-compact);
+  --pl-names-w: var(--pl-names-w-compact);
+  --pat-gap: var(--pat-gap-compact);
+  --pat-items-pad: var(--pat-items-pad-compact);
+}
+/* A thin scroll bar: the room it keeps beside the patterns is room for their names. */
+.playlist.is-compact .pat-list > .pat-items { scrollbar-width: thin; }
+
+/* ---- The head of the pane. It wraps to a second line in a narrow pane. ---- */
+.pane-playlist .pane-tools { flex-wrap: wrap; row-gap: 0.2rem; }
+
+/* Item 95: the tool row: the magnet (the snap and its menu), then one square button per mouse tool,
+   each with its own line symbol (view/toolIcons.js). The tool in use is lit; nothing changes size. */
+/* Item 91: what belongs together in the head sits in a shaded cluster (the other windows' look);
+   a cluster is as tall as the head's inside, so the head keeps its height, and wraps as one piece. */
+.pl-cluster {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: var(--pl-cluster-h);
+  box-sizing: border-box;
+  padding: 0 var(--pl-cluster-pad);
+  background: var(--pl-cluster-bg);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--pl-cluster-line), inset 0 1px 0 var(--topbar-cluster-top);
+}
+.pl-cluster .pl-head-btn { height: var(--pl-cluster-btn-h); }
+
+.pl-tool-row { display: flex; align-items: center; gap: 0.3rem; flex: none; }
+.pl-tools { display: flex; align-items: center; gap: var(--pl-tool-gap); flex: none; }
+.pl-tool {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: var(--pl-tool-size);
+  min-width: var(--pl-tool-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--pl-tool-ink);
+  cursor: pointer;
+}
+.pl-tool:hover { background: var(--pl-tool-hover); color: var(--pl-tool-ink-hover); }
+.pl-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pl-tool.is-on { background: var(--pl-tool-bg-on); border-color: var(--pl-tool-line-on); color: var(--pl-tool-ink-on); }
+.tool-icon {
+  flex: none;
+  width: var(--pl-tool-icon);
+  height: var(--pl-tool-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--tool-icon-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The magnet: its symbol, the snap's name in a box as wide as the longest name, a small caret. */
+.pl-snap { position: relative; flex: none; }
+.pl-snap-btn { padding: 0 0.3rem 0 0.2rem; }
+.pl-snap.is-open .pl-snap-btn { color: var(--pl-tool-ink-on); border-color: var(--pl-tool-line-on); }
+.pl-snap-name { display: inline-grid; font-size: var(--fs-xs); color: var(--pl-snap-name); white-space: nowrap; text-align: left; }
+.pl-snap-name > * { grid-area: 1 / 1; }
+.pl-snap-name-ghost { visibility: hidden; }
+.pl-snap-btn .choice-caret { margin-left: 0.05rem; }
+
+/* Its menu: a list with a round mark before each choice (filled: the snap in force), lines between
+   the groups; the choices finer than blocks can sit are shown faint and cannot be picked. */
+.pl-snap-pop[hidden] { display: none; }
+.pl-snap-list {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 0;
+  z-index: 41;
+  display: grid;
+  min-width: 9rem;
+  padding: 0.25rem;
+  background: var(--bg-panel-head);
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-pop);
+}
+.pl-snap-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.45rem;
+  padding: 0 0.6rem 0 0.4rem;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pl-snap-item:hover { background: var(--bg-hover); color: var(--text-1); }
+.pl-snap-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pl-snap-dot { flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--pl-snap-dot-off); }
+.pl-snap-item.is-current { color: var(--pl-tool-ink-on); }
+.pl-snap-item.is-current .pl-snap-dot { background: var(--pl-snap-dot); box-shadow: none; }
+.pl-snap-item.is-fine { color: var(--pl-snap-fine); cursor: default; }
+.pl-snap-item.is-fine:hover { background: none; color: var(--pl-snap-fine); }
+.pl-snap-sep { height: 1px; margin: 0.2rem 0.3rem; background: var(--pl-snap-sep); }
+.pl-head-btn { height: 1.5rem; white-space: nowrap; }
+/* "Block", "3 blocks", "12 blocks": one width, so + Marker and Loop stay put (item 51). */
+.pl-block-btn { width: var(--pl-block-btn-w); }
+/* The Block button is faint until blocks are picked: its menu works on them. */
+.pl-head-btn[data-action="placeMenu"] { opacity: 0.55; }
+.pl-head-btn.is-ready { opacity: 1; color: var(--text-1); border-color: var(--line-3); }
+.pl-head-btn.is-open { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-fill); }
+.pl-tools-space { flex: 1; }
+
+/* The zoom faders: just a track, with an arrow saying which way it zooms, and "Fit". */
+.pl-zooms { display: flex; align-items: center; gap: 0.3rem; flex: none; }
+.pl-zoom { display: flex; align-items: center; width: 3.4rem; min-width: 0; }
+.pl-zoom .fader-head { display: none; }
+.pl-zoom .fader-track { flex: 1; margin: 0; }
+.pl-zoom-mark { font-size: var(--fs-sm); color: var(--text-3); line-height: 1; }
+
+/* ---- The pattern list at the left (view/patternList.js; its looks are in patterns.css) ---- */
+.pl-side { min-width: 0; min-height: 0; background: var(--bg-panel); border-right: 1px solid var(--line-2); overflow: hidden; }
+
+/* ---- The timeline: a corner and the lane names at the left, the canvas at the right ---- */
+.pl-main {
+  display: grid;
+  grid-template-columns: var(--pl-names-w) minmax(0, 1fr);
+  /* Items 106, 107: the scroll strip, then the ruler, then the lanes. */
+  grid-template-rows: var(--scroll-strip-h) var(--pl-ruler-h) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.pl-corner {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 0.45rem 0.25rem;
+  background: var(--pl-ruler-bg);
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.pl-where { font-size: var(--fs-2xs); color: var(--text-2); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+.pl-main > .scroll-strip { grid-column: 2; grid-row: 1; }
+.pl-names { grid-column: 1; grid-row: 3; overflow: hidden; background: var(--bg-panel); border-right: 1px solid var(--line-2); }
+
+/* A lane's name: its own (song format 15) or its number ("Track 1"), after its light (batch 4: mute,
+   song format 14). A lane with a colour of its own: a strip of it down the left, and a tint behind. */
+.pl-name {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 0.3rem 0 0.2rem;
+  min-width: 0;
+  border-bottom: 1px solid var(--pl-lane-line);
+  background: var(--pl-row);
+  cursor: default;
+}
+
+/* Item 91: the names take turns in two greys, the sequencer's and the mixer's way. */
+.pl-names .pl-name { background: var(--pl-name-bg); }
+.pl-names .pl-name.is-alt { background: var(--pl-name-bg-alt); }
+.pl-names .pl-name.is-colored {
+  background: color-mix(in srgb, var(--lane-color) var(--pl-lane-tint), var(--pl-name-bg));
+  box-shadow: inset var(--pl-lane-strip-w) 0 0 var(--lane-color);
+}
+.pl-names .pl-name.is-colored.is-alt { background: color-mix(in srgb, var(--lane-color) var(--pl-lane-tint), var(--pl-name-bg-alt)); }
+.pl-name.is-named .pl-name-text { color: var(--text-1); }
+/* "No colour" in a lane's menu: a slash through an empty swatch. */
+.pl-swatch-none { margin-right: 0.3rem; background: linear-gradient(135deg, var(--bg-inset) 0 46%, var(--line-3) 46% 54%, var(--bg-inset) 54% 100%); }
+/* The lane's light: lit while its blocks play, dark while it is muted (the sequencer's light colours).
+   A small dot at the row's left edge, so the name keeps its room; its hit area is larger than the dot. */
+.pl-light {
+  position: relative;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem 0 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--seq-light-edge);
+  background: var(--seq-light-on);
+  box-shadow: 0 0 0.25rem var(--seq-light-glow);
+  cursor: pointer;
+  font-size: 0;
+  color: transparent;
+}
+.pl-light::before { content: ''; position: absolute; inset: -0.45rem -0.2rem; }
+.pl-light:hover { filter: brightness(1.25); }
+.pl-light.is-on { background: var(--seq-light-off); border-color: var(--line-3); box-shadow: none; }
+.pl-name.is-muted .pl-name-text { color: var(--text-3); }
+.pl-name-text { flex: 1; min-width: 0; font-size: var(--fs-xs); font-weight: 550; color: var(--pl-lane-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.pl-area { position: relative; grid-column: 2; grid-row: 2 / span 2; min-width: 0; min-height: 0; overflow: hidden; }
+.pl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* The play marker: a line over the ruler and the rows. */
+.pl-area > .pl-head { width: var(--pl-marker-w); background: var(--pl-play-line); opacity: 0.9; }
+
+/* ---- The layers over the rows ---- */
+.pl-over { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+
+/* The block under the pointer: an outline, and a grip at each end (the one that would be dragged is lit). */
+.pl-block-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--pl-hover-line);
+  border-radius: calc(var(--pl-block-radius) + 1px);
+  will-change: transform;
+}
+
+.pl-grip { position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 1.5px; background: var(--pl-hover-line); opacity: 0.4; }
+.pl-grip-start { left: 3px; }
+.pl-grip-end { right: 3px; }
+.pl-block-glow.is-narrow .pl-grip-start { left: -5px; }
+.pl-block-glow.is-narrow .pl-grip-end { right: -5px; }
+.pl-block-glow.is-start .pl-grip-start,
+.pl-block-glow.is-end .pl-grip-end { opacity: 1; background: var(--accent-bright); }
+
+/* Item 79: the end of the loop region under the pointer, on the ruler: drag it to move that end. */
+/* Item 120: the bar of the ruler under the pointer, or the loop region, lit (nothing moves). */
+.pl-ruler-glow { position: absolute; left: 0; top: 0; z-index: 1; background: var(--pl-ruler-hover); pointer-events: none; will-change: transform; }
+.pl-ruler-glow.is-loop { background: var(--pl-loop-hover); }
+.pl-loop-grip { position: absolute; left: 0; top: 0; width: var(--pl-loop-grip-w); margin-left: calc(var(--pl-loop-grip-w) / -2); background: var(--pl-loop-grip); border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); pointer-events: none; will-change: transform; }
+
+/* Where the Split tool would cut. */
+.pl-cut { position: absolute; left: 0; top: 0; width: 2px; margin-left: -1px; background: var(--pl-cut-line); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); will-change: transform; }
+
+/* The block a click would paint. */
+.pl-preview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1px dashed var(--track-color, var(--pl-hover-line));
+  border-radius: var(--pl-block-radius);
+  background: color-mix(in srgb, var(--track-color, transparent) 18%, transparent);
+  padding: 0 0.3rem;
+  overflow: hidden;
+  color: var(--pl-block-text);
+  font-size: var(--pl-block-font);
+  font-weight: 650;
+  line-height: var(--pl-block-head-h);
+  white-space: nowrap;
+  opacity: 0.85;
+  will-change: transform;
+}
+
+/* ---- The menus ---- */
+.pl-menu-pop .choice-backdrop { z-index: 59; }
+.pl-menu { position: fixed; z-index: 60; min-width: 17rem; gap: 3px; }
+.pl-menu-page { display: grid; gap: 3px; }
+.pl-menu-line { display: flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.3rem; min-height: 1.9rem; }
+.pl-menu-caption { width: 3.6rem; flex: none; font-size: var(--fs-sm); color: var(--text-2); }
+.pl-menu-field { flex: 1; width: auto; min-width: 0; }
+.pl-menu .choice { flex: 1; min-width: 0; }
+.pl-menu .choice-name { justify-content: center; }
+.pl-menu .choice.is-off .choice-name-text { opacity: 0.45; }
+.pl-menu-slot { flex: 1; min-width: 0; display: flex; }
+.pl-menu .menu-note { max-width: 18rem; }
+
+.pl-swatches { display: flex; flex-wrap: wrap; gap: 3px; }
+
+.pl-swatch {
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: var(--r-1);
+  background: var(--swatch, var(--line-3));
+  cursor: pointer;
+}
+
+.pl-swatch:hover { transform: scale(1.12); }
+.pl-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pl-swatch.is-current { box-shadow: 0 0 0 2px var(--text-1); }
+/* "The pattern's colour": that colour with a corner cut, so it reads as "no colour of its own". */
+.pl-swatch-track { margin-right: 0.3rem; background: linear-gradient(135deg, var(--swatch, var(--line-3)) 0 62%, var(--bg-inset) 62% 100%); }

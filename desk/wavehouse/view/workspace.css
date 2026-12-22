@@ -1,0 +1,756 @@
+/* The workspace's column, top bar bits and the synth panel's sections. Colours, sizes and type come from the
+   tokens at the top of view/style.css; the controls' own look is in widgets/widgets.css. */
+
+/* The shell (top bar, column, desk, tray) and the floating windows are in windows.css. */
+
+.pane-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.9rem;
+  padding: 0.15rem 0.35rem 0.15rem 0.6rem;
+  background: var(--bg-panel-head);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.pane-title {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.pane-tools { flex: 1; display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.pane-body { flex: 1; min-height: 0; overflow: auto; }
+
+/* ---- The inside of an instrument window (its frame is in windows.css) ---- */
+.inst-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-app);
+}
+
+/* The panel scrolls on its own; its sections lay out by its width (container queries). */
+.inst-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+  container-name: inst;
+  scrollbar-gutter: stable;
+}
+
+.inst-win-tools { display: flex; align-items: center; }
+
+/* ---- The Browser ---- */
+.browser-pane {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--line-1);
+}
+
+.browser-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.45rem 0.45rem 0.8rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.4rem;
+}
+
+/* Item 83: an instrument list's caption starts with the symbol of its kind. */
+.browser-kind-icon { width: var(--browser-kind-icon-size); height: var(--browser-kind-icon-size); margin-right: 0.35em; vertical-align: -0.2em; }
+.browser-caption {
+  margin: 0.3rem 0 0;
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.browser-hint { margin-top: 0.4rem; }
+
+.sound-list { display: grid; gap: 0.4rem; }
+.sound-kinds { flex-wrap: wrap; gap: 0.15rem 0.7rem; width: auto; max-width: 100%; }
+.sound-kinds .tab { height: 1.4rem; }
+/* Item 91: the styles are a second filter, not more kinds: a thin line sets them apart, with the
+   same room above and below it. */
+.sound-styles { padding-top: var(--sound-styles-gap); border-top: 1px solid var(--sound-styles-line); }
+
+.sound-items { display: grid; gap: 1px; }
+.sound-list-grid .sound-items { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 2px; }
+/* Item 149 stage 3: the "Older kits" heading under the kits of today: a full-width line with a fold
+   arrow, the name and how many, and a thin rule to its right. The arrow keeps its room. */
+.sound-older {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  height: 1.65rem;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.sound-older::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+.sound-older:hover { background: var(--bg-hover); color: var(--text-1); }
+.sound-older:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sound-older[hidden], .sound-items-older[hidden] { display: none; }
+.sound-older-mark { flex: none; width: 0.9rem; text-align: center; }
+.sound-older-name { flex: none; font-weight: 600; letter-spacing: 0.04em; }
+.sound-older-count { flex: none; font-variant-numeric: tabular-nums; }
+
+.sound-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  /* Item 158: a name too long for one line takes two; the row grows with it. */
+  min-height: 1.65rem;
+  padding: 0.15rem 0.45rem;
+  line-height: 1.2;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sound-item:hover { background: var(--bg-hover); color: var(--text-1); }
+.sound-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sound-item.is-current { background: var(--accent-fill); color: var(--accent); }
+.sound-item.is-dragged { opacity: 0.5; }
+/* Item 158: a long name goes on to a second line instead of being cut with dots. */
+.sound-name { white-space: normal; overflow-wrap: anywhere; }
+.sound-tag { font-size: var(--fs-2xs); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.sound-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-2);
+  background: var(--bg-panel-head);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-drag);
+}
+
+.sound-ghost.is-over { border-color: var(--accent); color: var(--accent); }
+
+/* ---- Item 84: the Browser in sections ----
+   Each list is a box of its own on a darker column; its caption is a band with a thin stripe in
+   the section's colour (theme values browser-sec-*); every second line is a touch lighter; names
+   and tags are soft, not pure white. Only the Browser: the same lists elsewhere keep their look. */
+.browser-pane .browser-body { background: var(--browser-bg); gap: var(--browser-sec-gap); padding: 0.45rem 0.3rem 0.8rem; }
+.browser-body > .browser-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0 0.2rem 0.3rem;
+  background: var(--browser-sec-bg);
+  border: 1px solid var(--browser-sec-line);
+  border-radius: var(--r-2);
+}
+.browser-sec-own { --sec-color: var(--browser-sec-own); }
+.browser-sec-mine { --sec-color: var(--browser-sec-mine); }
+.browser-sec-synth { --sec-color: var(--browser-sec-synth); }
+.browser-sec-kits { --sec-color: var(--browser-sec-kits); }
+.browser-sec-smp { --sec-color: var(--browser-sec-smp); }
+.browser-sec-bank { --sec-color: var(--browser-sec-bank); }
+.browser-section > .browser-caption {
+  display: flex;
+  align-items: center;
+  height: var(--browser-head-h);
+  margin: 0 -0.2rem 0.05rem;
+  padding: 0 0.5rem;
+  background: var(--browser-head-bg);
+  border-bottom: 1px solid var(--browser-head-line);
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  box-shadow: inset var(--browser-stripe-w) 0 0 var(--sec-color, var(--line-3));
+  color: var(--browser-head-text);
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.browser-section > .browser-caption .browser-kind-icon { flex: none; vertical-align: 0; }
+/* Item 94: a section's caption band is a tab that folds the section to the band and opens it
+   again: the whole band is the button, with an arrow (▸ closed, ▾ open) in a box of its own width
+   and the count of This song's sounds and My sounds after the name, so nothing moves. Folded: only
+   the band shows, its lower corners round. */
+.browser-section > .browser-fold-cap { padding: 0 var(--browser-fold-pad-r) 0 var(--browser-fold-pad-l); cursor: pointer; user-select: none; }
+.browser-section > .browser-fold-cap:hover { background: var(--browser-head-hover); color: var(--browser-row-hover-text); }
+.browser-fold-mark { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: var(--browser-fold-mark-w); margin-right: 0.15rem; line-height: 1; color: var(--browser-fold-mark); font-size: var(--browser-fold-mark-size); }
+.browser-section.is-folded > .browser-caption .browser-fold-mark,
+.browser-fold-cap:hover .browser-fold-mark { color: var(--sec-color, var(--browser-fold-mark)); }
+.browser-fold-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: var(--browser-fold-track); }
+.browser-fold-count { flex: none; margin-left: 0.4em; color: var(--browser-fold-count); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* Item 97: the band of This song's sounds measures itself: too narrow for its whole name and a
+   count, it shows the shorter name, so the count never cuts the name short. */
+.browser-sec-own > .browser-fold-cap { container-type: inline-size; }
+.browser-fold-short { display: none; }
+@container (max-width: 14.5rem) {
+  .browser-fold-full { display: none; }
+  .browser-fold-short { display: block; }
+}
+/* Item 151: the band also drags its section to another place. A grip of dots at its right end
+   (brighter under the pointer) says so. While a section is dragged every section shows as its band
+   only (so all six are in sight however long the lists are), the dragged one dims, and a bright
+   line in the gap before or after the band under the pointer shows where it will land. */
+.browser-body > .browser-section > .browser-fold-cap { position: relative; }
+.browser-fold-grip { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 1.1rem; border-radius: 0 var(--r-2) var(--r-2) 0; pointer-events: none;
+  background: radial-gradient(circle, var(--browser-grip) 0.9px, transparent 1.2px) center / 0.25rem 0.25rem no-repeat, var(--browser-head-hover);
+  background-size: 0.25rem 0.25rem, auto; background-repeat: repeat, no-repeat; background-clip: content-box, border-box; padding: 0.5rem 0.3rem; box-sizing: border-box; }
+.browser-fold-cap:hover .browser-fold-grip, .browser-pane.is-sec-dragging .browser-section.is-dragged .browser-fold-grip { display: block; }
+.browser-body > .browser-section { position: relative; }
+.browser-pane.is-sec-dragging .browser-body, .browser-pane.is-sec-dragging .browser-fold-cap { cursor: grabbing; }
+.browser-body > .browser-section.is-dragged { opacity: 0.45; }
+.browser-pane.is-sec-dragging .browser-body > .browser-section { padding-bottom: 0; }
+.browser-pane.is-sec-dragging .browser-body > .browser-section > :not(.browser-caption) { display: none; }
+.browser-pane.is-sec-dragging .browser-body > .browser-section > .browser-caption { margin-bottom: 0; border-bottom-color: transparent; border-radius: var(--r-2); }
+.browser-pane.is-sec-dragging .browser-body > .browser-hint { display: none; }
+.browser-body > .browser-section.is-drop-before::before,
+.browser-body > .browser-section.is-drop-after::after {
+  content: ''; position: absolute; left: -0.15rem; right: -0.15rem; height: 3px; border-radius: 2px; pointer-events: none;
+  background: var(--browser-drop-line); box-shadow: 0 0 6px var(--browser-drop-line);
+}
+.browser-body > .browser-section.is-drop-before::before { top: calc(var(--browser-sec-gap) / -2 - 2.5px); }
+.browser-body > .browser-section.is-drop-after::after { bottom: calc(var(--browser-sec-gap) / -2 - 2.5px); }
+.browser-order-reset {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 1.3rem; padding: 0 0.35rem; border: 1px solid var(--line-2); border-radius: var(--r-1);
+  background: none; color: var(--text-3); font-size: var(--fs-2xs); white-space: nowrap; cursor: pointer;
+}
+.browser-order-reset:hover { color: var(--text-1); background: var(--bg-hover); }
+.browser-order-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.browser-order-reset[hidden] { display: none; }
+.browser-body > .browser-section.is-folded { padding-bottom: 0; }
+.browser-body > .browser-section.is-folded > :not(.browser-caption) { display: none; }
+.browser-section.is-folded > .browser-caption { margin-bottom: 0; border-bottom-color: transparent; border-radius: var(--r-2); }
+.browser-pane .sound-cell { border-radius: var(--r-1); }
+.browser-pane .sound-cell.is-alt { background: var(--browser-row-alt); }
+.browser-pane .sound-cell:hover { background: var(--browser-row-hover); }
+.browser-pane .sound-item { color: var(--browser-row-text); }
+.browser-pane .sound-item:hover { background: none; color: var(--browser-row-hover-text); }
+.browser-pane .sound-cell:has(> .sound-item.is-current) { background: var(--browser-row-current); }
+.browser-pane .sound-item.is-current { background: none; color: var(--browser-row-current-mark); }
+.browser-pane .sound-tag { color: var(--browser-tag); }
+/* A narrow Browser gives the whole line to the name (the preset packs' names are longer); the
+   kind is still in the kind filter above and in the hint. */
+.browser-pane .sound-items { container-type: inline-size; container-name: blist; }
+@container blist (max-width: 15rem) { .browser-pane .sound-tag { display: none; } }
+.browser-pane .mine-tools { background: var(--browser-row-hover); }
+/* Item 143: the Browser's two filter rows (Kind: All, star, Bass ...; Style: All, Trap ...) are small
+   chips in one shaded box, each row led by its small word; the chip that is on is filled in the
+   accent colour. The rows wrap inside the box in a narrow Browser. */
+.browser-pane .has-filter-chips > .sound-kinds {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--browser-chip-gap); width: auto; max-width: none;
+  margin: 0; padding: 0.3rem 0.2rem 0.3rem calc(var(--browser-chip-label-w) + 0.1rem); background: var(--browser-filter-bg); border: 1px solid var(--browser-sec-line); border-radius: var(--r-2);
+}
+.browser-pane .has-filter-chips > .sound-kinds:has(+ .sound-styles:not([hidden])) { border-bottom: 0; border-radius: var(--r-2) var(--r-2) 0 0; padding-bottom: 0.15rem; }
+.browser-pane .has-filter-chips > .sound-styles { margin-top: -0.4rem; padding-top: 0.25rem; border-top: 1px solid var(--browser-sub-line); border-radius: 0 0 var(--r-2) var(--r-2); }
+.browser-pane .has-filter-chips > .sound-kinds[hidden] { display: none; }
+/* The small word stands on its side at the left of its row (a rack's label), so the chips get the width. */
+.sound-filter-label {
+  position: absolute; left: 0; top: 0; bottom: 0; width: var(--browser-chip-label-w); display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; transform: rotate(180deg); color: var(--browser-tag); overflow: hidden;
+  font-size: calc(var(--browser-chip-fs) * 0.85); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.browser-pane .has-filter-chips > .sound-kinds .tab {
+  height: var(--browser-chip-h); padding: 0 0.27rem; border: 1px solid var(--browser-chip-line); border-radius: calc(var(--browser-chip-h) / 2);
+  background: none; color: var(--browser-chip-text); font-size: var(--browser-chip-fs); font-weight: 600; letter-spacing: 0.01em; line-height: 1; text-transform: none;
+}
+.browser-pane .has-filter-chips > .sound-kinds .tab:hover { color: var(--browser-row-hover-text); border-color: var(--line-3); }
+.browser-pane .has-filter-chips > .sound-kinds .tab.is-selected { background: var(--accent-fill); color: var(--accent); border-color: var(--accent); }
+.browser-pane .browser-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0 0.3rem;
+  color: var(--browser-sub-text);
+}
+.browser-pane .browser-sub::after { content: ''; flex: 1; height: 1px; background: var(--browser-sub-line); }
+.browser-pane .browser-sub[hidden] { display: none; }
+/* Item 150, item 144: the headings by kind inside Drum hits (Kicks, Snares, ...) are buttons that
+   fold their kind (as folders of a file list): an arrow in a box of its own width, the name, how many sounds
+   it holds. Open, its sounds hang under it on a thin line, by style: a small caption per style. */
+.browser-kind-head {
+  display: flex; align-items: center; gap: 0.25rem; width: 100%; height: var(--browser-kind-head-h); padding: 0 0.25rem 0 0.15rem;
+  border: 0; border-radius: var(--r-1); background: none; color: var(--browser-sub-text); cursor: pointer; text-align: left;
+  font-size: var(--fs-2xs); font-weight: 650; letter-spacing: 0.01em; white-space: nowrap;
+}
+.browser-kind-head:hover { background: var(--browser-row-hover); color: var(--browser-row-hover-text); }
+.browser-kind-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.browser-kind-head.is-open { color: var(--browser-head-text); }
+.browser-kind-head[hidden], .browser-kind-box[hidden] { display: none; }
+.browser-kind-mark { flex: none; width: 0.8rem; text-align: center; color: var(--browser-fold-mark); }
+.browser-kind-head:hover .browser-kind-mark, .browser-kind-head.is-open .browser-kind-mark { color: var(--sec-color, var(--browser-fold-mark)); }
+.browser-kind-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.browser-kind-count { flex: none; color: var(--browser-tag); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+.browser-kind-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; margin: 0 0 0.3rem 0.55rem; padding-left: 0.1rem; border-left: 1px solid var(--browser-sub-line); }
+.browser-style-sub {
+  margin: 0.2rem 0 0; padding: 0 0.3rem; color: var(--browser-style-text); font-size: var(--fs-2xs); font-weight: 600;
+  letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.browser-style-sub:first-child { margin-top: 0.1rem; }
+/* Inside a kind the heading says what they are: the lines drop the sound symbol, so a narrow
+   Browser keeps more of each name (the whole name is in the hint bar). */
+.browser-kind-box .sound-icon { display: none; }
+.browser-style-sub[hidden] { display: none; }
+.browser-pane .browser-hint { margin-top: 0; padding: 0 0.35rem; color: var(--browser-help-text); }
+
+/* ---- Show / hide toggles in the top bar ---- */
+.view-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 1px;
+  background: var(--bg-inset);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+}
+
+.view-toggle {
+  height: 1.6rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: calc(var(--r-2) - 1px);
+  background: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view-toggle:hover { color: var(--text-1); }
+.view-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.view-toggle.is-on { background: var(--bg-raised); color: var(--text-1); }
+
+/* ---- Small shared bits ---- */
+.icon-btn {
+  width: 1.4rem;
+  height: 1.4rem;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-3);
+  font-size: var(--fs-md);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-btn:hover { color: var(--text-1); background: var(--bg-hover); border-color: var(--line-2); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.pill-btn {
+  height: var(--control-h);
+  padding: 0 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill-btn:hover:not(:disabled) { color: var(--text-1); border-color: var(--line-3); background: var(--bg-hover); }
+.pill-btn:disabled { opacity: 0.5; cursor: default; }
+.pill-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.panel-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.empty-note { margin: 0; font-size: var(--fs-xs); color: var(--text-3); }
+
+.empty-state {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1rem;
+  height: 100%;
+  text-align: center;
+}
+
+.empty-title { margin: 0; font-size: var(--fs-sm); font-weight: 650; color: var(--text-2); letter-spacing: 0.02em; }
+.empty-text { margin: 0; max-width: 30rem; font-size: var(--fs-xs); color: var(--text-3); }
+
+.line-icon svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.tbtn:disabled, .tbtn.is-unavailable { opacity: 0.45; cursor: default; }
+.tbtn:disabled:hover, .tbtn.is-unavailable:hover { background: var(--bg-raised); border-color: var(--line-2); color: var(--text-2); }
+
+.bar-volume { width: 6.5rem; min-width: 0; }
+.bar-volume .fader-head { display: none; }
+.out-group { gap: 0.4rem; }
+.room-slot:empty { display: none; }
+
+.engine-note {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--meter-clip);
+  border-radius: var(--r-1);
+  color: var(--meter-clip);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* A colour to pick (the mixer strip's menu). */
+.color-swatch {
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-1);
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.color-swatch:hover { border-color: var(--text-2); }
+.color-swatch.is-current { border-color: var(--text-1); }
+
+/* ---- Instrument panel (inside the instrument window) ---- */
+.instrument { padding: 0.5rem 0.55rem 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+
+/* The window's bar: the track's name, the preset bar, dock and close, the source chips. */
+.inst-head {
+  flex: none;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.55rem 0.35rem;
+  background: var(--bg-panel-head);
+  border-bottom: 1px solid var(--line-1);
+}
+
+/* The modulation chips: one line under the name, sliding sideways when there are many. */
+.inst-chips {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.inst-chips .chips {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+
+.inst-chips .modchip { flex: none; }
+
+.inst-swatch { width: 0.35rem; height: 1.4rem; border-radius: 2px; background: var(--track-color); flex: none; }
+.inst-name { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text-1); white-space: nowrap; }
+.inst-kind { font-size: var(--fs-xs); color: var(--text-3); letter-spacing: var(--track); text-transform: uppercase; }
+
+/* Preset bar */
+.preset-bar { position: relative; display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.bar-caption { font-size: var(--fs-xs); color: var(--text-3); letter-spacing: var(--track); text-transform: uppercase; }
+.preset-box { width: 15rem; }
+.preset-name { min-width: 0; }
+.preset-changed { color: var(--accent); font-size: var(--fs-md); line-height: 1; margin-left: auto; }
+.preset-bar.is-open .preset-box { border-color: var(--accent-dim); }
+
+.preset-sheet {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  z-index: 41;
+  width: min(var(--preset-sheet-w), 80vw);
+  max-height: 60vh;
+  overflow: auto;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  background: var(--bg-panel-head);
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-pop);
+}
+
+.preset-sheet .tabs-line { flex-wrap: wrap; gap: 0.2rem 0.85rem; }
+/* Item 91: columns wide enough for a whole name beside its kind ("Upright Thumb  BASS"). */
+.preset-sheet .sound-list-grid .sound-items { grid-template-columns: repeat(auto-fill, minmax(var(--preset-cell-min-w), 1fr)); }
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 2px;
+}
+
+.preset-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  height: 1.7rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset-item:hover { background: var(--bg-hover); color: var(--text-1); }
+.preset-item.is-current { background: var(--accent-fill); color: var(--accent); }
+.preset-item-tag { font-size: var(--fs-2xs); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---- Synth panel: a 12 column grid; spans follow the instrument's width ---- */
+.synth-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.sec-osc { grid-column: span 4; }
+.sec-sub, .sec-noise { grid-column: span 2; }
+.sec-filters { grid-column: span 8; }
+.sec-env, .sec-voice { grid-column: span 5; }
+.sec-lfo, .sec-macros { grid-column: span 7; }
+.sec-mod { grid-column: span 12; }
+
+/* Unknown sections (a new group in the data file) take a third of a row. */
+.synth-grid > .sec:not(.sec-osc):not(.sec-env):not(.sec-sub):not(.sec-noise):not(.sec-filters):not(.sec-lfo):not(.sec-macros):not(.sec-voice):not(.sec-mod) { grid-column: span 4; }
+
+.env-page { display: grid; gap: 0.5rem; }
+
+@container inst (max-width: 80rem) {
+  .sec-osc { grid-column: span 6; }
+  .sec-sub, .sec-noise { grid-column: span 3; }
+  .sec-filters { grid-column: span 12; }
+  .sec-env, .sec-lfo, .sec-macros, .sec-voice { grid-column: span 6; }
+}
+
+@container inst (max-width: 46rem) {
+  .synth-grid > .sec { grid-column: span 12; }
+}
+
+.sec .panel-body { gap: 0.5rem; }
+
+.knob-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  justify-items: center;
+  align-items: start;
+  gap: 0.35rem 0.1rem;
+}
+
+/* Knobs may grow as wide as their column, so longer names ("Attack bend") still fit. */
+.knob-grid > .knob { width: 100%; max-width: calc(var(--size) + 3rem); }
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem 0.5rem;
+}
+
+.choice-row .choice-name { min-width: 3.6rem; }
+
+.wave-wrap { position: relative; display: block; }
+.wave-wrap .wave-display { height: 5.4rem; width: 100%; }
+.wave-wrap .tabs-segment { position: absolute; right: 0.3rem; top: 0.3rem; height: 1.3rem; }
+.wave-wrap .tabs-segment .tab { padding: 0 0.4rem; font-size: var(--fs-2xs); }
+
+.filter-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.filter-col { display: grid; gap: 0.45rem; align-content: start; min-width: 0; }
+.filter-col + .filter-col { padding-left: 0.6rem; border-left: 1px solid var(--line-1); }
+.filter-col.is-off > :not(.sub-head) { opacity: 0.42; }
+.filter-col.is-off .sub-title { color: var(--text-3); }
+
+@container inst (max-width: 30rem) {
+  .filter-cols { grid-template-columns: minmax(0, 1fr); }
+  .filter-col + .filter-col { padding-left: 0; border-left: 0; border-top: 1px solid var(--line-1); padding-top: 0.5rem; }
+}
+
+.sub-head { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.sub-title {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text-2);
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.sec-env .envelope { height: 4.4rem; }
+.lfo-page { display: grid; gap: 0.5rem; }
+.sec-lfo .lfo-editor { height: 7rem; }
+.lfo-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
+.lfo-settings .knob-grid { min-width: 11rem; }
+
+@container inst (max-width: 40rem) {
+  .lfo-settings { grid-template-columns: minmax(0, 1fr); }
+}
+
+.head-chips { display: flex; gap: 0.3rem; }
+.sec .panel-head .modchip { height: 1.35rem; }
+
+/* ---- Modulation area ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+.mod-matrix { display: grid; gap: 1px; }
+
+.mod-row {
+  display: grid;
+  grid-template-columns: auto 1rem minmax(6rem, 1fr) minmax(7rem, 14rem) 1.4rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: var(--r-1);
+  cursor: pointer;
+}
+
+.mod-row:not(.mod-row-head):hover { background: var(--mod-row-hover); }
+.mod-row.is-selected { background: var(--mod-wash); box-shadow: inset 2px 0 0 var(--mod); }
+
+.mod-row-head {
+  cursor: default;
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.mod-rows { display: grid; gap: 1px; }
+.mod-arrow { color: var(--text-3); text-align: center; }
+.mod-target { font-size: var(--fs-sm); color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-row .fader-h { min-width: 0; }
+.mod-row .fader-name { display: none; }
+.mod-row .fader-head { justify-content: flex-end; }
+.mod-row .fader-fill { background: var(--mod); }
+.mod-row .fader:hover .fader-thumb, .mod-row .fader.is-active .fader-thumb { background: var(--mod-bright); }
+
+@container inst (max-width: 46rem) {
+  .mod-row { grid-template-columns: auto minmax(5rem, 1fr) minmax(6rem, 1fr) 1.4rem; }
+  .mod-row .mod-arrow { display: none; }
+}
+
+.sec-fx .panel-body { padding-top: 0.45rem; }
+
+/* The title screen leaves room for open, host and join (later stages). */
+.title .button-main { min-width: 10rem; }
+
+/* ---- Song panes: sequencer, piano roll, playlist ---- */
+.pane-sequencer .pane-body,
+.pane-pianoroll .pane-body,
+.pane-playlist .pane-body { overflow: hidden; }
+
+.pane-tools .choice-box { height: 1.5rem; }
+.pane-tools .tabs-segment { height: 1.5rem; }
+.pane-tools .tabs-segment .tab { padding: 0 0.45rem; }
+
+/* Item 91: tools that belong together sit in a shaded cluster (view/widgets/panel.js toolCluster),
+   the top bar's language of item 85. A cluster is as tall as the tool row's inside, so the row
+   keeps its height, and it wraps as one piece in a narrow window. */
+.tool-cluster {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: var(--grp-cluster-h);
+  padding: 0 var(--grp-cluster-pad);
+  background: var(--grp-cluster-bg);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--grp-cluster-line), inset 0 1px 0 var(--topbar-cluster-top);
+}
+.tool-cluster-end { margin-left: auto; }
+
+/* A thin layer over a canvas for the play position; moved, never repainted with the notes. */
+.play-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0.8;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 3;
+}
+
+.pill-btn.is-on { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-fill); }
+
+/* The piano roll, the playlist and the pattern lists have their own files: pianoroll.css, playlist.css, patterns.css. */
+
+/* ---- Drum panel ---- */
+.drum-panel .synth-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.synth-grid.drum-grid > .sec-pads, .synth-grid.drum-grid > .sec-kit { grid-column: span 5; }
+.synth-grid.drum-grid > .sec-padsound, .synth-grid.drum-grid > .sec-kits { grid-column: span 7; }
+@container inst (max-width: 52rem) {
+  .synth-grid.drum-grid > .sec { grid-column: span 12; }
+}
+.sound-list.no-kinds .sound-tag { display: none; }
+
+.pad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.pad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 3.3rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+  color: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 90ms ease-out, border-color 90ms ease-out;
+}
+.pad:hover { border-color: var(--line-3); color: var(--text-1); }
+.pad.is-picked { border-color: var(--accent); color: var(--text-1); }
+.pad.is-hit { background: var(--accent-fill); border-color: var(--accent-bright); transition: none; }
+.pad-num { font-size: var(--fs-2xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pad-name { font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

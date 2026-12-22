@@ -1,0 +1,1504 @@
+/* Wavehouse look: a dark studio panel. Warm charcoal surfaces, one brass accent for values and
+   "on", lilac for anything modulation. Proposal, not agreed: Jon judges it on the real screen.
+   No web fonts (build rule 2): only fonts the PC already has. The control kit's styles are in
+   widgets/widgets.css, loaded here so a page needs only this one stylesheet. */
+@import url('./widgets/widgets.css');
+@import url('./workspace.css');
+@import url('./windows.css');
+@import url('./session.css');
+@import url('./sequencer.css');
+@import url('./mixer.css');
+@import url('./pianoroll.css');
+@import url('./playlist.css');
+@import url('./patterns.css');
+@import url('./synth/synth.css');
+@import url('./sampler.css');
+@import url('./drumpicker.css');
+@import url('./ownsounds.css');
+@import url('./auto.css');
+@import url('./mine.css');
+@import url('./phone.css');
+
+/* ---- Theme values ----
+   A copy of data/themes/default.json, which is where the look lives (view/THEMES.md). The game
+   applies that file over these at start-up; this copy is what the very first frame and the test
+   pages under tools/ (which do not load a theme) are drawn with. Keep the two the same: the
+   game says so in the console at start-up when they differ, and GAME.debug.theme.check() lists
+   the differences. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-app: #0f1012;
+  --bg-panel: #17181b;
+  --bg-panel-head: #1c1d21;
+  --bg-inset: #111214;
+  --bg-raised: #24262b;
+  --bg-hover: #2c2e34;
+
+  /* Lines */
+  --line-1: #24262b;
+  --line-2: #33363d;
+  --line-3: #4a4d55;
+
+  /* Text */
+  --text-1: #ece8df;
+  --text-2: #aba79d;
+  --text-3: #74716a;
+  --ink-on-bright: #141414;
+  --player-ink: #121212;
+
+  /* Accent */
+  --accent: #e8b24a;
+  --accent-bright: #f7cf7a;
+  --accent-dim: #7d6331;
+  --accent-fill: rgba(232, 178, 74, 0.13);
+  --accent-ink: #1f1705;
+  --accent-glow: rgba(232, 178, 74, 0.6);
+
+  /* Modulation */
+  --mod: #a68bf6;
+  --mod-bright: #cbb9ff;
+  --mod-dim: rgba(166, 139, 246, 0.30);
+  --mod-fill: rgba(166, 139, 246, 0.22);
+  --mod-wash: rgba(166, 139, 246, 0.08);
+  --mod-ink: #160f2b;
+  --mod-ghost-bg: #231d38;
+  --mod-row-hover: rgba(255, 255, 255, 0.025);
+
+  /* Meters */
+  --meter-low: #73c487;
+  --meter-high: #e8b24a;
+  --meter-clip: #ec5a4a;
+  --clip-glow: rgba(236, 90, 74, 0.7);
+
+  /* Drawing areas */
+  --display-bg: #0c0d0f;
+  --display-grid: #1b1d21;
+  --display-grid-strong: #2a2d33;
+  --draw-grid-w: 1;
+  --draw-curve-w: 1.6;
+  --draw-front-w: 1.8;
+  --draw-hover-w: 2.6;
+  --draw-point-w: 1.4;
+
+  /* Piano keys */
+  --key-white: #d8d4ca;
+  --key-edge: #77736b;
+  --key-black: #1b1c1f;
+  --key-pc-label: #8f8a80;
+  --key-pc-label-black: #6f7178;
+
+  /* Track colours */
+  --track-0: #ef7a6a;
+  --track-1: #f09a4c;
+  --track-2: #dcc04e;
+  --track-3: #a5cf5a;
+  --track-4: #5cc77f;
+  --track-5: #4cc2b2;
+  --track-6: #56b2e6;
+  --track-7: #7092f0;
+  --track-8: #9b7ff0;
+  --track-9: #cb7ae0;
+  --track-10: #ee76aa;
+  --track-11: #b6a88e;
+
+  /* Washes and shadows */
+  --hover-wash: rgba(255, 255, 255, 0.02);
+  --hover-ring: rgba(236, 232, 223, 0.32);
+  --hover-lift: rgba(255, 255, 255, 0.06);
+  --shadow-window: 0 0 2rem rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55);
+  --shadow-menu: 0 0.8rem 2rem rgba(0, 0, 0, 0.6);
+  --shadow-drag: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
+  --shadow-cap: 0 2px 4px rgba(0, 0, 0, 0.45);
+  --friend-ring: rgba(0, 0, 0, 0.5);
+  --pointer-ring: rgba(0, 0, 0, 0.55);
+  --shade-past-end: rgba(0, 0, 0, 0.35);
+  --note-grip: rgba(0, 0, 0, 0.25);
+  --loop-wash: rgba(232, 178, 74, 0.05);
+  --block-repeat-line: rgba(0, 0, 0, 0.35);
+
+  /* Knobs and faders */
+  --knob-edge: #393c43;
+  --knob-shine: rgba(255, 255, 255, 0.035);
+  --knob-track-w: 3;
+  --knob-pointer-w: 2;
+  --knob-mod-w: 2.4;
+  --knob-mod-track-w: 1.4;
+  --fader-cap-top: #3a3d44;
+  --fader-cap-bottom: #2a2c31;
+  --fader-cap-edge: #50535b;
+  --fader-cap-top-hover: #43464e;
+  --fader-cap-bottom-hover: #303238;
+
+  /* Corners */
+  --r-1: 3px;
+  --r-2: 5px;
+  --r-3: 7px;
+
+  /* Spacing */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+
+  /* Type */
+  --font-ui: system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fs-2xs: 0.833rem;
+  --fs-xs: 0.917rem;
+  --fs-sm: 1rem;
+  --fs-md: 1.083rem;
+  --fs-lg: 1.333rem;
+  --track: 0.08em;
+
+  /* Control sizes */
+  --knob-sm: 2.1rem;
+  --knob-md: 2.6rem;
+  --knob-lg: 3.4rem;
+  --control-h: 1.6rem;
+  --bar-h: 2.9rem;
+
+  /* Sequencer sizes */
+  --seq-names-w: 23.4rem;
+  --seq-names-w-compact: 21rem;
+  --seq-ctl-gap: 0.25rem;
+  --seq-ctl-gap-compact: 0.1rem;
+  --seq-light-gap: 0.1rem;
+  --seq-light-gap-compact: 0rem;
+  --seq-line-gap: 0.3rem;
+  --seq-line-gap-compact: 0.15rem;
+  --seq-line-pad: 0.8rem;
+  --seq-line-pad-compact: 0.65rem;
+  --seq-line-end-pad: 0.3rem;
+  --seq-line-end-pad-compact: 0.1rem;
+  --seq-name-pad: 0.35rem;
+  --seq-name-pad-compact: 0.25rem;
+  --seq-new-btn-pad: 0.55rem;
+  --seq-new-btn-pad-compact: 0.35rem;
+  --seq-roll-btn-w: 1.35rem;
+  --seq-roll-btn-w-compact: 1.15rem;
+  --seq-menu-btn-w: 1.25rem;
+  --seq-menu-btn-w-compact: 1.05rem;
+  --seq-fold-w: 1.6rem;
+  --seq-knob: 1.5rem;
+  --seq-meter-h: 2px;
+  --seq-mix-slot-w: 2.55rem;
+  --seq-cell-w: 0.92rem;
+  --seq-cell-min-w: 0.82rem;
+  --seq-row-track-h: 1.9rem;
+  --seq-row-pad-h: 1.6rem;
+  --seq-row-new-h: 2.2rem;
+  --seq-ruler-h: 1.35rem;
+  --seq-ruler-font: 0.917rem;
+  --seq-lane-h: 4.6rem;
+  --seq-chance-stripe: 4px;
+  --seq-step-gap: 2px;
+  --seq-step-gap-x: 1px;
+  --seq-step-ratio: 0.6;
+  --seq-step-radius: 2px;
+  --seq-step-h: 0.9;
+  --seq-bar-line-w: 2px;
+
+  /* Sequencer colours */
+  --seq-beat-a: #141518;
+  --seq-beat-b: #1f2126;
+  --seq-step-off: #2a2c32;
+  --seq-step-off-alt: #444955;
+  --seq-step-edge: rgba(255, 255, 255, 0.07);
+  --seq-step-lit-edge: rgba(255, 255, 255, 0.55);
+  --seq-beat-line: rgba(255, 255, 255, 0.07);
+  --seq-ruler-alt: rgba(255, 255, 255, 0.035);
+  --seq-step-outside: #1b1c20;
+  --seq-step-on-base: 0.42;
+  --seq-quiet-alpha: 0.4;
+  --seq-ghost-alpha: 0.32;
+  --seq-ghost-shade: rgba(0, 0, 0, 0.4);
+  --seq-step-cut: #141518;
+  --seq-row-end: var(--accent);
+  --seq-row-end-idle: var(--line-3);
+  --seq-row-line: var(--line-1);
+  --seq-row-picked: rgba(232, 178, 74, 0.10);
+  --seq-name-hover: rgba(255, 255, 255, 0.04);
+  --seq-track-row: var(--bg-panel-head);
+  --seq-picture-bg: var(--display-bg);
+  --seq-picture-line: var(--line-2);
+  --seq-new-row: var(--bg-panel);
+  --seq-name-open: var(--accent);
+  --seq-light-on: var(--meter-low);
+  --seq-light-glow: rgba(115, 196, 135, 0.55);
+  --seq-light-off: #2b2d33;
+  --seq-light-edge: rgba(0, 0, 0, 0.55);
+  --seq-drop-line: var(--accent);
+  --seq-drop-fill: rgba(232, 178, 74, 0.16);
+  --seq-bar-line: #80848e;
+  --seq-ruler-bg: var(--bg-panel-head);
+  --seq-ruler-text: var(--text-1);
+  --seq-ruler-text-dim: var(--text-3);
+  --seq-ruler-tick: var(--line-3);
+  --seq-hover-line: rgba(236, 232, 223, 0.85);
+  --seq-hover-fill: rgba(255, 255, 255, 0.08);
+  --seq-marker-fill: rgba(232, 178, 74, 0.26);
+  --seq-marker-line: var(--accent);
+  --seq-preview: var(--accent-bright);
+  --seq-lane-bg: var(--display-bg);
+  --seq-lane-alt: rgba(255, 255, 255, 0.03);
+  --seq-lane-guide: var(--display-grid-strong);
+  --seq-lane-bar-alpha: 0.55;
+  --seq-sampler-icon: var(--smp-loop);
+  --kind-icon-synth: #8fb4e3;
+  --kind-icon-drums: #e3a877;
+  --kind-icon-sampler: var(--seq-sampler-icon);
+
+  /* Mixer sizes */
+  --mx-strip-w: 2.3rem;
+  --mx-master-w: 3.3rem;
+  --mx-master-gap: 0.4rem;
+  --mx-strip-gap: 2px;
+  --mx-pad: 0.25rem;
+  --mx-strip-pad: 0.25rem 0.1rem 0.3rem;
+  --mx-row-gap: 0.25rem;
+  --mx-row-gap-short: 0.1rem;
+  --mx-col-gap: 0.35rem;
+  --mx-color-bar-h: 3px;
+  --mx-head-h: 1.4rem;
+  --mx-readout-h: 1.1rem;
+  --mx-meter-bar-w: 0.22rem;
+  --mx-cap-w: 1.6rem;
+  --mx-button-h: 1.35rem;
+  --mx-limit-h: 2.7rem;
+  --mx-limit-w: 1rem;
+  --mx-fx-row-h: 1.2rem;
+  --mx-fx-font: 0.833rem;
+  --mx-fx-lamp: 0.45rem;
+  --mx-fx-fade: 0.5rem;
+  --mx-drop-line-w: 3px;
+  --mx-rack-w: clamp(15rem, 36%, 32rem);
+  --mx-who-h: 3.45rem;
+  --mx-chip-h: 1.15rem;
+  --mx-chip-font: 0.833rem;
+  --mx-mark-h: 0.38rem;
+  --mx-name-w: 1.15rem;
+  --mx-name-gap: 0.2rem;
+  --mx-fader-share: 1.25;
+  --mx-light-hit: 1.35rem;
+  --mx-light-size: 0.8rem;
+  --mx-pan-knob: 1.95rem;
+  --mx-cap-h: 1.2rem;
+  --mx-big-w: 4rem;
+  --mx-big-bar-w: 0.42rem;
+  --mx-big-scale-w: 1.15rem;
+  --mx-route-knob: 1.5rem;
+  --mx-route-arrow-w: 1.3rem;
+  --mx-route-arrow-h: 1rem;
+  --mx-nowhere-h: 0.85rem;
+  --mx-nowhere-w: 1.8rem;
+  --mx-name-min-h: 4.4rem;
+  --mx-socket: 0.6rem;
+  --mx-route-lane-h: 1.15rem;
+  --mx-route-line-w: 2;
+  --mx-route-edge-w: 4.5;
+
+  /* Mixer colours */
+  --mx-strip-bg: #18191c;
+  --mx-strip-line: var(--line-1);
+  --mx-strip-hover-bg: #2b2d33;
+  --mx-strip-hover-line: var(--line-3);
+  --mx-strip-picked-bg: #2c2d31;
+  --mx-strip-picked-line: var(--accent);
+  --mx-master-color: #7f97bd;
+  --mx-num-wash: 22%;
+  --mx-name-quiet: var(--text-3);
+  --mx-quiet-alpha: 0.45;
+  --mx-limit-idle: var(--text-3);
+  --mx-limit-on: var(--meter-clip);
+  --mx-limit-ink: var(--ink-on-bright);
+  --mx-fx-bg: var(--bg-inset);
+  --mx-fx-hover-bg: var(--bg-hover);
+  --mx-fx-text-on: var(--text-1);
+  --mx-fx-text-off: var(--text-3);
+  --mx-fx-lamp-on: var(--accent);
+  --mx-fx-lamp-off: var(--line-3);
+  --mx-drop: var(--accent-bright);
+  --mx-default-color: #6b6f79;
+  --mx-unused-alpha: 0.42;
+  --mx-chip-bg: var(--bg-inset);
+  --mx-chip-wash: 26%;
+  --mx-mark-empty: var(--line-1);
+  --mx-mark-full: var(--accent);
+  --mx-mark-off: var(--accent-dim);
+  --mx-light-on: var(--meter-low);
+  --mx-light-glow: rgba(115, 196, 135, 0.55);
+  --mx-light-off: #2b2d33;
+  --mx-light-edge: rgba(0, 0, 0, 0.55);
+  --mx-light-solo: var(--accent);
+  --mx-light-solo-glow: var(--accent-glow);
+  --mx-light-quiet-alpha: 0.38;
+  --mx-light-hover: var(--bg-hover);
+  --mx-big-bg: var(--bg-panel-head);
+  --mx-big-val-bg: var(--bg-inset);
+  --mx-route-arrow: var(--text-2);
+  --mx-route-arrow-bg: var(--bg-inset);
+  --mx-route-arrow-line: var(--line-2);
+  --mx-route-arrow-hover: var(--accent-bright);
+  --mx-route-refused-alpha: 0.28;
+  --mx-route-line-edge: rgba(0, 0, 0, 0.6);
+  --mx-route-line-min-alpha: 0.4;
+  --mx-nowhere: var(--meter-clip);
+  --mx-nowhere-bg: #35201e;
+  --slot-col-w: 15.2rem;
+  --slot-edit-w: 17.5rem;
+  --slot-foot-h: 3.3rem;
+  --slot-row-h: 1.8rem;
+  --slot-num-w: 1rem;
+  --slot-knob: 1.35rem;
+  --slot-gr-h: 2px;
+  --slot-bg: var(--bg-raised);
+  --slot-empty-bg: transparent;
+  --slot-empty-text: var(--text-3);
+  --slot-line: var(--line-2);
+  --slot-hover-bg: var(--bg-hover);
+  --slot-picked-bg: #2a2c32;
+  --slot-picked-line: var(--accent);
+  --slot-flow-line: var(--accent-dim);
+  --slot-flow-text: var(--text-2);
+  --slot-drop: var(--accent-bright);
+  --slot-gr: var(--meter-high);
+  --route-box-w: 1.7rem;
+  --route-box-h: 1.3rem;
+  --route-box-w-bar: 2.1rem;
+  --route-box-h-bar: 1.5rem;
+  --route-more-w: 0.8rem;
+  --route-bg: var(--bg-inset);
+  --route-wash: 34%;
+  --route-line: var(--line-2);
+  --route-text: var(--text-1);
+  --route-master-text: var(--text-2);
+  --route-menu-w: 16rem;
+  --route-list-h: 19rem;
+  --route-note-text: var(--text-2);
+
+  /* Effects rack */
+  --fx-module-min-w: 12rem;
+  --fx-module-bg: var(--bg-panel-head);
+  --fx-module-line: var(--line-1);
+  --fx-module-hover-line: var(--line-3);
+  --fx-off-alpha: 0.45;
+  --fx-picture-h: 4.4rem;
+  --fx-eq-font: 0.75rem;
+  --fx-curve-w: 1.6;
+  /* The effect windows (items 116 and 118): the picture's height, its small words, its curve. */
+  --fxw-pic-h: 11rem;
+  --fxw-font: 0.72rem;
+  --fxw-curve-w: 2;
+  --fx-curve: var(--accent);
+  --fx-curve-off: var(--accent-dim);
+  --fx-curve-fill: var(--accent-fill);
+  --fx-band-dot: var(--text-1);
+  --fx-band-dot-r: 2.5;
+  --fx-gr-h: 0.5rem;
+  --fx-gr: var(--meter-high);
+  --fx-lift: var(--meter-low);
+  --fx-cut: var(--meter-high);
+  --fx-note: var(--text-2);
+  --fx-focus-ring: var(--accent-bright);
+
+  /* Piano roll sizes */
+  --roll-keys-w: 3.2rem;
+  --roll-pads-w: 7.4rem;
+  --roll-drum-row-min: 1.5rem;
+  --roll-tab-icon: 1.05rem;
+  --roll-ruler-h: 1.35rem;
+  --roll-ruler-hover: rgba(255, 255, 255, 0.07);
+  --roll-ruler-font: 0.917rem;
+  --roll-key-font: 0.917rem;
+  --roll-lane-h: 4.2rem;
+  --roll-lane-strip-h: 1.35rem;
+  --roll-hit-ratio: var(--seq-step-ratio);
+  --roll-hit-min-w: 5px;
+  --roll-hit-radius: var(--seq-step-radius);
+  --roll-note-radius: 2px;
+  --roll-note-gap: 1px;
+  --roll-note-edge-w: 1px;
+  --roll-picked-line-w: 2px;
+  --roll-grid-line-w: 1px;
+  --roll-bar-line-w: 2px;
+  --roll-lane-stem-w: 3px;
+  --roll-lane-cap-h: 2px;
+  --roll-marker-w: 2px;
+
+  /* Piano roll colours */
+  --roll-row: #191a1e;
+  --roll-row-black: #111215;
+  --roll-row-out: rgba(0, 0, 0, 0.42);
+  --roll-row-root: rgba(232, 178, 74, 0.09);
+  --roll-row-line: rgba(0, 0, 0, 0.32);
+  --roll-octave-line: rgba(255, 255, 255, 0.13);
+  --roll-beat-alt: rgba(255, 255, 255, 0.03);
+  --roll-grid-line: rgba(255, 255, 255, 0.05);
+  --roll-beat-line: rgba(255, 255, 255, 0.12);
+  --roll-bar-line: var(--seq-bar-line);
+  --roll-end-line: var(--accent-dim);
+  --roll-hit-on-base: var(--seq-step-on-base);
+  --roll-hit-lit-edge: var(--seq-step-lit-edge);
+  --roll-hit-length-alpha: 0.22;
+  --roll-note-base: #0c0d0f;
+  --roll-note-muted: #5a5e66;
+  --roll-note-vel-min: 0.42;
+  --roll-note-edge: rgba(0, 0, 0, 0.5);
+  --roll-note-ink: rgba(0, 0, 0, 0.62);
+  --roll-note-cut: rgba(12, 13, 15, 0.72);
+  --roll-picked-line: var(--text-1);
+  --roll-picked-wash: rgba(255, 255, 255, 0.3);
+  --roll-ghost-alpha: 0.24;
+  --roll-ghost-line-h: 6px;
+  --roll-ghost-strip-bg: rgba(12, 13, 15, 0.82);
+  --roll-ghost-strip-alpha: 0.9;
+  --roll-box-line: var(--accent);
+  --roll-box-fill: var(--accent-fill);
+  --roll-hover-row: rgba(255, 255, 255, 0.05);
+  --roll-hover-line: rgba(236, 232, 223, 0.9);
+  --roll-preview-line: var(--accent-bright);
+  --roll-preview-fill: rgba(232, 178, 74, 0.16);
+  --roll-key-hover: var(--accent);
+  --roll-key-ink: #4a4740;
+  --roll-key-out: rgba(0, 0, 0, 0.38);
+  --roll-key-root: var(--accent);
+  --roll-ruler-bg: var(--seq-ruler-bg);
+  --roll-ruler-text: var(--seq-ruler-text);
+  --roll-ruler-text-dim: var(--seq-ruler-text-dim);
+  --roll-ruler-tick: var(--seq-ruler-tick);
+  --roll-start-mark: var(--accent);
+  --roll-marker-line: var(--accent);
+  --roll-lane-bg: var(--display-bg);
+  --roll-lane-guide: var(--display-grid-strong);
+  --roll-lane-mid: var(--text-3);
+  --roll-lane-bar-alpha: 0.62;
+  --roll-lane-dim-alpha: 0.26;
+  --roll-tab-bg: var(--bg-raised);
+  --roll-tab-hit: var(--accent-fill);
+
+  /* Old names kept for pages written before the look (tools/voicecount). Not theme values. */
+  --bg: var(--bg-app);
+  --panel: var(--bg-panel);
+  --line: var(--line-2);
+  --text: var(--text-1);
+  --dim: var(--text-2);
+  --warn: var(--meter-clip);
+
+  /* Synth panel and drum panel */
+  --synth-sub-cap: var(--text-3);
+  --synth-sub-line: var(--line-1);
+  --synth-dim: 0.42;
+  --synth-knob-w: 3.5rem;
+  --synth-group-gap-x: 0.9rem;
+  --synth-group-gap-y: 0.45rem;
+  --synth-wave-h: 5.4rem;
+  --synth-curve-h: 5.6rem;
+  --synth-env-h: 4.8rem;
+  --synth-scope-h: 3.4rem;
+  --env-hover: rgba(166, 139, 246, 0.10);
+  --lfo-loop-fill: rgba(166, 139, 246, 0.08);
+  --env-delay: rgba(166, 139, 246, 0.05);
+  --filter-curve-a: var(--accent);
+  --filter-curve-b: #6fb7d9;
+  --filter-fill-a: var(--accent-fill);
+  --filter-fill-b: rgba(111, 183, 217, 0.12);
+  --filter-curve-off: 0.3;
+  --scope-line: var(--meter-low);
+  --knob-no-drop: var(--meter-clip);
+  --fav-on: var(--accent);
+  --fav-off: 0.3;
+  --pad-mark: var(--text-3);
+  --pad-target: var(--mod);
+  --pad-sound: var(--drum-icon-sound);
+
+  /* Synth window */
+  --synwin-bg: var(--bg-app);
+  --synwin-surround: var(--desk-bg);
+  --synwin-head-bg: var(--bg-panel-head);
+  --synwin-head-h: 2.5rem;
+  --synwin-title-h: 2rem;
+  --synwin-gap: 0.3rem;
+  --synwin-pad: 0.35rem;
+  --synwin-blk-line: var(--line-2);
+  --synwin-blk-line-w: 1px;
+  --synwin-blk-r: var(--r-2);
+  --synwin-blk-head-h: 1.9rem;
+  --synwin-blk-head-bg: var(--bg-panel-head);
+  --synwin-blk-title: var(--text-1);
+  --synwin-pic-min-h: 4.4rem;
+  --synwin-off: 0.45;
+  --synwin-fold-mark: var(--accent);
+  --synwin-bg-block: var(--bg-panel);
+  --synwin-bg-sub: var(--bg-panel);
+  --synwin-bg-osc1: var(--bg-panel);
+  --synwin-bg-osc2: var(--bg-panel);
+  --synwin-bg-osc3: var(--bg-panel);
+  --synwin-bg-noise: var(--bg-panel);
+  --synwin-bg-filter1: #15191c;
+  --synwin-bg-filter2: #15191c;
+  --synwin-band-h: 16.5rem;
+  --synwin-bg-macros: #18171c;
+  --synwin-bg-env: #18171c;
+  --synwin-bg-lfo: #18171c;
+  --synwin-bg-note: #18171c;
+  --synwin-bg-voice: #18171c;
+  --synwin-tab-on-bg: var(--bg-raised);
+  --synwin-tab-on: var(--accent);
+  --synwin-handle: var(--mod);
+  --synwin-handle-bg: var(--mod-wash);
+  --synwin-handle-line: var(--mod-dim);
+  --synwin-page-text: var(--text-2);
+  --synwin-page-on: var(--accent);
+  --synwin-page-on-text: var(--text-1);
+  --synwin-page-on-bg: var(--bg-raised);
+  --synwin-page-count-bg: var(--line-2);
+  --synwin-page-count-text: var(--text-1);
+  --synwin-foot-h: 3.5rem;
+  --synwin-bg-foot: var(--bg-panel);
+  --synwin-bg-mix: var(--bg-panel);
+  --synwin-bg-mix-filter: #15191c;
+  --synwin-bg-mix-out: var(--bg-panel-head);
+  --synwin-bg-fx: var(--bg-panel);
+  --synwin-bg-routes: var(--bg-panel);
+  --synwin-bg-setup: var(--bg-panel);
+  --fader-mod: var(--mod);
+  --shape-cell: rgba(166, 139, 246, 0.14);
+  --shape-tool-on: var(--mod);
+  --shape-tool-bg: var(--mod-wash);
+
+  /* Knob shape */
+  --knob-cap-r: 12.4;
+  --knob-arc-r: 17.4;
+  --knob-ring-r: 21.6;
+  /* The invisible band that grabs the modulation ring (item 133): from just outside the value arc
+     to a little past the knob's edge. */
+  --knob-ringhit-in: 19.2;
+  --knob-ringhit-out: 36;
+
+  /* Playlist sizes */
+  --pl-names-w: 4.9rem;
+  --pl-names-w-compact: 4.85rem;
+  --pl-ruler-h: 4.4rem;
+  --pl-flag-band-h: 17px;
+  --pl-start-h: 8px;
+  --pl-loop-lane: #18191d;
+  --pl-ruler-font: 0.917rem;
+  --pl-marker-font: 0.833rem;
+  --pl-block-font: 0.875rem;
+  --pl-block-head-h: 1.05rem;
+  --pl-block-gap: 2px;
+  --pl-block-radius: 3px;
+  --pl-block-edge-w: 1px;
+  --pl-picked-line-w: 2px;
+  --pl-grid-line-w: 1px;
+  --pl-marker-w: 2px;
+
+  /* Playlist colours */
+  --pl-row: #131417;
+  --pl-row-alt: #17181b;
+  --pl-lane-line: rgba(0, 0, 0, 0.35);
+  --pl-lane-text: var(--text-2);
+  --pl-row-picked: rgba(232, 178, 74, 0.05);
+  --pl-bar-alt: rgba(255, 255, 255, 0.024);
+  --pl-step-line: rgba(255, 255, 255, 0.035);
+  --pl-beat-line: rgba(255, 255, 255, 0.06);
+  --pl-bar-line: rgba(255, 255, 255, 0.13);
+  --pl-bar4-line: var(--seq-bar-line);
+  --pl-block-bg: #202227;
+  --pl-block-fill: 0.26;
+  --pl-block-head: 0.6;
+  --pl-block-edge: 0.85;
+  --pl-block-text: var(--text-1);
+  --pl-block-picked: var(--text-1);
+  --pl-block-picked-fill: rgba(255, 255, 255, 0.13);
+  --pl-copy-alpha: 0.45;
+  --pl-copy-line: var(--accent);
+  --pl-block-picked-idle: var(--text-3);
+  --pl-block-current: var(--accent-bright);
+  --pl-block-current-w: 3px;
+  --pl-block-twice: var(--meter-clip);
+  --pl-block-twice-ink: #ffffff;
+  --pl-block-quiet-wash: rgba(14, 15, 18, 0.62);
+  --pl-block-quiet-hatch: rgba(236, 232, 223, 0.16);
+  --pl-block-quiet-hatch-gap: 7px;
+  --pl-block-quiet-edge: rgba(236, 232, 223, 0.45);
+  --pl-block-empty-text: rgba(236, 232, 223, 0.5);
+  --pl-block-muted-gray: 1;
+  --pl-block-muted-bright: 0.62;
+  --pl-lane-tint: 22%;
+  --pl-lane-strip-w: 3px;
+  --pl-quiet-alpha: 0.42;
+  --pl-hover-line: var(--roll-hover-line);
+  --pl-cut-line: var(--accent-bright);
+  --pl-ruler-bg: var(--seq-ruler-bg);
+  --pl-ruler-text: var(--seq-ruler-text);
+  --pl-ruler-text-dim: var(--seq-ruler-text-dim);
+  --pl-ruler-tick: var(--seq-ruler-tick);
+  --pl-ruler-hover: rgba(255, 255, 255, 0.07);
+  --pl-loop: var(--accent);
+  --pl-loop-off: var(--line-3);
+  --pl-loop-band: 0.3;
+  --pl-loop-grip: var(--accent-bright);
+  --pl-loop-grip-w: 4px;
+  --pl-loop-grab: 6px;
+  --pl-loop-hover: rgba(247, 207, 122, 0.22);
+  --scroll-strip-h: 12px;
+  --scroll-strip-bg: var(--bg-inset);
+  --scroll-strip-line: var(--line-1);
+  --scroll-strip-thumb: #50545d;
+  --scroll-strip-thumb-hover: #6b707b;
+  --scroll-strip-thumb-edge: #626670;
+  --scroll-strip-track-hover: #17181b;
+  --scroll-strip-end: var(--accent);
+  --scroll-strip-min: 24px;
+  --scroll-strip-grab: 6px;
+  --pl-tool-size: 1.4rem;
+  --pl-tool-icon: 1.1rem;
+  --tool-icon-w: 1.6;
+  --pl-tool-ink: var(--text-2);
+  --pl-tool-ink-hover: var(--text-1);
+  --pl-tool-hover: var(--bg-hover);
+  --pl-tool-ink-on: var(--accent);
+  --pl-tool-bg-on: var(--accent-fill);
+  --pl-tool-line-on: var(--accent-dim);
+  --pl-tool-gap: 1px;
+  --pl-snap-name: var(--text-1);
+  --pl-snap-dot: var(--accent);
+  --pl-snap-dot-off: var(--line-3);
+  --pl-snap-fine: #5f5d58;
+  --pl-snap-sep: var(--line-2);
+  --pl-cluster-h: 1.6rem;
+  --pl-cluster-pad: 0.25rem;
+  --pl-cluster-bg: #232429;
+  --pl-cluster-line: #2a2c32;
+  --pl-cluster-btn-h: 1.3rem;
+  --pl-pat-sec-bg: #17181b;
+  --pl-pat-head-bg: #1f2125;
+  --pl-pat-head-line: #282a2f;
+  --pl-pat-head-stripe: var(--accent);
+  --pl-pat-stripe-w: 3px;
+  --pl-pat-row-alt: rgba(255, 255, 255, 0.035);
+  --pl-pat-picked-edge: rgba(232, 178, 74, 0.5);
+  --pl-name-bg: #1a1b1f;
+  --pl-name-bg-alt: #222429;
+  --pl-ruler-bar4: #8a8e97;
+  --pl-marker-band: #1c1d21;
+  --pl-marker-band-line: #2c2e34;
+  --pl-start: var(--accent);
+  --pl-start-line: rgba(232, 178, 74, 0.3);
+  --pl-marker-flag: #b9b5aa;
+  --pl-marker-text: #16171a;
+  --pl-marker-line: rgba(185, 181, 170, 0.22);
+  --pl-play-line: var(--accent);
+
+  /* Patterns */
+  --pattern-default: #8f97a6;
+  --pat-list-w: 10.5rem;
+  --pat-list-w-compact: 9rem;
+  --pat-gap: 0.4rem;
+  --pat-gap-compact: 0.25rem;
+  --pat-items-pad: 0.3rem;
+  --pat-items-pad-compact: 0.15rem;
+  --pat-row-h: 1.65rem;
+  --pat-picker-w: 8.5rem;
+  --pat-mark: 0.62rem;
+  --pat-text: var(--text-1);
+  --pat-text-empty: var(--text-3);
+  --pat-picked-bg: rgba(232, 178, 74, 0.16);
+  --pat-picked-line: var(--accent);
+  --pat-picked-text: var(--accent-bright);
+  --pat-drop-line: var(--accent);
+  --pat-chip-bg: var(--bg-inset);
+
+  /* Windows */
+  --side-w: 13.5rem;
+  --desk-bg: #0a0b0d;
+  --desk-mark: rgba(255, 255, 255, 0.055);
+  --desk-mark-step: 1.5rem;
+  --scope-line: var(--accent);
+  --scope-line-width: 1;
+  --scope-glow: 0.16;
+  --scope-grid: rgba(255, 255, 255, 0.13);
+  --scope-grid-faint: rgba(255, 255, 255, 0.06);
+  --win-bg: var(--bg-panel);
+  --win-line: #34373e;
+  --win-line-front: #6a6558;
+  --win-line-w: 1px;
+  --win-radius: 6px;
+  --win-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.42);
+  --win-shadow-front: 0 0.7rem 2rem rgba(0, 0, 0, 0.62), 0 0.15rem 0.4rem rgba(0, 0, 0, 0.5);
+  --win-behind-wash: rgba(10, 11, 13, 0.14);
+  --win-bar-h: 1.8rem;
+  --win-grab-w: 7rem;
+  --win-bar-bg: #191a1e;
+  --win-bar-bg-front: #2b2a27;
+  --win-bar-line: var(--line-1);
+  --win-bar-text: var(--text-3);
+  --win-bar-text-front: var(--text-1);
+  --win-bar-sub: var(--text-3);
+  --win-bar-sub-front: var(--text-2);
+  --win-bar-mark: var(--line-3);
+  --win-bar-mark-front: var(--accent);
+  --win-front-line: var(--accent);
+  --win-front-line-w: 2px;
+  --win-tools-bg: var(--bg-panel-head);
+  --win-tools-h: 2.1rem;
+  --win-btn-w: 1.7rem;
+  --win-btn-h: 1.4rem;
+  --win-btn: var(--text-3);
+  --win-btn-front: var(--text-2);
+  --win-btn-hover: var(--text-1);
+  --win-btn-hover-bg: var(--bg-hover);
+  --win-btn-on: var(--accent);
+  --win-btn-on-bg: var(--accent-fill);
+  --win-close-hover: #ffffff;
+  --win-close-hover-bg: #b3463b;
+  --win-edge-grip: 8px;
+  --win-corner-grip: 14px;
+  --win-drag-line: var(--accent);
+  --win-guide: var(--accent-bright);
+  --win-guide-w: 2px;
+  --win-guide-glow: 0 0 0.5rem rgba(232, 178, 74, 0.55);
+  --win-toggle-on: var(--line-3);
+  --win-toggle-front: var(--accent);
+  --win-toggle-front-text: var(--accent-bright);
+  --tray-h: 2.25rem;
+  --tray-gap: 0.3rem;
+  --tray-bg: #0d0e10;
+  --tray-line: var(--line-1);
+  --tray-caption: var(--text-3);
+  --traybar-h: 1.6rem;
+  --traybar-w: 16rem;
+  --traybar-min-w: 5.5rem;
+  --traybar-radius: var(--r-2);
+  --traybar-bg: var(--bg-panel-head);
+  --traybar-bg-hover: var(--bg-hover);
+  --traybar-line: var(--line-2);
+  --traybar-line-hover: var(--line-3);
+  --traybar-line-picked: var(--accent-dim);
+  --traybar-name: var(--text-1);
+  --traybar-sub: var(--text-3);
+  --traybar-stripe-w: 4px;
+  --traybar-meter-w: 2.6rem;
+  --traybar-x-w: 1.1rem;
+  --seq-end-w: 6px;
+  --seq-end-grab: 7px;
+  --seq-end: rgba(247, 207, 122, 0.55);
+  --seq-end-hover: #f7cf7a;
+  --traybar-x-hover: rgba(255, 255, 255, 0.1);
+  --traybar-icon-size: 0.95rem;
+  --browser-kind-icon-size: 1.05rem;
+
+  /* Drum symbols */
+  --drum-icon: var(--text-2);
+  --drum-icon-sound: #6fc7b5;
+  --drum-icon-size: 1.05rem;
+  --drum-icon-w: 1.5;
+
+  /* Sampler window */
+  --smpwin-bg-sample: var(--bg-panel);
+  --smpwin-bg-pitch: var(--bg-panel);
+  --smpwin-bg-filter: #15191c;
+  --smpwin-bg-amp: #18171c;
+  --smpwin-bg-menv: #18171c;
+  --smpwin-bg-lfo: #18171c;
+  --smpwin-bg-voice: #18171c;
+  --smpwin-bg-fx: var(--bg-panel);
+  --smpwin-band-h: 16.8rem;
+  --smpwin-side-w: 21rem;
+  --smpwin-root: var(--accent);
+
+  /* Sampler wave */
+  --smp-wave: var(--accent);
+  --smp-wave-dim: rgba(171, 167, 157, 0.32);
+  --smp-outside: rgba(0, 0, 0, 0.32);
+  --smp-mark: var(--text-1);
+  --smp-mark-ink: var(--ink-on-bright);
+  --smp-hot: var(--accent-bright);
+  --smp-loop: #6fc7b5;
+  --smp-loop-ink: #0d2420;
+  --smp-loop-fill: rgba(111, 199, 181, 0.10);
+  --smp-xfade: rgba(111, 199, 181, 0.34);
+  --smp-fade: #9fb7e8;
+  --smp-read: rgba(255, 255, 255, 0.85);
+  --smp-ruler: var(--text-3);
+  --smp-ruler-bg: #101113;
+  --smp-wave-font: 11px;
+  --smp-key-root: var(--accent);
+
+  /* Loaded sounds (stage 4) */
+  --own-missing: #f0704f;
+  --own-missing-fill: rgba(240, 112, 79, 0.13);
+  --own-coming: #7fb0ee;
+  --own-coming-fill: rgba(127, 176, 238, 0.14);
+  --own-file: var(--drum-icon-sound);
+  --own-mark-h: 1.25rem;
+  --own-mark-size: 0.95rem;
+  --own-bar-h: 3px;
+  --own-drop: var(--accent);
+  --own-drop-fill: var(--accent-fill);
+  --own-note-bg: var(--bg-raised);
+  --own-refused: #f0704f;
+  --own-refused-fill: rgba(240, 112, 79, 0.10);
+  --setting-w: 26rem;
+  --agree-w: 40rem;
+  --mine-ask-w: 28rem;
+  --settings-top: 3.6rem;
+  --mine-ask-btn-w: 6.5rem;
+  --agree-backdrop: rgba(0, 0, 0, 0.62);
+  --agree-yes-edge: var(--accent-dim);
+
+  /* Steady widths: values that change while the player works keep these (item 51) */
+  --knob-value-bg: var(--display-bg);
+  --knob-value-pad: 0.2rem;
+  --song-name-w: 7rem;
+  --online-btn-w: 4.4rem;
+  --room-chips-w: 6.4rem;
+  --synwin-id-w: 15rem;
+  --synwin-page-count-w: 1.3rem;
+  --synwin-src-count-w: 1.05rem;
+  --pat-chip-w: 8.5rem;
+  --seq-swing-value-w: 2.9rem;
+  --seq-len-auto-w: 6.6rem;
+  --roll-scale-w: 10rem;
+  --roll-chord-w: 7.5rem;
+  --pl-block-btn-w: 6rem;
+  --roll-lane-value-w: 8.5rem;
+  --roll-lane-value-num-w: 4.6em;
+  --own-mark-w: 4.9rem;
+  --smp-sound-box-w: 14rem;
+  --smp-root-name-w: 2.7em;
+  --smp-root-say-w: 4.9em;
+  --pad-plays-box-w: 21rem;
+  --pad-type-w: 16.5rem;
+  --title-note-h: 4.2em;
+  /* Item 57: record, metronome, count-in, the MIDI keyboard in Settings */
+  --rec: #e5544b;
+  --rec-dim: rgba(229, 84, 75, 0.45);
+  --rec-ink: #1a0b0a;
+  --count-value-w: 3.6em;
+  --midi-list-h: 7.4rem;
+  --pan-law-say-h: 7em;
+  /* Item 58: automation */
+  --auto: #7fd1c7;
+  --auto-fill: rgba(127, 209, 199, 0.13);
+  --auto-line-w: 2px;
+  --auto-point-r: 4.5px;
+  --auto-point-hot: #ffffff;
+  --auto-handle: rgba(127, 209, 199, 0.55);
+  --auto-block-bg: #18211f;
+  --auto-play-line: var(--accent-bright);
+  --auto-axis-w: 4.6rem;
+  --auto-value-w: 9em;
+  /* Hint bar (item 59) */
+  --hint-bar-w-min: 13rem;
+  --hint-bar-w-max: 46rem;
+  --hint-bar-h: 2.2rem;
+  --hint-bar-bg: var(--display-bg);
+  --hint-bar-line: var(--line-1);
+  --hint-bar-fs-top: var(--fs-xs);
+  --hint-bar-fs-text: var(--fs-xs);
+  --hint-bar-name: var(--text-1);
+  --hint-bar-value: var(--accent);
+  --hint-bar-how: var(--text-3);
+  --hint-bar-text: var(--text-2);
+  --hint-bar-idle: var(--text-3);
+  /* Top bar bands (item 59) */
+  --topbar-band-wide: 116;
+  --topbar-band-mid: 95.5;
+  --topbar-band-snug: 107;
+  --topbar-band-tight: 83.5;
+  --hint-bar-w-tight: 9rem;
+  --pat-picker-w-tight: 7.8rem;
+  --pat-picker-w-snug: 7.5rem;
+  --topbar-row-h: 2.3rem;
+  /* Browser sections (item 84) */
+  --browser-bg: #121316;
+  --browser-sec-bg: #17181b;
+  --browser-sec-line: #222428;
+  --browser-sec-gap: 0.5rem;
+  --browser-head-bg: #1f2125;
+  --browser-head-line: #282a2f;
+  --browser-head-text: #bcb7ac;
+  --browser-head-h: 1.75rem;
+  --browser-stripe-w: 3px;
+  --browser-sec-own: #d4949c;
+  --browser-sec-mine: #cfa45a;
+  --browser-sec-synth: var(--kind-icon-synth);
+  --browser-sec-kits: var(--kind-icon-drums);
+  --browser-sec-smp: var(--kind-icon-sampler);
+  --browser-sec-bank: #93c49c;
+  --browser-row-text: #b4afa5;
+  --browser-row-alt: rgba(255, 255, 255, 0.04);
+  --browser-row-hover: #2a2c31;
+  --browser-row-hover-text: #ece8df;
+  --browser-row-current: rgba(232, 178, 74, 0.12);
+  --browser-row-current-mark: var(--accent);
+  --browser-tag: #69655e;
+  --browser-sub-text: #8f8b82;
+  --browser-sub-line: #24262b;
+  --browser-help-text: #6f6b64;
+  /* Top bar look (items 85, 86) */
+  --topbar-bg: linear-gradient(180deg, #1c1d21 0%, #17181b 100%);
+  --topbar-line: #2b2d33;
+  --topbar-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  --topbar-cluster-bg: #212226;
+  --topbar-cluster-line: #2c2e34;
+  --topbar-cluster-top: rgba(255, 255, 255, 0.035);
+  --topbar-cluster-pad: 0.15rem;
+  --topbar-cluster-gap: 0.25rem;
+  --topbar-cluster-h: 2.3rem;
+  --topbar-cluster-div: #33353c;
+  --topbar-btn-bg: #2a2c31;
+  --topbar-btn-line: transparent;
+  --topbar-btn-text: #b7b2a7;
+  --topbar-readout-bg: #0e0f11;
+  --topbar-readout-line: #26282d;
+  --topbar-pos-text: #ece8df;
+  --topbar-time-text: #cdc8bd;
+  --topbar-bpm-text: var(--accent-bright);
+  --topbar-bpm-fs: 1.4rem;
+  --topbar-unit-text: #7d7a72;
+  /* Top bar look (items 85, 86) */
+  --song-name-w-snug: 6.5rem;
+  --song-name-w-tight: 6rem;
+  /* Top bar look (items 85, 86) */
+  --topbar-bpm-fs-narrow: 1.2rem;
+  --topbar-bpm-line: rgba(232, 178, 74, 0.32);
+  /* Top bar look (items 85, 86) */
+  --topbar-bpm-zone-hover: rgba(232, 178, 74, 0.14);
+  /* Mixer look (items 88, 89) */
+  --mx-strip-bg-alt: #25272c;
+  --mx-master-bg: #1b2130;
+  --mx-master-line: #2e3a50;
+  --mx-master-hover-bg: #232b3b;
+  --mx-master-picked-bg: #263046;
+  --mx-more-w: 0.7rem;
+  /* Shortcut help (batch 6) */
+  --help-w: 62rem;
+  --help-h: 46rem;
+  --help-col-w: 24rem;
+  --help-key-bg: #2a2c31;
+  --help-key-line: #3e4148;
+  --help-key-text: #e2ded4;
+  --help-name-text: #cfcac0;
+  --help-piano-key-w: 2.2rem;
+  --help-piano-key-h: 5.2rem;
+  --help-piano-white: #d8d4ca;
+  --help-piano-white-line: #77736b;
+  --help-piano-white-text: #141414;
+  --help-piano-note-text: #6f6a61;
+  --help-piano-black: #1b1c1f;
+  --help-piano-black-text: #e2ded4;
+  --help-piano-c: #b07f22;
+  --grp-stripe-w: 3px;
+  --grp-wash: 16%;
+  --grp-wash-reach: 55%;
+  --grp-sound: #d6a855;
+  --grp-filter: #6fb3c0;
+  --grp-mod: var(--mod);
+  --grp-voice: #9aa1ab;
+  --grp-fx: #8fc49a;
+  --grp-list: #c99aa3;
+  --grp-off: var(--line-3);
+  --grp-cluster-bg: #232429;
+  --grp-cluster-line: #2a2c32;
+  --grp-cluster-pad: 0.3rem;
+  --grp-sec-bg: #1a1b1f;
+  --grp-sec-line: #2a2c32;
+  --grp-head-bg: #202226;
+  --grp-edge: 26%;
+  --grp-cluster-h: 1.7rem;
+  --mx-side-bg: #151619;
+  --mx-side-head-h: 2rem;
+  --grp-dlg: #c99a52;
+  --grp-dlg-head-h: 1.6rem;
+  --sound-styles-gap: 0.35rem;
+  --sound-styles-line: var(--line-1);
+  --preset-sheet-w: 44rem;
+  --preset-cell-min-w: 12.5rem;
+  --browser-head-hover: #272a2f;
+  --browser-fold-mark: #b3ada2;
+  --browser-fold-mark-w: 0.9rem;
+  --browser-fold-count: #8f8b82;
+  --browser-fold-mark-size: 1.333rem;
+  --browser-fold-pad-l: 0.35rem;
+  --browser-fold-pad-r: 0.35rem;
+  --browser-fold-track: 0.04em;
+  --browser-drop-line: #e8b24a;
+  --browser-grip: #77736b;
+  --browser-kind-head-h: 1.5rem;
+  --browser-style-text: #77736b;
+  --browser-filter-bg: #131417;
+  --browser-chip-h: 1.25rem;
+  --browser-chip-fs: 0.72rem;
+  --browser-chip-gap: 0.18rem;
+  --browser-chip-label-w: 0.9rem;
+  --browser-chip-line: #2e3036;
+  --browser-chip-text: #a29d93;
+  --phone-touch: 40px;
+  --phone-fs-min: 12px;
+  --phone-row-h: 44px;
+  --phone-gap: 6px;
+  --phone-pad: 6px;
+  --phone-tab-h: 54px;
+  --phone-tab-h-low: 42px;
+  --phone-tab-fs: 12px;
+  --phone-tab-icon: 20px;
+  --phone-tab-icon-w: 1.5;
+  --phone-bar-bg: var(--bg-panel);
+  --phone-bar-line: var(--line-2);
+  --phone-tab-ink: var(--text-2);
+  --phone-tab-ink-on: var(--accent);
+  --phone-tab-bg-on: var(--bg-raised);
+  --phone-tab-mark-w: 3px;
+  --phone-sheet-bg: var(--bg-panel-head);
+  --phone-sheet-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.6);
+  --phone-sticky-on-bg: var(--accent);
+  --phone-sticky-on-ink: var(--accent-ink);
+  --phone-knob: 2.6rem;
+  --phone-seq-cell-w: 30px;
+  --phone-seq-knob: 1.9rem;
+  --phone-seq-names-w: 22.2rem;
+  --phone-seq-names-w-narrow: 11.9rem;
+  --phone-mx-strips-h: 26rem;
+  --phone-mx-unused-alpha: 0.78;
+  --phone-mx-fader-share: 3;
+  --phone-seq-new-h-narrow: 86px;
+}
+
+/* 1rem follows the window, held between 12px and 16px, so text stays readable in a 900 x 560
+   window (build rule 11) and the panel does not look lost on a big screen. */
+html {
+  font-size: clamp(12px, min(0.5vw + 7.5px, 1.05vh + 6.2px), 16px);
+}
+
+* { box-sizing: border-box; }
+
+/* "hidden" always hides, even on elements whose class sets a display. */
+[hidden] { display: none !important; }
+/* Unseen but keeping its place: for things that come and go beside others, so nothing moves (item 51). */
+.is-unseen { visibility: hidden; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+#game {
+  min-height: 100%;
+  display: flex;
+}
+
+/* A mouse drag over the game's words never selects them (a drag is a move, a draw or a turn); text
+   fields, and the room's join code (to copy it to a friend), can still be selected. */
+#game { -webkit-user-select: none; user-select: none; }
+#game input, #game textarea, #game [contenteditable]:not([contenteditable="false"]), #game .room-code { -webkit-user-select: text; user-select: text; }
+
+button { font: inherit; color: inherit; }
+
+/* ---- The title screen (view/titleScreen.js) ---- */
+.title {
+  margin: auto;
+  padding: 2rem 1.25rem;
+  width: min(100%, 44rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.title-name {
+  margin: 0;
+  font-size: clamp(2.4rem, 8vw, 4.6rem);
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  color: var(--text-1);
+}
+
+/* A short brass rule under the name, the only accent on the screen besides the main button. */
+.title-name::after {
+  content: '';
+  display: block;
+  width: 3.2rem;
+  height: 3px;
+  margin: 0.55em auto 0;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.title-tagline {
+  margin: 0 0 0.6rem;
+  color: var(--text-2);
+  font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+}
+
+.title-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.button {
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-1);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  padding: 0 1.15rem;
+  min-height: 2.9rem;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) { border-color: var(--line-3); background: var(--bg-hover); }
+.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.button:disabled { cursor: default; opacity: 0.6; }
+
+.button-main {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+
+.button-main:hover:not(:disabled) { background: var(--accent-bright); border-color: var(--accent-bright); }
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.switch-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--meter-clip);
+  flex: none;
+}
+
+.switch.is-on .switch-dot { background: var(--meter-low); }
+.switch-stack { display: inline-grid; text-align: left; }
+.switch-stack > * { grid-area: 1 / 1; }
+.switch-ghost { visibility: hidden; }
+
+.title-status {
+  margin: 0.4rem 0 0;
+  min-height: 2.8em;
+  color: var(--text-2);
+}
+
+.title-status.is-error { color: var(--meter-clip); }
+
+.title-version {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ---- The top bar (the app's chrome) ----
+   Two rows (item 59): the hint bar starts the second, under the name. Each row wraps on its own
+   when the window is too narrow for it. */
+.topbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: 0.35rem var(--s-3);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line-1);
+  min-width: 0;
+}
+
+.topbar-row {
+  display: flex;
+  align-items: center;
+  height: var(--topbar-row-h);
+  gap: var(--s-2);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.topbar-row > * { flex-shrink: 0; }
+
+/* The bands (view/topBar.js placeBand): mid folds the window buttons into the Windows menu;
+   narrow also leaves out the game's name (the play-test number stays), the count-in's caption, the
+   Voices / Load captions and the master meter. */
+.wins-btn { display: none; }
+.wins-pop { display: contents; }
+.wins-backdrop { display: none; }
+.topbar.is-mid .wins-btn { display: inline-flex; }
+.topbar.is-mid .win-group { position: relative; }
+.topbar.is-mid .wins-pop { display: none; position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 60; }
+.topbar.is-mid .win-group.is-open .wins-pop { display: block; }
+.topbar.is-mid .win-group.is-open .wins-backdrop { display: block; }
+.topbar.is-mid .wins-pop .view-toggles { position: relative; z-index: 60; flex-direction: column; align-items: stretch; padding: 3px; box-shadow: var(--shadow-pop, 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55)); }
+.topbar.is-mid .wins-pop .view-toggle { text-align: left; height: 1.9rem; padding: 0 0.8rem; }
+.topbar.is-mid .wins-pop .view-toggle-side { margin-right: 0; }
+/* Snug (the low end of mid, batch 1: room for Tap tempo; batch 2: and the Loop switch and Clone):
+   the count-in's caption and the position's caption ("Bar") go, the pattern picker gets narrower. */
+.topbar.is-snug .count-caption, .topbar.is-snug .topbar-row-1 .readout-caption, .topbar.is-snug .brand-name { display: none; }
+/* Item 85: in snug the game's name goes too (the play-test number stays) and the song's name is
+   narrower (in the narrow band too, where it sits on the second row), so the position's time
+   (item 86) fits at 1366 px. */
+.topbar.is-snug { --pat-picker-w: var(--pat-picker-w-snug); --song-name-w: var(--song-name-w-snug); }
+.topbar.is-narrow { --song-name-w: var(--song-name-w-snug); }
+.topbar.is-narrow .brand-name, .topbar.is-narrow .count-caption, .topbar.is-narrow .topbar-row-2 .readout-caption, .topbar.is-narrow .topbar-row-2 .cl-out > .meter { display: none; }
+/* Tight (a very small window): also the Voices / Load readout and the position's caption go, and
+   the hint bar and the pattern picker get narrower. */
+.topbar.is-tight .topbar-row-2 .cl-out > .readout, .topbar.is-tight .readout-caption { display: none; }
+/* Item 85: in a narrow bar the tempo's digits are a little smaller, and in a very small one the thin
+   lines inside the clusters go. */
+.topbar.is-narrow .tempo-field { font-size: var(--topbar-bpm-fs-narrow); }
+.topbar.is-tight .topbar-cluster-div { display: none; }
+.topbar.is-tight .hint-bar { min-width: var(--hint-bar-w-tight); flex-basis: var(--hint-bar-w-tight); }
+.topbar.is-tight { --pat-picker-w: var(--pat-picker-w-tight); }
+/* Item 104: in a very small window the song's name and its File button give a little room to the
+   hint bar beside them (the button says "File ▾"). */
+.topbar.is-tight { --song-name-w: var(--song-name-w-tight); }
+.topbar.is-tight .song-file-word { display: none; }
+
+/* The hint bar (item 59, view/hintBar.js): what is under the pointer. Its size follows the window
+   only, between two theme values, never its words: a long name or sentence is cut with "…". Line 1:
+   the name, the value, the mouse moves (dimmer, cut first); line 2: what it does. It takes the room
+   the row has to spare before the spacer does. */
+.hint-bar {
+  flex: 100 1 var(--hint-bar-w-min);
+  min-width: var(--hint-bar-w-min);
+  max-width: var(--hint-bar-w-max);
+  height: var(--hint-bar-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.05rem;
+  padding: 0 0.6rem;
+  background: var(--hint-bar-bg);
+  border: 1px solid var(--hint-bar-line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: default;
+}
+.hint-bar-top { flex: none; display: flex; align-items: baseline; gap: 0.6em; min-width: 0; height: 1.15em; overflow: hidden; font-size: var(--hint-bar-fs-top); }
+.hint-bar-text { flex: none; height: 1.15em; }
+.hint-bar-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 650; color: var(--hint-bar-name); }
+.hint-bar-value { flex: none; color: var(--hint-bar-value); font-variant-numeric: tabular-nums; }
+.hint-bar-how { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; color: var(--hint-bar-how); }
+.hint-bar-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--hint-bar-fs-text); color: var(--hint-bar-text); }
+.hint-bar.is-idle .hint-bar-text { color: var(--hint-bar-idle); }
+
+.topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.topbar-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 0.2rem 0;
+  background: var(--line-1);
+}
+
+.topbar-spacer { flex: 1; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+}
+
+.brand-words { display: grid; line-height: 1.15; }
+.brand-words .version-tag { font-size: var(--fs-2xs); font-weight: 400; letter-spacing: 0.02em; }
+
+/* A lit button that is not the main thing (loop on): the accent on the icon only. */
+.tbtn.is-lit { color: var(--accent); border-color: var(--accent-dim); }
+
+.brand-mark path { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.brand-mark rect { fill: var(--bg-raised); stroke: var(--line-2); stroke-width: 1; }
+
+/* Transport and small square icon buttons. */
+.tbtn {
+  width: 2rem;
+  height: 2rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  cursor: pointer;
+  padding: 0;
+}
+
+.tbtn svg { width: 0.95rem; height: 0.95rem; fill: currentColor; }
+.tbtn:hover { background: var(--bg-hover); border-color: var(--line-3); color: var(--text-1); }
+.tbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tbtn.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Item 57: Record (a red dot when on; the face lit while recording), the metronome, the count-in
+   (its word keeps one width), "snap while recording". */
+.rec-btn.is-armed { color: var(--rec); border-color: var(--rec-dim); }
+.rec-btn.is-recording { background: var(--rec); border-color: var(--rec); color: var(--rec-ink); }
+.rec-btn.is-recording:hover { background: var(--rec); border-color: var(--rec); color: var(--rec-ink); }
+/* Item 105: the small ▾ beside Record that opens the recording menu (count-in, snap while recording). */
+.rec-wrap { position: relative; display: inline-flex; }
+.tbtn.rec-more { width: 1.1rem; }
+.tbtn.rec-more.is-open { background: var(--bg-hover); color: var(--text-1); }
+.rec-pop .menu-sheet { min-width: 12rem; }
+.metro-btn svg { width: 1.05rem; height: 1.05rem; }
+.count-btn { display: inline-flex; align-items: baseline; gap: 0.4em; white-space: nowrap; }
+.count-caption { font-size: var(--fs-2xs); letter-spacing: var(--track); text-transform: uppercase; color: var(--text-3); }
+.count-value { display: inline-block; width: var(--count-value-w); text-align: left; }
+.count-btn.is-on .count-caption { color: inherit; opacity: 0.75; }
+
+/* A sunken read-out (song position, voices). */
+.readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.6rem;
+  line-height: 2rem;
+  background: var(--display-bg);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-2);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+/* A value that changes its number of digits while the song plays keeps the width of its longest
+   form, right-aligned, so nothing beside it moves. */
+.readout-fixed-3, .readout-fixed-4, .readout-fixed-7 { display: inline-block; text-align: right; }
+.readout-fixed-3 { min-width: 3ch; }
+.readout-fixed-4 { min-width: 4ch; }
+/* The bar read-out: "001.1.1", and during a count-in "-02.1.3" (a minus is narrower than a digit). */
+.readout-fixed-7 { min-width: 7ch; }
+
+.readout-caption {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+
+/* ---- Items 85 and 86: the top bar in shaded clusters ----
+   Each group of controls is a box of its own (theme values topbar-*), with a thin line between its
+   parts; the buttons inside lose their own edge (the box is the edge) and are a touch smaller than
+   the row, so every cluster is exactly one row high. The position and the time share one sunken
+   box; the tempo's digits are bigger within the same height. Only colours and edges change between
+   states, never a size, so nothing moves (tools/steady-check.html). */
+.topbar { background: var(--topbar-bg); border-bottom-color: var(--topbar-line); box-shadow: var(--topbar-shadow); }
+.topbar-cluster {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--topbar-cluster-gap);
+  height: var(--topbar-cluster-h);
+  box-sizing: border-box;
+  padding: 0 var(--topbar-cluster-pad);
+  background: var(--topbar-cluster-bg);
+  border: 1px solid var(--topbar-cluster-line);
+  border-radius: var(--r-3);
+  box-shadow: inset 0 1px 0 var(--topbar-cluster-top);
+}
+.topbar-cluster-div { flex: none; width: 1px; align-self: stretch; margin: 0.45rem 0.05rem; background: var(--topbar-cluster-div); }
+.topbar-cluster > .topbar-group { gap: var(--topbar-cluster-gap); }
+:where(.topbar-cluster) .tbtn { width: 1.9rem; height: 1.8rem; background: var(--topbar-btn-bg); border-color: var(--topbar-btn-line); color: var(--topbar-btn-text); }
+:where(.topbar-cluster) .pill-btn { background: var(--topbar-btn-bg); border-color: var(--topbar-btn-line); color: var(--topbar-btn-text); }
+:where(.topbar-cluster) .numbox { height: 1.8rem; background: var(--topbar-readout-bg); border-color: var(--topbar-readout-line); }
+:where(.topbar-cluster) .readout { height: 1.8rem; line-height: 1.8rem; background: var(--topbar-readout-bg); border-color: var(--topbar-readout-line); }
+.topbar .readout-caption { color: var(--topbar-unit-text); }
+/* The song's cluster: a little room at the left of its name. */
+.topbar .cl-song { padding-left: 0.15rem; }
+/* The position and the time (item 86): one sunken box, the bar, a thin line, the time. */
+.topbar .readout.cl-pos { height: var(--topbar-cluster-h); line-height: normal; align-items: center; gap: 0.4rem; padding: 0 0.55rem; background: var(--topbar-readout-bg); border-color: var(--topbar-cluster-line); }
+.pos-part { display: inline-flex; align-items: baseline; gap: 0.35rem; }
+.cl-pos .readout-fixed-7 { color: var(--topbar-pos-text); }
+.pos-sep { flex: none; width: 1px; height: 1.1rem; background: var(--topbar-cluster-div); }
+/* Wide bar: "00:00.0" (tenths); any other band: "00:00". Each keeps the room of its longest form
+   ("100:00" at the very end of the longest song), right-aligned, so it never grows while it counts;
+   only a new window size (a new band) changes it. */
+.readout-fixed-time { display: inline-block; min-width: 5.5ch; text-align: right; color: var(--topbar-time-text); }
+/* The tempo (Jon: "Make the BPM more standout"): the biggest digits of the bar, in the accent, a
+   small quiet "BPM". */
+.topbar:not(.is-mid) .readout-fixed-time { min-width: 6ch; }
+/* The tempo's box is as wide as "240.00" in its own digits (not the field's default character room). */
+.tempo-field { position: relative; display: inline-flex; align-items: baseline; justify-content: flex-end; width: 5.5ch; line-height: 1.15; font-size: var(--topbar-bpm-fs); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--topbar-bpm-text); }
+/* Item 87: the whole BPM and the hundredths are two drag zones, lit under the pointer. */
+.tempo-zone { border-radius: var(--r-1); cursor: ns-resize; touch-action: none; }
+.tempo-whole { min-width: 3ch; text-align: right; }
+.tempo-zone:hover { background: var(--topbar-bpm-zone-hover); }
+/* The field to type in lies over the zones, seen only while it has the keyboard (a double-click). */
+.tempo-group .tempo-input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: right; background: transparent; opacity: 0; pointer-events: none; }
+.tempo-box:focus-within .tempo-input { opacity: 1; pointer-events: auto; cursor: text; }
+.tempo-box:focus-within .tempo-zone, .tempo-box:focus-within .tempo-dot { visibility: hidden; }
+/* Jon: "Make the BPM more standout": the accent digits and a quiet accent edge (hover and focus keep theirs). */
+:where(.tempo-group) .numbox { border-color: var(--topbar-bpm-line); }
+.tempo-group .numbox-unit { font-size: var(--fs-2xs); font-weight: 650; letter-spacing: var(--track); color: var(--topbar-unit-text); }
+
+/* Player badges: a coloured initial per friend in the room. */
+.players { display: flex; gap: 0.25rem; }
+
+.player {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--player-ink);
+  background: var(--player-color, var(--track-11));
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
+
+.player.is-me { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px var(--player-color, var(--track-11)); }
+
+.version-tag {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Item 120: the pointer is on it ----
+   Every button, list choice, number box and tab under the pointer gets a thin light ring just inside
+   its edge (an outline: it takes no room, so nothing moves or changes size). :where() keeps the rule
+   weak, so a focused control keeps its own focus ring. Knobs and faders light up on their own
+   (view/widgets/widgets.css); the canvases light what is under the pointer themselves. */
+:where(button, [role="button"], .choice-box, .numbox, .choice-item, .tab, .pat-row):hover:where(:not(:disabled)) {
+  outline: 1px solid var(--hover-ring);
+  outline-offset: -1px;
+}
+.tab:hover { background-image: linear-gradient(var(--hover-lift), var(--hover-lift)); }

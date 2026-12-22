@@ -1,0 +1,429 @@
+/* The song and online menus in the top bar, the
+   title screen's "play together" row, other players' pointers and the short notes (toast).
+   Colours, sizes and type come from the tokens at the top of view/style.css. */
+
+/* ---- Text fields (song name, player name, join code) ---- */
+.text-field {
+  height: var(--control-h);
+  min-width: 0;
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+  background: var(--bg-inset);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  outline: none;
+}
+
+.text-field::placeholder { color: var(--text-3); }
+.text-field:hover { border-color: var(--line-3); }
+.text-field:focus { border-color: var(--accent); }
+.name-field { width: 10rem; }
+.code-field { width: 5.6rem; text-transform: uppercase; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
+.code-field::placeholder { letter-spacing: 0.02em; text-transform: none; }
+
+/* The mixer and the effects racks have their own file: mixer.css. */
+
+/* When the top bar wraps, the speaker volume stays at the right edge, not alone at the left. */
+.topbar .out-group { margin-left: auto; }
+
+/* ---- The song box in the top bar ---- */
+.song-box { position: relative; display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+
+/* The name, the field that renames it and the save mark keep one width whatever they say, so the
+   bar never shifts (or drops a row) when the song is renamed or saved (item 51). */
+.song-name {
+  width: var(--song-name-w);
+  text-align: left;
+  height: 1.8rem;
+  padding: 0 0.35rem;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--text-1);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.song-name:hover { border-color: var(--line-2); background: var(--bg-inset); }
+.song-name-input { width: var(--song-name-w); height: 1.8rem; font-size: var(--fs-md); font-weight: 650; }
+/* As wide as "Saving…", its longest everyday text (and a little more), so "Saved" / "Saving…" does
+   not push the bar along; "Not saved here" (storage blocked) takes two short lines in the same room. */
+.save-mark { flex: none; display: flex; align-items: center; width: 4.8em; height: 2.3em; font-size: var(--fs-2xs); line-height: 1.15; color: var(--text-3); }
+.save-mark.is-warn { color: var(--meter-high); cursor: help; }
+.song-box .pill-btn.is-on, .online-btn.is-on { color: var(--accent); border-color: var(--accent-dim); }
+.online-btn.is-on { font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
+.online-btn.is-warn { color: var(--meter-high); border-color: var(--meter-high); }
+
+/* ---- Menus and dialogs from the top bar ---- */
+.menu-pop { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 60; }
+.menu-pop .choice-backdrop { z-index: 59; }
+.online-box .menu-pop { left: auto; right: 0; }
+
+.menu-sheet {
+  position: relative;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 14rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.4rem;
+  background: var(--bg-panel-head);
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-menu);
+}
+/* Export WAV fits its content (the stems choice is wider than a menu), never past the window. */
+.menu-export .menu-sheet { max-width: calc(100vw - 2rem); }
+
+.menu-item {
+  display: block;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+  background: none;
+  border: 0;
+  border-radius: var(--r-1);
+  cursor: pointer;
+}
+
+.menu-item:hover, .menu-item:focus-visible { background: var(--bg-hover); outline: none; }
+.file-input { display: none; }
+.menu-rule { height: 1px; margin: 0.2rem 0.3rem; background: var(--line-1); }
+
+.menu-title {
+  margin: 0.1rem 0.2rem 0.3rem;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.menu-label { margin: 0.35rem 0.2rem 0.15rem; font-size: var(--fs-xs); color: var(--text-3); }
+.menu-note { margin: 0.35rem 0.2rem 0.1rem; font-size: var(--fs-xs); color: var(--text-2); }
+.menu-note:empty { display: none; }
+.menu-note.is-error { color: var(--meter-clip); }
+.menu-sheet .tabs { margin: 0.15rem 0.2rem; }
+.export-go { min-height: 2.2rem; margin: 0.35rem 0.2rem 0; }
+/* Batch 6: the stems of the last stem export, each with its own save button. */
+.export-split-note { max-width: 24rem; }
+.export-split-note.is-unseen { visibility: hidden; }
+.stem-box { margin: 0.35rem 0.2rem 0.1rem; padding: 0.3rem; border-radius: var(--r-1); background: var(--bg-inset); display: grid; gap: 0.3rem; }
+.stem-box[hidden] { display: none; }
+.stem-list { display: grid; gap: 1px; max-height: 12rem; overflow: auto; }
+.stem-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.3rem; }
+.stem-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.stem-len { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.stem-all { justify-self: end; }
+
+/* Item 91: a dialog's sections (Export, Settings) in the grouping language: a shaded box with a
+   caption band and a thin stripe at its left. */
+.dlg-sec {
+  display: grid;
+  gap: 2px;
+  margin: 0.15rem 0 0.2rem;
+  padding-bottom: 0.25rem;
+  background: var(--grp-sec-bg);
+  border: 1px solid var(--grp-sec-line);
+  border-radius: var(--r-2);
+}
+.dlg-sec-head, .menu-settings .setting-group {
+  display: flex;
+  align-items: center;
+  min-height: var(--grp-dlg-head-h);
+  margin: 0 0 0.15rem;
+  padding: 0 0.5rem 0 calc(0.5rem + var(--grp-stripe-w));
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--browser-head-text);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--grp-dlg) var(--grp-wash), transparent) 0, transparent var(--grp-wash-reach)),
+    var(--grp-head-bg);
+  border-bottom: 1px solid var(--grp-sec-line);
+  border-radius: calc(var(--r-2) - 1px) calc(var(--r-2) - 1px) 0 0;
+  box-shadow: inset var(--grp-stripe-w) 0 0 var(--grp-dlg);
+}
+/* Settings: each group's caption is the band, and the setting under it is the box (pulled up over
+   the gap of the list it sits in: 0.3rem in the player's settings, 2px in the sheet). */
+.menu-settings .setting-group { margin: 0.35rem 0 0; border: 1px solid var(--grp-sec-line); }
+.menu-settings .setting-group + * {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  background: var(--grp-sec-bg);
+  border: 1px solid var(--grp-sec-line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-2) var(--r-2);
+}
+.settings-panel > .setting-group + * { margin-top: -0.3rem; }
+.menu-sheet > .setting-group + * { margin-top: -2px; }
+
+/* One column as wide as the list: a long name is cut short with …, so the rows never scroll sideways
+   and each row's × stays in view. */
+.lib-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; max-height: 18rem; overflow-x: hidden; overflow-y: auto; min-width: 20rem; }
+.lib-row { display: flex; align-items: center; gap: 0.3rem; min-width: 0; border-radius: var(--r-1); }
+.lib-row > :not(.lib-open) { flex: none; }
+.lib-row.is-current { box-shadow: inset 2px 0 0 var(--accent); }
+
+.lib-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  color: var(--text-1);
+  background: none;
+  border: 0;
+  border-radius: var(--r-1);
+  cursor: pointer;
+}
+
+.lib-open:hover { background: var(--bg-hover); }
+.lib-name { min-width: 0; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-when { flex: none; font-size: var(--fs-2xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lib-sure { flex: none; color: var(--meter-clip); border-color: var(--meter-clip); }
+.lib-open { min-width: 8rem; }
+.menu-open .empty-note { padding: 0.3rem 0.4rem; }
+
+/* ---- Online play ---- */
+.online-box { position: relative; display: flex; align-items: center; gap: 0.35rem; }
+/* The button is as wide with the room's code as with "Online", and the players' marks have their
+   room kept beside it, so joining, leaving and friends coming and going move nothing (item 51). */
+.online-btn { width: var(--online-btn-w); overflow: hidden; text-overflow: ellipsis; }
+.room-chips { display: flex; gap: 0.2rem; width: var(--room-chips-w); }
+.room-chips .player { width: 1.45rem; height: 1.45rem; }
+.online-row { display: flex; align-items: center; gap: 0.4rem; margin: 0 0.2rem; }
+.menu-online .name-field { margin: 0 0.2rem; }
+.menu-online .button { min-height: 2.1rem; font-size: var(--fs-sm); }
+.menu-online .code-field { height: 2.1rem; }
+.online-outside, .online-inside { display: grid; gap: 0.15rem; }
+
+.room-code {
+  padding: 0.15rem 0.6rem;
+  font-size: 2.1rem;
+  font-weight: 750;
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--display-bg);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-2);
+}
+
+.room-players { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.45rem 0.2rem; }
+
+.player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem 0.15rem 0.4rem;
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+  border: 1px solid var(--player-color, var(--line-2));
+  border-radius: 999px;
+}
+
+.player-chip::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--player-color, var(--line-3)); }
+.player-chip.is-me { font-weight: 650; }
+
+/* A friend's mark on the track they have picked. */
+.friend-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--player-color); box-shadow: 0 0 0 1px var(--friend-ring); }
+
+/* Other players' pointers over a pane. */
+.presence-layer { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+
+.presence-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: -0.3rem 0 0 -0.3rem;
+  border-radius: 50%;
+  background: var(--player-color);
+  box-shadow: 0 0 0 2px var(--pointer-ring);
+  transition: transform 100ms linear;
+}
+
+.presence-name {
+  position: absolute;
+  left: 0.75rem;
+  top: -0.35rem;
+  padding: 0 0.3rem;
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  line-height: 1.2rem;
+  white-space: nowrap;
+  color: var(--ink-on-bright);
+  background: var(--player-color);
+  border-radius: var(--r-1);
+}
+
+/* ---- Short notes to the player ---- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 4.6rem;
+  z-index: 100;
+  transform: translateX(-50%);
+  max-width: min(38rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.9rem;
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+  background: var(--bg-panel-head);
+  border: 1px solid var(--line-3);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+
+.toast.is-error { border-color: var(--meter-clip); }
+
+/* ---- The title screen: playing together ---- */
+.title-together { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
+.title .text-field { height: 2.9rem; font-size: var(--fs-md); }
+.title .code-field { width: 6.4rem; }
+.title-or { color: var(--text-3); font-size: var(--fs-sm); }
+/* Room for three lines of what online play has to say, so a long note never moves the buttons above
+   (the screen is centred: anything that grows here would move everything, item 51). */
+.title-online { margin: 0; min-height: var(--title-note-h); line-height: 1.4; color: var(--text-2); max-width: 36rem; }
+.title-online.is-error { color: var(--meter-clip); }
+
+/* ---- Play mode tabs: the selected tab is what Play starts next; a dot marks what plays now ---- */
+.topbar [role='tablist'] [data-group='playMode'] { position: relative; }
+.topbar [data-group='playMode'].is-playing::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--meter-low);
+  box-shadow: 0 0 0.25rem var(--meter-low);
+}
+
+/* ---- Batch 6: the shortcut help screen (view/helpScreen.js; theme values help-*) ----
+   The look of the Browser's sections (item 84): each window a shaded box with a caption band, every
+   second line a touch lighter; keys as small caps. The card keeps one size while the search narrows it. */
+.menu-item-key { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; }
+.menu-key { font-size: var(--fs-2xs); color: var(--text-3); }
+.agree-card.help-card {
+  width: min(100%, var(--help-w));
+  height: min(calc(100vh - 2rem), var(--help-h));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.8rem 0.9rem 0.6rem;
+  overflow: hidden;
+}
+.help-head { display: flex; align-items: center; gap: 0.8rem; }
+.help-title { flex: none; }
+.help-search { flex: 1; min-width: 6rem; max-width: 26rem; height: 1.9rem; }
+.help-close { margin-left: auto; flex: none; }
+/* The body scrolls; the columns inside it grow downwards (a column box with a fixed height would
+   overflow sideways instead). */
+.help-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.4rem;
+  background: var(--browser-bg);
+  border-radius: var(--r-2);
+}
+.help-cols { columns: var(--help-col-w); column-gap: var(--browser-sec-gap); }
+.help-sec {
+  break-inside: avoid;
+  display: grid;
+  gap: 1px;
+  margin: 0 0 var(--browser-sec-gap);
+  padding: 0 0.2rem 0.3rem;
+  background: var(--browser-sec-bg);
+  border: 1px solid var(--browser-sec-line);
+  border-radius: var(--r-2);
+}
+.help-sec[hidden], .help-row[hidden], .help-sub[hidden], .help-none[hidden] { display: none; }
+.help-sec-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--browser-head-h);
+  margin: 0 -0.2rem 0.1rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--browser-head-bg);
+  border-bottom: 1px solid var(--browser-head-line);
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  box-shadow: inset var(--browser-stripe-w) 0 0 var(--accent-dim);
+}
+.help-sec-name { font-size: var(--fs-xs); font-weight: 650; letter-spacing: var(--track); text-transform: uppercase; color: var(--browser-head-text); }
+.help-sec-caption { font-size: var(--fs-2xs); color: var(--browser-sub-text); }
+.help-sub { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0.1rem; padding: 0 0.3rem; font-size: var(--fs-2xs); color: var(--browser-sub-text); }
+.help-sub::after { content: ''; flex: 1; height: 1px; background: var(--browser-sub-line); }
+.help-row { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0.3rem; border-radius: var(--r-1); font-size: var(--fs-xs); line-height: 1.35; }
+.help-row.is-alt { background: var(--browser-row-alt); }
+.help-keys { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem; max-width: 55%; }
+.help-row-key .help-what { flex: 1; min-width: 0; color: var(--browser-row-text); }
+.help-combo { display: inline-flex; align-items: baseline; gap: 0.1rem; white-space: nowrap; }
+.help-key {
+  display: inline-block;
+  min-width: 1.3em;
+  padding: 0 0.3em;
+  font: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--help-key-text);
+  background: var(--help-key-bg);
+  border: 1px solid var(--help-key-line);
+  border-bottom-width: 2px;
+  border-radius: var(--r-1);
+}
+.help-plus, .help-or { font-size: var(--fs-2xs); color: var(--text-3); }
+.help-row-mouse { flex-direction: column; gap: 0.05rem; }
+.help-name { color: var(--help-name-text); font-weight: 600; }
+.help-how { color: var(--browser-row-text); }
+.help-none { margin: 1rem 0; text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+.help-foot { margin: 0; font-size: var(--fs-2xs); color: var(--text-3); }
+/* The PC piano as two small keyboards: white keys in a row, black keys raised on the line between two
+   white keys (--at: how many white keys lie before it). Fixed sizes (theme values help-piano-*). */
+.help-row-piano { flex-direction: column; align-items: stretch; gap: 0.3rem; padding-bottom: 0.4rem; }
+.help-piano-head { display: flex; flex-direction: column; gap: 0.05rem; }
+.help-piano {
+  position: relative;
+  flex: none;
+  width: calc(var(--whites, 10) * var(--help-piano-key-w) + 1px);
+  height: var(--help-piano-key-h);
+}
+.help-pkey { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; box-sizing: border-box; line-height: 1.1; }
+.help-pkey-white {
+  left: calc(var(--at) * var(--help-piano-key-w));
+  width: calc(var(--help-piano-key-w) + 1px);
+  height: var(--help-piano-key-h);
+  padding-bottom: 0.2rem;
+  background: var(--help-piano-white);
+  border: 1px solid var(--help-piano-white-line);
+  border-radius: 0 0 var(--r-1) var(--r-1);
+  color: var(--help-piano-white-text);
+}
+.help-pkey-black {
+  z-index: 1;
+  left: calc(var(--at) * var(--help-piano-key-w) - var(--help-piano-key-w) * 0.3);
+  width: calc(var(--help-piano-key-w) * 0.6);
+  height: calc(var(--help-piano-key-h) * 0.55);
+  padding-bottom: 0.15rem;
+  background: var(--help-piano-black);
+  border-radius: 0 0 var(--r-1) var(--r-1);
+  color: var(--help-piano-black-text);
+}
+.help-pkey-letter { font-size: var(--fs-xs); font-weight: 650; }
+.help-pkey-note { font-size: var(--fs-2xs); color: var(--help-piano-note-text); }
+.help-pkey-white.is-c .help-pkey-note { color: var(--help-piano-c); font-weight: 700; }

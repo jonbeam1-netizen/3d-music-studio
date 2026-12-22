@@ -1,0 +1,2 @@
+# The copy must stay byte for byte: git may not change its line endings.
+wavehouse/** -text

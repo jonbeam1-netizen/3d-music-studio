@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Music Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ui/style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The studio"></canvas>
+<div id="ui"></div>
+<div id="first">
+  <h1>3D Music Studio</h1>
+  <!-- Both go up with every publish. Shown here and at the bottom of the help page. -->
+  <p id="version">Play test 0.001, 21 December 2026</p>
+  <div class="bar"><i></i></div>
+  <p class="line">Opening the door</p>
+  <div class="how"></div>
+</div>
+<script>
+// The door: if a file does not come or loading stands still, the player gets a second try by itself, then a plain message.
+(function () {
+  var first = document.getElementById('first'), line = first.querySelector('.line'), seen = Date.now(), moved = false, open = false, KEY = 'studio3d.tries', tries = 0, box = null;
+  try { tries = +sessionStorage.getItem(KEY) || 0; } catch (e) { tries = 9; }
+  function again(auto) { try { sessionStorage.setItem(KEY, auto ? tries + 1 : 0); } catch (e) { /* private window */ } location.reload(); }
+  function say(text, small) {
+    if (open) return; if (!box) { box = document.createElement('div'); box.className = 'trouble'; first.insertBefore(box, first.querySelector('.how')); }
+    box.innerHTML = '<p></p><button type="button">Try again</button><small></small>'; box.children[0].textContent = text; box.children[2].textContent = small || '';
+    box.children[1].onclick = function (e) { e.stopPropagation(); again(false); };
+  }
+  function broken(small) {
+    if (open || box) return; if (/WebGL/i.test(small)) return say('This browser cannot draw 3D pictures right now. Try another browser, or switch on "graphics acceleration" in its settings.', small);
+    if (tries < 2) setTimeout(function () { again(true); }, 500 + 1000 * tries); else say('The studio could not open. Most of the time that is the internet having a hiccup. Nothing you made is lost.', small);
+  }
+  window.__door = {
+    files: function () { broken('A file did not arrive.'); },
+    seen: function () { seen = Date.now(); moved = true; if (box) { box.remove(); box = null; } },
+    open: function () { open = true; clearInterval(watch); if (box) box.remove(); try { sessionStorage.removeItem(KEY); } catch (e) { /* private window */ } }
+  };
+  addEventListener('error', function (e) { if (e.message) broken(String(e.message)); }); addEventListener('unhandledrejection', function (e) { broken(String((e.reason && e.reason.message) || e.reason)); });
+  var watch = setInterval(function () {
+    if (document.hidden) { seen = Date.now(); return; } var wait = Date.now() - seen;
+    if (!moved && wait > 15000 && tries < 1) again(true); else if (wait > 25000 && !box) say('This takes longer than usual. It may still open by itself.', 'It stopped at: ' + line.textContent);
+  }, 1000);
+})();
+</script>
+<script type="module" src="main.js" onerror="__door.files()"></script>
+</body>
+</html>

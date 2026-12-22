@@ -117,18 +117,19 @@ export class DeskClock extends Clock {
   /** Plan anew from here. jump: the song is somewhere else now; the first step is the next one that can be hit exactly. */
   follow(now, jump) {
     const s = this.song; if (!this.running || s.waiting) return; if (s.b > s.a && s.floor >= s.b) s.floor = -Infinity; // the song has become shorter than the place it was sent to
-    if (!jump && this.next !== null) { // the same place in the song, only a little sooner or later
+    const gone = (n) => s.b > s.a && n >= s.b, past = gone(this.songStep) || this.soon.some((q) => q.time > now && gone(q.step)); // planned beyond the end of a loop that has just become shorter
+    if (!jump && !past && this.next !== null) { // the same place in the song, only a little sooner or later
       const t = this.when(this.songStep, now, this.next); if (Math.abs(t - this.next) <= NEAR || !this.soon.some((q) => q.time > now)) { if (t > now - 1e-6 || t > this.next - NEAR) { this.next = t; return; } }
     }
     this.position(); const heard = this.at, due = this.soon.find((q) => q.time > now); this.forget(now); // due: planned, but not heard yet
     let step = Math.ceil(Math.max(this.at_(now) + (jump ? this.reach * s.rate : 0), s.floor ?? -Infinity) - 1e-6);
     if (s.b > s.a && step >= s.b) step = s.a + mod(step - s.a, s.b - s.a);
     const same = (n) => heard && heard.n % BAR === mod(n - s.phase, BAR) && Math.abs(heard.time - this.when(n, now, heard.time)) < (jump ? 0.06 : heard.len * 0.6);
-    if (!jump && due && due.step !== step && this.when(due.step, now, now) > now - LATE) step = due.step; // just past by the new reckoning, and nobody played it
+    if (!jump && due && !gone(due.step) && due.step !== step && this.when(due.step, now, now) > now - LATE) step = due.step; // just past by the new reckoning, and nobody played it
     if (same(step)) step = this.after(step); // that beat was heard already
     this.songStep = step; this.next = this.when(step, now, now + (jump ? 0 : 0.5 / s.rate)); this.line(heard ? heard.n + 1 : 0, true, !heard); this.room?.align(!heard);
   }
-  after(step) { const s = this.song; step++; return s.b > s.a && step === s.b ? s.a : step; }
+  after(step) { const s = this.song; step++; return s.b > s.a && step >= s.b ? s.a : step; }
   /** Our own count goes only up, and its place in the bar is always that of the song. fresh: planned anew, so machines that
       wait get the next bar; else a loop that skips a bar line lets them in where it goes round. */
   line(least, fresh, first) {

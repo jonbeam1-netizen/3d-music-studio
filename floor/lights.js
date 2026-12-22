@@ -10,6 +10,8 @@ export class Lights {
   step(tile, vel, kind, c, at, trail, wait = 0) {
     if (at) this.tiles.print(at.x, at.z, at.yaw, at.side, c, 0.8 + 3.2 * trail); if (wait > 0.03) { this.later.push({ t: wait, tile, vel, kind, c, at }); this.touch(tile, c, 0.5); return; } this.sound(tile, vel, kind, c, at);
   }
+  /** Nothing that was still to come lights up any more. */
+  quiet() { this.later.length = 0; }
   touch(tile, c, k) { for (let i = 0; i < 3; i++) this.glow[tile * 3 + i] = Math.max(this.glow[tile * 3 + i], c[i] * k); }
   sound(tile, vel, kind, c, at) {
     this.touch(tile, c, 1.1 + 1.5 * vel); this.hot[tile] = Math.max(this.hot[tile], 0.35 + 0.95 * vel * vel); const [x, z] = at ? [at.x, at.z] : middle(tile);

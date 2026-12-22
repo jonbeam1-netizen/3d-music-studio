@@ -44,7 +44,7 @@ export class Together {
    */
   constructor({ crew, clock, context, ear = new Ear(context) }) {
     Object.assign(this, { crew, clock, ear }); this.time = new RoomTime(); /** what was said last about the beat */ this.word = null; this.rev = 0; this.turns = clock.turns; this.turnedAt = -1e9; this.fresh = 0; this.mail = []; this.nextAsk = 0; this.asks = 0; this.nextWord = 0; this.nextLean = 0; this.wild = 0; this.ran = false;
-    /** who else has something running: id -> true */ this.busy = new Map(); this.trips = new Map(); this.held = null; this.role = 'none'; this.host = null; /** the room's count of steps, also while no machine runs here: { n, ms } */ this.steps = null; /** ms beside the host at the last look */ this.beside = null; this.moves = 0; this.slips = ''; clock.room = this; crew.onBeat = (link, m) => this.receive(link, m);
+    /** who else has something running: id -> true */ this.busy = new Map(); /** the newest word of each friend about that */ this.said = new Map(); this.trips = new Map(); this.held = null; this.role = 'none'; this.host = null; /** the room's count of steps, also while no machine runs here: { n, ms } */ this.steps = null; /** ms beside the host at the last look */ this.beside = null; this.moves = 0; this.slips = ''; clock.room = this; crew.onBeat = (link, m) => this.receive(link, m);
   }
   dispose() { if (this.clock.room === this) { this.clock.room = null; this.clock.lean(0); } this.crew.onBeat = null; }
   get on() { return this.role !== 'none'; }
@@ -57,8 +57,8 @@ export class Together {
   /** About 40 times a second; the clock calls it. */
   tick() {
     const now = this.now(), c = this.clock, { role } = this.crew; this.ear.listen();
-    if (role !== this.role) { const was = this.role; this.role = role; this.mail = []; this.busy.clear(); this.trips.clear(); this.asks = 0; this.nextAsk = 0; this.held = null; this.time.forget(); if (role === 'none') { this.word = null; c.lean(0); return; } if (role === 'host') { c.lean(0); if (was === 'none') this.time.off = 0; c.loosen(); this.rev++; this.say(now); } else if (was === 'none') { this.word = null; this.rev = 0; this.fresh = now + 6000; } }
-    if (role === 'none') return; this.steps = this.counted(now) || this.steps; for (const id of [...this.busy.keys()]) if (!this.crew.players.has(id)) { this.busy.delete(id); this.trips.delete(id); }
+    if (role !== this.role) { const was = this.role; this.role = role; this.mail = []; this.busy.clear(); this.said.clear(); this.trips.clear(); this.asks = 0; this.nextAsk = 0; this.held = null; this.time.forget(); if (role === 'none') { this.word = null; c.lean(0); return; } if (role === 'host') { c.lean(0); if (was === 'none') this.time.off = 0; c.loosen(); this.rev++; this.say(now); } else if (was === 'none') { this.word = null; this.rev = 0; this.fresh = now + 6000; } }
+    if (role === 'none') return; this.steps = this.counted(now) || this.steps; for (const id of [...this.busy.keys()]) if (!this.crew.players.has(id)) { this.busy.delete(id); this.trips.delete(id); this.said.delete(id); }
     const host = [...this.crew.players.values()].find((p) => p.host)?.id; if (role === 'guest' && host && host !== this.host) { if (this.host) { this.time.forget(); this.asks = 0; } this.host = host; } // the new host's clock goes on where the old one was
     if (this.ran !== c.running) { this.ran = c.running; this.nextAsk = 0; if (role === 'host') this.say(now); }
     this.mail = this.mail.filter((x) => { if (x.at > now) return true; this.post(x.free); return false; });
@@ -79,12 +79,12 @@ export class Together {
   }
   receive(link, m) {
     const host = this.role === 'host', now = this.now();
-    if (m.k === 'when') { if (!host || !Number.isFinite(m.a)) return; this.crew.send(link, { k: 'then', f: this.crew.id, a: m.a, t: this.room(now) }); if (Number.isFinite(m.t)) this.trips.set(m.f, Math.min(600, m.t)); if (!!this.busy.get(m.f) !== !!m.u) { this.busy.set(m.f, !!m.u); this.nextWord = 0; } return; }
+    if (m.k === 'when') { if (!host || !Number.isFinite(m.a)) return; this.crew.send(link, { k: 'then', f: this.crew.id, a: m.a, t: this.room(now) }); if (Number.isFinite(m.t)) this.trips.set(m.f, Math.min(600, m.t)); const said = this.said.get(m.f); if (said && (m.a <= said.a || (!m.u && now < said.sure))) return; this.said.set(m.f, { a: m.a, sure: 0 }); /* older than what we know */ if (!!this.busy.get(m.f) !== !!m.u) { this.busy.set(m.f, !!m.u); this.nextWord = 0; } return; }
     if (m.k === 'then') { if (!host) this.time.hear(m.a, m.t, now); return; }
     if (!Number.isSafeInteger(m.r) || m.r < 0 || m.r > 1e9 || typeof m.by !== 'string' || !Number.isFinite(m.t) || (m.y && !(Number.isFinite(m.s) && Math.abs(m.s) < 1e9 && m.v >= 20 && m.v <= 400)) || (host && m.y !== 'free')) return;
     if (Array.isArray(m.u)) this.others = m.u; const by = this.by || '', w = this.word;
     if (host) { if (m.r < this.rev || (m.r === this.rev && m.by <= by) || Math.abs(m.t - this.room(now)) > 3000) return; if (this.clock.song && !this.clock.song.free) { this.rev = m.r + 1; this.by = this.crew.id; if (!this.clock.song.waiting) this.say(now); return; } // the song has begun meanwhile, and it counts
-    this.rev = m.r; this.by = m.by; this.word = m; this.busy.set(m.f, true); this.clock.ride(this.step(m, now), this.ear.sound(now)); this.turns = this.clock.turns; this.say(now); return; } // a friend starts the first beat: the host takes it over exactly and says it from now on
+    this.rev = m.r; this.by = m.by; this.word = m; this.busy.set(m.f, true); this.said.set(m.f, { a: this.said.get(m.f)?.a ?? -Infinity, sure: now + 1000 }); this.clock.ride(this.step(m, now), this.ear.sound(now)); this.turns = this.clock.turns; this.say(now); return; } // a friend starts the first beat: the host takes it over exactly and says it from now on
     if (w && (m.r < w.r || (m.r === w.r && (m.by < w.by || (m.by === w.by && m.t <= w.t))))) { if (m.r === w.r && m.by === w.by) return; this.refused ||= now; if (now - this.refused < 1200) return; } this.refused = 0; // the host is right in the end
     if (!w || w.r !== m.r || w.by !== m.by) this.since = now; this.word = m; if (this.held) this.release(now); if (this.clock.song?.waiting && this.clock.song.free) this.follow(now);
   }

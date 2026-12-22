@@ -14,23 +14,24 @@ import { Voice } from '../tables/voice.js';
 import { SEATS, turn } from '../tables/station.js';
 import { BOWL, CENTER, CONTROLS, CTRL, CUSHION, PLATE, R, SHOW, STAND, TOP } from './plan.js';
 import { BEST, BREATH, COLORS, GEAR, K, LOOKS, NOTE, SOUNDS, SPEC, STICKS, breathe, rubs, soundFields, speedWord, wavesOf } from './sets.js';
-import { Rest, Words, knob, layStick, plateGeo, stickParts } from '../tables/parts.js';
+import { Words, knob, layStick, plateGeo, stickParts } from '../tables/parts.js';
 import { WATER, body, bowlSet, print, ripples, water } from './shapes.js';
 
 export const info = { id: 'bowls', name: 'Singing Bowls', short: 'Four singing bowls' };
 const M = new T.Matrix4(), C = new T.Color();
 const KEYS = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 }, KEEPS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }, REST = [0.232, 0.553], GRIP = 0.052; // where a stick lies on the diagonal: tip and end; how far the head stands off the rim
-const VIEWS = { bowls: { eye: [0, 1.75, 0.575], look: [0, 0.735, 0.105], fov: 44 }, plate: { eye: [0, 1.65, 0.575], look: [0, 0.735, 0.425], fov: 37 } };
+/** One view from the seat, and it stands still: all four bowls and the whole own plate, above the line with the keys. */
+const VIEW = { eye: [0, 1.62, 0.77], look: [0, 0.735, 0.215], fov: 45 };
 const num = (v, a) => (Number.isFinite(v) ? clamp(v, -a, a) : 0), OPEN = ['volume'];
 
 export class Bowls {
   constructor({ materials }) {
-    this.info = info; this.radius = R; this.stand = STAND; this.group = new T.Group(); this.view = { ...VIEWS.bowls, eye: [...VIEWS.bowls.eye], look: [...VIEWS.bowls.look] }; this.near = 0; this.time = 0; this.seat = -1; this.sound = null; this.level = 2;
+    this.info = info; this.radius = R; this.stand = STAND; this.group = new T.Group(); this.view = VIEW; this.time = 0; this.seat = -1; this.sound = null; this.level = 2;
     this.state = new Shared(SPEC, { events: { tap: (d) => (Array.isArray(d) && Number.isInteger(d[0]) && d[0] >= 0 && d[0] < 4 ? [d[0], clamp(num(d[1], 1), 0.05, 1), clamp(num(d[2], 1), 0, 1), num(d[3], 9)] : undefined), hush: (d) => (Number.isInteger(d) && d >= -1 && d < 4 ? d : undefined) },
       cleanHand: (h) => ({ b: Number.isInteger(h.b) && h.b >= 0 && h.b < 4 ? h.b : -1, a: num(h.a, 9), s: num(h.s, 9), p: [0, 1, 2].map((i) => num(h.p?.[i], 2)), q: Number.isInteger(h.q) && h.q >= 0 && h.q < 4 ? h.q : -1, c: CTRL[h.c] ? h.c : null }) });
     this.state.onChange = (fields) => this.changed(fields); this.state.onEvent = (name, d, w, ago) => this.event(name, d, w, ago);
     this.glow = new BowlGlow(); this.b = [0, 1, 2, 3].map(() => ({ hum: 0, struck: 9, hard: 0, phase: Math.random(), at: 0, turns: 0, last: BEST, hand: 0, light: 0, run: 0, bead: 0, sent: 0, sentHand: 0, wave: 0 }));
-    /** what every robot at the table does; the key is a friend, or 'me' */ this.players = new Map(); this.mouse = { in: false, at: null, over: null, zone: null, p: null, since: 0 }; this.rest = new Rest(); this.hold = null; this.pressed = new Map(); this.sweep = 0;
+    /** what every robot at the table does; the key is a friend, or 'me' */ this.players = new Map(); this.mouse = { in: false, at: null, over: null, zone: null, p: null, since: 0 }; this.hold = null; this.pressed = new Map(); this.sweep = 0;
     this.group.add(this.body = body(materials)); this.sets = new Map(); this.build(); this.changed([...this.state.f.keys()]);
   }
   // ==== what it is made of ====
@@ -91,7 +92,7 @@ export class Bowls {
   }
   pointer(type, ray, e) {
     const m = this.mouse; if (type === 'out') { m.in = false; m.over = null; return null; } if (type === 'cancel') { this.release(); return null; }
-    if (ray) { m.in = true; m.p = this.at(ray, this.rim); const f = this.rest.over(e, this.find(ray), this.near, (q) => q.c); if ((f?.c?.id ?? f?.bowl) !== (m.over?.c?.id ?? m.over?.bowl) || f?.zone !== m.over?.zone) m.since = this.time; m.over = f; m.ray = { o: ray.origin.toArray(), d: ray.direction.toArray() }; }
+    if (ray) { m.in = true; m.p = this.at(ray, this.rim); const f = this.find(ray); if ((f?.c?.id ?? f?.bowl) !== (m.over?.c?.id ?? m.over?.bowl) || f?.zone !== m.over?.zone) m.since = this.time; m.over = f; m.ray = { o: ray.origin.toArray(), d: ray.direction.toArray() }; }
     if (type === 'wheel') { const f = m.over, id = f?.c?.kind === 'knob' ? f.c.id : f?.bowl !== undefined ? 'water' + (f.bowl + 1) : null; if (id) { const k = K[id] || BREATH; this.turn(id, this.state.get(id) - clamp(e.delta, -120, 120) / 120 * 0.05 * (k.max - k.min), true); } return null; }
     const H = this.hold; if (type === 'hover') return m.over; if (type === 'down') { this.press(m.over, e); return this.hold; } if (type === 'up') { this.release(); return null; } if (!H) return null;
     if (H.kind === 'rub' && m.p) { const p = this.ours(m.p), x = p[0] - CENTER[H.i][0], z = p[2] - CENTER[H.i][1]; if (Math.hypot(x, z) > BOWL[H.i] * 0.16) { const a = Math.atan2(x, z), d = wrapAngle(a - H.a); H.a = a; H.sum += d; H.way += Math.abs(d); } }
@@ -131,7 +132,7 @@ export class Bowls {
     if (c.kind === 'show') return { label: c.name, value: c.id === 'sound' ? (S.get('sound') < 0 ? 'My own' : SOUNDS[S.get('sound')].name) : k.steps[S.get(c.id)], tip: c.tip }; if (c.bowl !== undefined) return { label: c.name, value: S.get(c.id) ? 'on' : 'off', tip: c.tip }; return { label: c.name, value: '', tip: c.tip };
   }
   see() { const rim = this.rim, pts = [[0, TOP, 0], [0, PLATE.y, 0.41], [-0.32, PLATE.y, 0.44], [0.32, PLATE.y, 0.44], [0, PLATE.y, 0.56]]; for (const [x, z] of CENTER) pts.push([x, rim, z]); const H = this.hold, m = this.mouse; return { see: pts, mouse: H?.kind === 'rub' ? this.mine([CENTER[H.i][0], rim, CENTER[H.i][1]]) : m.in && m.over ? m.over.p : null }; }
-  sit(s) { if (s === this.seat) return; if (s < 0) { this.letGo(); this.state.hand(null); this.players.delete('me'); } this.seat = s; this.near = 0; }
+  sit(s) { if (s === this.seat) return; if (s < 0) { this.letGo(); this.state.hand(null); this.players.delete('me'); } this.seat = s; }
   get running() { return this.b.some((b, i) => this.state.get('keep' + (i + 1)) > 0); }
   stop() { if (this.running || this.b.some((b) => b.hum > 0.01)) this.quiet(); }
   quality(l) { this.level = l; }
@@ -143,9 +144,9 @@ export class Bowls {
   contact(i, a, up = 0, off = GRIP * 0.24) { const r = BOWL[i] + off; return [CENTER[i][0] + Math.sin(a) * r, this.rim + 0.004 + up, CENTER[i][1] + Math.cos(a) * r]; }
   /** The hands of the robot on seat s, as seen from there; who: a friend, or null = me. Also where its stick is. */
   hands(s, who, dt) {
-    const pl = this.player(who || 'me'), st = this.seats[s], L = this.left[s], back = (p) => turn(p, -SEATS[s]); st.live = 2; const aside = !who && this.near > 0.4 && !this.hold?.i; let tip;
+    const pl = this.player(who || 'me'), st = this.seats[s], L = this.left[s], back = (p) => turn(p, -SEATS[s]); st.live = 2; const aside = !who && this.mouse.in && !!(this.mouse.over?.c || this.mouse.over?.plate) && this.hold?.i === undefined; let tip;
     if (who) { const h = this.state.hands.get(who)?.v; if (h) { const same = pl.b === h.b && pl.rub; pl.rub = h.b >= 0 && h.q < 0; pl.s = h.s; if (pl.rub) { pl.a = same ? pl.a + h.s * TAU * dt + wrapAngle(h.a - pl.a) * (1 - Math.exp(-7 * dt)) : h.a; pl.b = h.b; } else pl.at = h.p; pl.q = h.q; if (h.c && h.c !== pl.c) { const c = CTRL[h.c]; L.aim(L.L, [c.x, PLATE.y + 0.012, c.z]); L.L.tap = 1; L.L.busy = 0.9; } pl.c = h.c; } else { pl.rub = false; pl.at = null; pl.q = -1; pl.c = null; } }
-    else { const H = this.hold, m = this.mouse; pl.rub = H?.kind === 'rub'; if (pl.rub) { pl.b = H.i; pl.a = H.a; pl.s = H.v; } pl.q = H?.kind === 'hand' ? H.i : -1; const p = m.in && m.p && this.near < 0.5 && !(m.over?.c) ? this.ours([m.p[0], this.rim + 0.045, m.p[2]]) : null; pl.at = p && Math.hypot(p[0], p[2]) < 0.42 ? p : null; if (this.time - (this.touched ?? -9) > 0.8 && H?.kind !== 'turn') pl.c = null; if (H?.kind === 'turn') { L.L.goal = [H.c.x - 0.004, PLATE.y + 0.030, H.c.z + 0.006]; L.L.busy = 0.5; L.quiet = 0; } }
+    else { const H = this.hold, m = this.mouse; pl.rub = H?.kind === 'rub'; if (pl.rub) { pl.b = H.i; pl.a = H.a; pl.s = H.v; } pl.q = H?.kind === 'hand' ? H.i : -1; const p = m.in && m.p && !m.over?.c && !m.over?.plate ? this.ours([m.p[0], this.rim + 0.045, m.p[2]]) : null; pl.at = p && Math.hypot(p[0], p[2]) < 0.42 ? p : null; if (this.time - (this.touched ?? -9) > 0.8 && H?.kind !== 'turn') pl.c = null; if (H?.kind === 'turn') { L.L.goal = [H.c.x - 0.004, PLATE.y + 0.030, H.c.z + 0.006]; L.L.busy = 0.5; L.quiet = 0; } }
     pl.dip = Math.max(0, pl.dip - dt * 3.4); const hit = pl.dip > 0 && !pl.rub ? Math.sin(Math.min(1, (1 - pl.dip) * 1.15 + 0.25) * Math.PI) : 0;
     if (pl.rub) tip = this.contact(pl.b, pl.a, -0.008); else if (pl.dip > 0) tip = this.contact(pl.b, pl.a, 0.012 + 0.075 * (1 - Math.max(0, 1 - Math.abs(pl.dip - 0.86) * 8)) * (0.4 + hit)); else tip = pl.at || turn(aside ? [0.44, this.rim + 0.13, 0.22] : [0.215, this.rim + 0.10, 0.30], SEATS[s]);
     tip = back(tip); const k = pl.rub ? 30 : pl.dip > 0 ? 34 : 12, T_ = st.tip ||= [...tip]; for (let i = 0; i < 3; i++) T_[i] = damp(T_[i], tip[i], k, dt);
@@ -172,7 +173,7 @@ export class Bowls {
   update(dt, { seat, away, seen, taken }) {
     const H = this.hold; if (H?.kind === 'rub' && Math.abs(H.sum) > 0.001) H.dir = Math.sign(H.sum); this.idle(dt); this.state.update(dt); for (const w of this.players.keys()) if (w !== 'me' && ![...(taken?.values() || [])].includes(w)) this.players.delete(w);
     // the view leans to the plate while the mouse is there
-    if (seat >= 0) { const m = this.mouse, f = m.over, on = m.in && f ? (f.c || f.plate ? 1 : f.bowl !== undefined ? 0 : null) : null; if (!H && on !== null && on !== this.goal && this.time - m.since > 0.22) this.goal = on; if (H?.kind === 'rub') this.goal = 0; this.near = damp(this.near, this.goal || 0, 4.2, dt); const a = VIEWS.bowls, b = VIEWS.plate, k = this.near; for (let i = 0; i < 3; i++) { this.view.eye[i] = lerp(a.eye[i], b.eye[i], k); this.view.look[i] = lerp(a.look[i], b.look[i], k); } this.view.fov = lerp(a.fov, b.fov, k); } else this.goal = 0;
+
     if (!seen) return; this.draw(dt, away);
   }
   draw(dt, away) {

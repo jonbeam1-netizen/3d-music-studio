@@ -113,7 +113,7 @@ export class BigScreen {
   }
   /** No song on the desk. */
   drawRest(g) {
-    const s = this.desk?.state, [a, b] = s === 'broken' ? ['The desk did not start', 'Sit down at it to try again'] : s === 'ready' ? ['The desk is free', 'Sit down and start a song'] : ['The desk is waking up', ''];
+    const s = this.desk?.state, [a, b] = s === 'broken' ? ['The desk did not start', 'Sit down at it to try again'] : s === 'ready' ? ['No song yet', 'Sit down and start one, up to four at once'] : ['The desk is waking up', ''];
     g.fillStyle = C.bg; g.fillRect(0, 0, W, H); this.text(g, a, W / 2, 290, 72, C.ink, 'center'); this.text(g, b, W / 2, 356, 40, C.soft, 'center', 500);
     for (let i = 0; i < 16; i++) this.box(g, 192 + i * 40 + (i >> 2) * 4 - 6, 440, 32, 32, 7, i % 4 ? C.cell : TRACK[(i / 4) * 3]);
   }

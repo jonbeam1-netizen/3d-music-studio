@@ -77,9 +77,10 @@ setMood(room, scene, P); const notes = signs(spots.list, scene);
 const stations = new Stations(); stations.add({ id: 'spots', places: spots.list }, room.solids);
 const fxBoard = stations.add(boardStation({ scene: room.group, room, clock, sound, spots, moved: (p) => shadows.touch(p) }), room.solids);
 stations.add(scopeStation({ scene: room.group, room }), room.solids);
-const cableWall = stations.add(wallStation({ scene, room, clock, color: () => P.color, moved: (p) => shadows.touch(p), friends: () => crew }), room.solids); // the giant cable synth, four places, all at once
+let crew = null; // the friends, below
+const cableWall = stations.add(wallStation({ scene, room, clock, color: () => crew?.color ?? P.color, moved: (p) => shadows.touch(p), friends: () => crew }), room.solids); // the giant cable synth, four places, all at once
 stations.add(bowlStation({ scene, room, friends: () => crew }), room.solids); // the singing bowls, four seats, all at once
-const lightFloor = stations.add(floorStation({ scene, room, clock, robot, color: () => P.color, friends: () => crew }), room.solids); // the floor of lights: walk onto it and it plays
+const lightFloor = stations.add(floorStation({ scene, room, clock, robot, color: () => crew?.color ?? P.color, friends: () => crew }), room.solids); // the floor of lights: walk onto it and it plays
 stations.add(diceStation({ scene, room, clock, friends: () => crew }), room.solids); // the dice orchestra, four seats, all at once
 const meter = new Meter();
 function loudnessPanel(on = !loud.open) { if (on) { wake(); ui.open(false); } loud.show(on); }
@@ -87,6 +88,7 @@ const bigDesk = stations.add(deskStation({ scene: room.group, camera, sound, clo
   ready: (inside) => crew?.ready(inside), test: asked.get('line') === 'test' ? { Peer: parent.__Peer } : undefined, // a stand-in for the internet, for tests with four pages in one
   covered: (v) => { covered = v; last = 0; if (v) { letGo(); loud.show(false); ui.open(false); } }, left: () => { if (spot?.id === 'desk') leave(); view.focus({ preventScroll: true }); } }), room.solids);
 const mixing = stations.add(mixerStation({ scene: room.group, room, camera, sound, spots, meter, fx: fxBoard }), room.solids);
+{ const on = () => stations.places.filter((p) => p.id !== 'desk' && p.gear.running); bigDesk.desk.machines = { list: () => on().map((p) => p.gear.plays || p.gear.name), stop: () => { for (const p of on()) if (p.fixed) p.gear.stop(); else stopSpot(p); } }; } // the strip above the desk
 const openDesk = () => { if (using) leave(); bigDesk.open(); };
 const picture = new Picture({ renderer, scene, camera, room, robots, want: P, kept: settings.kept && Date.now() - (settings.kept.when || 0) > 864e5 ? { ...settings.kept, top: 2 } : settings.kept, learned: (k) => { settings.kept = { ...k, when: Date.now() }; settings.save(); } }), { shadows, post } = picture, want = P;
 for (const p of stations.places) if (p.fixed && p.holder && !p.own) picture.detail.machine(p.holder, p.place); // fewer triangles for what is far away
@@ -94,7 +96,7 @@ picture.machines(stations.places);
 const follow = new FollowCamera(camera, room.solids); follow.yaw = 0.38; follow.pitch = 0.2;
 
 // ---- walking or at a machine ----
-let into = null, crew = null, spot = null, using = null, near = null, came = false; // the spot in use, its gear, the spot within reach
+let into = null, spot = null, using = null, near = null, came = false; // the spot in use, its gear, the spot within reach
 const world = (s, p) => s.holder.localToWorld(new T.Vector3(...p)), turned = (s, d) => new T.Vector3(...d).transformDirection(s.holder.matrixWorld);
 function use(s) {
   if (using || !s) return; if (s.enter) { s.enter(); return; } if (!s.fixed) spots.finish(s); spot = s; using = s.gear; came = false; keys.clear();
@@ -116,7 +118,7 @@ function clearTheWay(dt) {
   const c = using && follow.mix > 0.6 ? hold?.control || mouse.over : null; looks.see = using ? free(spot) : null; looks.mouse = c ? centre(using, c, pointed) : null; if (using?.sight) { const q = using.sight(); looks.see = q.see; looks.mouse = follow.mix > 0.6 ? q.mouse : null; } looks.busy = !!using?.running; looks.close = using ? using.clear?.(camera.position, robot) ?? 0 : clamp((follow.squeeze - 0.45) / 0.4, 0, 1); way.update(dt, looks);
 }
 function leave() { if (!using) return; letGo(); ui.tip(null); spot = using = null; robot.goal = null; robot.pose = null; follow.leave(); ui.atGear(false); into?.at(null); loud.atGear(false); }
-function flip(dir) { if (!near || near.fixed || using) return; const g = spots.flip(near, dir); ui.say(g.info.short); }
+function flip(dir) { if (!near || near.fixed || using) return; const who = crew.at(near); if (who) { ui.say(`${who} is playing here, so the gear stays`); return; } const g = spots.flip(near, dir); ui.say(g.info.short); }
 
 // ---- stop the machines ----
 function stopSpot(s) { s.gear.stop(); s.gear.letGo(); s.awake = Math.max(s.awake, 1); sound.unqueue(s.id); }
@@ -125,7 +127,7 @@ function stopAll() { release(); for (const s of spots.list) stopSpot(s); station
 // ---- settings: what each one does ----
 const DO = {
   volume: () => sound.mixer.setWhole('volume', P.volume), // the STUDIO fader of the mixing desk and this slider are one
-   muted: () => sound.setMuted(forceMute || P.muted || resting), color: () => robot.setColor(P.color), dust: () => { room.dust.visible = P.dust; }, fps: () => { ui.fps.hidden = !P.fps; }, keys: () => ui.keysChanged(),
+   muted: () => sound.setMuted(forceMute || P.muted || resting), color: () => robot.setColor(crew?.color ?? P.color), dust: () => { room.dust.visible = P.dust; }, fps: () => { ui.fps.hidden = !P.fps; }, keys: () => ui.keysChanged(),
   mouse: () => { follow.mouse = P.mouse; }, flip: () => { follow.flip = P.flip; }, wheel: () => { follow.wheel = P.wheel; }, fov: () => { follow.fov = P.fov; }, pace: () => { follow.pace = P.pace; }, swing: () => { follow.swing = P.swing; },
 };
 for (const k of ['quality', 'sharp', 'corner', 'walkers', 'glow', 'bright', 'warm']) DO[k] = () => { if (k === 'quality') { if (P.quality === 'auto') { settings.kept = null; picture.auto.top = 2; picture.auto.rest(1.5); } tellLevel(); } picture.apply(); };
@@ -134,10 +136,10 @@ let resting = false; // another tab is in front and the player wants quiet there
 DO.sound = () => { const light = P.sound === 'light' || (P.sound === 'auto' && picture.level === 0); sound.setQuality(light ? 'light' : 'full'); ui.set.tell(P.sound === 'auto' ? `Now ${light ? 'Light' : 'Full'}. Goes with the quality of the picture` : light ? 'Fewer finishing touches, for slow computers' : 'Every finishing touch', 'sound'); };
 const tellLevel = () => { const n = ['Low', 'Medium', 'High'][picture.level] || ''; ui.set.tell(P.quality === 'auto' ? `Now ${n}. Changes by itself to stay smooth` : { low: 'For slow computers', medium: 'Good for most laptops', high: 'For strong graphics cards' }[P.quality]); };
 let page = null; // the friends' page while it is open in the settings
-const ui = new UI(document.getElementById('ui'), settings, { use: () => use(near), flip, stopAll, loudness: () => loudnessPanel(), stop: (id) => { const p = stations.places.find((q) => q.id === id); if (p.fixed) p.gear.stop(); else stopSpot(p); }, level: () => level, opened: () => letGo(), tab: (id) => { if (follow.showing = id === 'robot' && !using) follow.rest = 9; if (id !== 'friends') page = null; }, friends: (box) => { const root = document.createElement('div'); box.append(root); page = new FriendsPage(root, crew, settings); } });
+const ui = new UI(document.getElementById('ui'), settings, { use: () => use(near), flip, stopAll, loudness: () => loudnessPanel(), stop: (id) => { const p = stations.places.find((q) => q.id === id); if (p.fixed) p.gear.stop(); else stopSpot(p); }, level: () => level, opened: () => letGo(), tab: (id) => { if (follow.showing = id === 'robot' && !using) follow.rest = 9; if (id && id !== 'friends') page = null; else page?.refresh(); }, friends: (box) => { const root = document.createElement('div'); box.append(root); page = new FriendsPage(root, crew, settings); } });
 const loud = new Loudness(ui.root, meter, (on) => ui.loud.setAttribute('aria-pressed', String(on)));
 sound.mixer.watch((who, id, v) => { if (who === 'whole' && id === 'volume') settings.set('volume', Math.round(v * 100) / 100); });
-settings.on = (id) => { DO[id]?.(); if (id === 'name' || id === 'color') crew.look(); if (id === 'hear') { if (!P.hear) crew.live.silence(); crew.onChange(); } ui.set.refresh(id); };
+settings.on = (id) => { if (id === 'name' || id === 'color') crew.look(); DO[id]?.(); if (id === 'hear') { if (!P.hear) crew.live.silence(); crew.onChange(); } ui.set.refresh(id); };
 picture.onLevel = () => { tellLevel(); DO.sound(); stations.quality(picture.level); }; DO.sound(); for (const k of ['dust', 'fps', 'mouse', 'flip', 'wheel', 'fov', 'pace', 'swing']) DO[k]();
 
 // ---- into the song ----
@@ -147,12 +149,12 @@ const song = (s) => { const wall = s.id.startsWith('wall'), table = /^(bowls|dic
 async function songPanel() {
   const [{ Recorder }, { SoundTake }, { RecordPanel }] = await patient(() => Promise.all([import('./desk/record.js'), import('./desk/take.js'), import('./desk/recordPanel.js')]), { what: 'The panel for the song' }), inside = () => bigDesk.desk.inside;
   const recorder = new Recorder({ desk: inside, clock, sound, gear: (id) => spots.list.find((s) => s.id === id)?.gear, materials: room.materials }), soundTake = new SoundTake({ desk: inside, clock, context: () => sound.context });
-  into = new RecordPanel({ recorder, soundTake, openDesk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || ['floor', 'bowls', 'dice'].includes(p.id)) ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
+  into = new RecordPanel({ recorder, soundTake, openDesk, big: bigDesk.desk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || ['floor', 'bowls', 'dice'].includes(p.id)) ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
 }
 
 // ---- friends ----
 crew = new Friends({
-  desk: bigDesk.desk, settle: bigDesk.settle, spots, stations, sound, clock, settings, robot, scene, follow, camera, using: () => spot, leave, say: (t) => ui.say(t), poseAt: pose,
+  desk: bigDesk.desk, settle: bigDesk.settle, spots, stations, sound, clock, settings, robot, scene, follow, camera, using: () => spot, leave, paper: ui.root, say: (t) => ui.say(t), poseAt: pose,
   join(r) { scene.add(r.object); robots.push(r); friends.push(r); picture.detail.seek(r.object, r); }, part(r) { scene.remove(r.object); for (const l of [robots, friends]) l.splice(l.indexOf(r), 1); picture.detail.list = picture.detail.list.filter((m) => m.userData.at !== r); },
 });
 crew.onChange = () => { page?.refresh(); first.page?.refresh(); };
@@ -240,9 +242,9 @@ function hoverTip() {
 let shownAt = 0, count = 0, busy = 0; function rate(now, ms) { count++; busy += ms; if (now - shownAt < 500) return; if (P.fps) ui.fps.textContent = `${Math.round(count * 1000 / (now - shownAt))} pictures a second, ${['Low', 'Medium', 'High'][picture.level]}, ${(busy / count).toFixed(1)} ms work`; shownAt = now; count = busy = 0; }
 function overlay() {
   let shown = null, x = 0, y = 0;
-  if (near && !using) { const p = world(near, [0, near.gear.tall ?? 0.36, 0]).project(camera), q = tmp.set(robot.x, room.groundY(robot.x, robot.z) + 1.86, robot.z).project(camera); if (Math.abs(q.x - p.x) < 0.25 && q.y > p.y) p.y = q.y; if (p.z < 1) { const i = GEAR.findIndex((g) => g.info === near.gear.info); shown = { play: near.ask || 'Play the ' + near.gear.name, which: near.fixed ? '' : `Change gear (${i + 1} of ${GEAR.length})` }; x = (p.x + 1) / 2 * innerWidth; y = (1 - p.y) / 2 * innerHeight; } }
+  if (near && !using) { const p = world(near, [0, near.gear.tall ?? 0.36, 0]).project(camera), q = tmp.set(robot.x, room.groundY(robot.x, robot.z) + 1.86, robot.z).project(camera); if (Math.abs(q.x - p.x) < 0.25 && q.y > p.y) p.y = q.y; if (p.z < 1) { const i = GEAR.findIndex((g) => g.info === near.gear.info), who = !near.fixed && crew.at(near); shown = { play: near.ask || 'Play the ' + near.gear.name, which: near.fixed ? '' : who ? `${who} is playing here` : `Change gear (${i + 1} of ${GEAR.length})`, taken: !!who }; x = (p.x + 1) / 2 * innerWidth; y = (1 - p.y) / 2 * innerHeight; } }
   ui.showPrompt(shown, x, y);
-  const k = settings.keys; ui.hint(using ? using.hint : `Walk: ${['forward', 'left', 'back', 'right'].map((n) => keyName(k[n])).join('')} or arrows. Look: drag the mouse. Zoom: wheel` + lightFloor.hint + (near ? `. ${near.fixed ? 'Use' : 'Play'}: ${keyName(k.use)}` : '') + (near && !near.fixed ? `. Change gear: ${keyName(k.before)} and ${keyName(k.next)}` : ''));
+  const k = settings.keys; ui.hint(using ? using.hint : `Walk: ${['forward', 'left', 'back', 'right'].map((n) => keyName(k[n])).join('')} or arrows. Look: drag the mouse. Zoom: wheel` + lightFloor.hint + (near ? `. ${near.fixed ? 'Use' : 'Play'}: ${keyName(k.use)}` : '') + (near && !near.fixed && !crew.at(near) ? `. Change gear: ${keyName(k.before)} and ${keyName(k.next)}` : ''));
   playing.length = 0; for (const s of stations.places) if (s.gear.running) playing.push({ i: s.id, place: s.place.name, gear: s.gear.plays || s.gear.name }); ui.showPlaying(playing); ui.set.update(); hoverTip();
 }
 

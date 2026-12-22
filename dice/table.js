@@ -8,7 +8,7 @@ import { Many, knobTurn, words } from '../gear/parts.js';
 import { Hands } from '../gear/hands.js';
 import { gripFor } from '../robot/sticks.js';
 import { diceBar, dicePitch } from '../sound/gear/roomPlay.js';
-import { Rest, Words, knob, layStick, plateGeo, stickParts } from '../tables/parts.js';
+import { Words, knob, layStick, plateGeo, stickParts } from '../tables/parts.js';
 import { Shared } from '../tables/shared.js';
 import { SEATS, turn } from '../tables/station.js';
 import { Voice } from '../tables/voice.js';
@@ -20,19 +20,20 @@ import { body, cupParts, dash, dice, frame, magnet, print } from './shapes.js';
 export const info = { id: 'dice', name: 'Dice Orchestra', short: 'Four cups of dice that play' };
 const V = (...a) => new T.Vector3(...a), M = new T.Matrix4(), Q = new T.Quaternion(), S = V(), P = V(), C = new T.Color(), UP = V(0, 1, 0), LAMPS = COLORS.map((c) => new T.Color(c));
 const THROWS = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyG: 4 }, FLIPS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 };
-const VIEWS = { dice: { eye: [0, 1.76, 0.555], look: [0, 0.73, 0.115], fov: 45 }, plate: { eye: [0, 1.66, 0.545], look: [0, 0.735, 0.450], fov: 38 } };
+/** One view from the seat, and it stands still: all dice, all cups and the whole own plate, above the line with the keys. */
+const VIEW = { eye: [0, 1.62, 0.77], look: [0, 0.735, 0.240], fov: 46.5 };
 const num = (v, a) => (Number.isFinite(v) ? clamp(v, -a, a) : 0), whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, HEIGHT = TOP + 0.115, LANDED = 0.24, HOME = 0.40;
 const OPEN = new Set(['volume']), CUPS4 = [0, 1, 2, 3], LEVEL = CUPS.map((c) => c.id + '.level');
 
 export class DiceTable {
   constructor({ materials, clock }) {
-    this.info = info; this.radius = R; this.stand = STAND; this.clock = clock; this.group = new T.Group(); this.view = { ...VIEWS.dice, eye: [...VIEWS.dice.eye], look: [...VIEWS.dice.look] }; this.near = 0; this.time = 0; this.seat = -1; this.sound = null;
+    this.info = info; this.radius = R; this.stand = STAND; this.clock = clock; this.group = new T.Group(); this.view = VIEW; this.time = 0; this.seat = -1; this.sound = null;
     this.state = new Shared(SPEC, { events: { throw: cleanThrow }, cleanHand: (h) => ({ g: whole(h.g, 0, 16) ? h.g : -1, p: [0, 1, 2].map((i) => num(h.p?.[i], 2)), s: clamp(num(h.s, 1), 0, 1), c: CTRL[h.c] ? h.c : null }) });
     this.state.onChange = (fields, w) => this.changed(fields, w); this.state.onEvent = (name, d, w, ago) => this.thrown(d, w, ago);
     /** what the sound plays right now; what was thrown gets in here at the next bar */ this.playing = this.params(); this.bars = []; this.soon = []; this.open = new Map(); this.fresh = true;
     /** dice: home (where they lie), cup, pole (hangs on a stick), roll, back */ this.d = Array.from({ length: DICE }, (_, i) => ({ i, mode: 'home', t: 0, pos: V(), q: new T.Quaternion(), from: V(), fq: new T.Quaternion(), face: 0, size: 1, hop: 0, glow: 0, loose: 0, roll: null }));
     this.c = CUPS4.map((i) => ({ pos: V(CUP_AT[i][0], TOP + 0.003, CUP_AT[i][1]), q: new T.Quaternion(), was: V(), lean: V(), toss: 0, flash: 0, over: 0 })); this.shown = this.d.map((d) => this.face(d.i)); this.falls = []; /** until when the dice of a cup are in the air */ this.air = [0, 0, 0, 0, 0];
-    this.players = new Map(); this.mouse = { in: false, over: null, p: null, since: 0 }; this.rest = new Rest(); this.hold = null; this.pressed = new Map(); this.shake = 0; this.sent = [0, 0, 0, 0];
+    this.players = new Map(); this.mouse = { in: false, over: null, p: null, since: 0 }; this.hold = null; this.pressed = new Map(); this.shake = 0; this.sent = [0, 0, 0, 0];
     this.group.add(this.body = body(materials)); this.build(); this.changed([...this.state.f.keys()], this.state.me); for (const d of this.d) this.lie(d);
   }
   // ==== what it is made of ====
@@ -130,7 +131,7 @@ export class DiceTable {
   }
   pointer(type, ray, e) {
     const m = this.mouse; if (type === 'out') { m.in = false; m.over = null; return null; } if (type === 'cancel') { this.drop(); return null; }
-    if (ray) { m.in = true; const p = this.at(ray, HEIGHT); if (p) m.p = this.ours(p); const f = this.rest.over(e, this.find(ray), this.near, (q) => q.c || q.cup !== undefined || q.die !== undefined); if (f?.id !== m.over?.id) m.since = this.time; m.over = f; }
+    if (ray) { m.in = true; const p = this.at(ray, HEIGHT); if (p) m.p = this.ours(p); const f = this.find(ray); if (f?.id !== m.over?.id) m.since = this.time; m.over = f; }
     if (type === 'wheel') { const f = m.over, k = K[f?.c?.id]; if (f?.die !== undefined || f?.c?.die !== undefined) { if (this.time - (this.wheeled || -9) > 0.11) { this.wheeled = this.time; this.byHand(f.die ?? f.c.die, e.delta > 0 ? 1 : -1); } } else if (k && !k.steps) this.turn(k.id, this.state.get(k.id) - clamp(e.delta, -120, 120) / 120 * 0.05 * (k.max - k.min), true); return null; }
     const H = this.hold; if (type === 'hover') return m.over; if (type === 'down') { this.press(m.over, e); return this.hold; } if (type === 'up') { this.release(); return null; } if (!H) return null; const way = Math.abs(e.dx || 0) + Math.abs(e.dy || 0); H.way += way;
     if (H.kind === 'turn') { H.raw = clamp(H.raw + ((e.dx || 0) - (e.dy || 0)) / (e.fine ? 900 : 200), 0, 1); this.turn(H.c.id, H.k.min + H.raw * (H.k.max - H.k.min), true); } else if ((H.kind === 'die' || H.kind === 'cup') && H.way > 7) { H.up = true; this.track(H); }
@@ -171,16 +172,16 @@ export class DiceTable {
     if (c.kind === 'show') { const face = c.die !== undefined; return { label: c.name, value: c.id === 'sound' ? (S_.get('sound') < 0 ? 'My own' : SOUNDS[S_.get('sound')].name) : face ? faceWord(c.die, this.face(c.die)).toLowerCase() : k.steps[S_.get(c.id)], tip: c.tip + (face ? '. Click or wheel: turn this die by hand' : '') }; } if (c.cup !== undefined) return { label: c.name, value: S_.get(c.id) ? 'plays' : 'upside down', tip: c.tip }; return { label: c.id === 'run' && this.running ? 'STOP' : c.name, value: '', tip: c.tip };
   }
   see() { const pts = [[0, TOP, 0], [0, PLATE.y, 0.42], [-0.32, PLATE.y, 0.45], [0.32, PLATE.y, 0.45], [0, PLATE.y, 0.57]]; for (const i of [0, 3, 6, 9]) pts.push(this.mine([DIE_AT[i + 1][0], TOP + EDGE, DIE_AT[i + 1][1]])); const m = this.mouse, f = m.in ? m.over : null, on = this.hold?.up ? m.p && this.mine([m.p[0], TOP + 0.05, m.p[2]]) : f?.cup !== undefined ? this.mine([CUP_AT[f.cup][0], TOP + 0.05, CUP_AT[f.cup][1]]) : f?.die !== undefined ? this.mine([DIE_AT[f.die]?.[0] || 0, TOP + 0.05, DIE_AT[f.die]?.[1] || 0]) : f?.p || null; return { see: pts, mouse: on }; }
-  sit(s) { if (s === this.seat) return; if (s < 0) { this.letGo(); this.state.hand(null); this.players.delete('me'); } this.seat = s; this.near = 0; }
+  sit(s) { if (s === this.seat) return; if (s < 0) { this.letGo(); this.state.hand(null); this.players.delete('me'); } this.seat = s; }
 
   // ==== robots ====
   player(w) { let p = this.players.get(w); if (!p) this.players.set(w, p = { g: -1, p: null, s: 0, c: null, toss: 0 }); return p; }
   poke(c) { if (this.seat < 0 || !c) return; const h = this.left[this.seat], at = [c.x, PLATE.y + 0.012, c.z]; h.aim(h.L, at); h.L.tap = 1; h.L.busy = 0.9; h.quiet = 0; h.eyes = [...at]; this.player('me').c = c.id; this.touched = this.time; }
   /** The hands of the robot on seat s, as seen from there; who: a friend, or null = me. Also where its stick is. */
   hands(s, who, dt) {
-    const pl = this.player(who || 'me'), st = this.seats[s], L = this.left[s], back = (p) => turn(p, -SEATS[s]); st.live = 2; const aside = !(who ? pl.p : this.near < 0.4 && pl.p) && pl.g < 0; pl.toss = Math.max(0, pl.toss - dt); let tip = null;
+    const pl = this.player(who || 'me'), st = this.seats[s], L = this.left[s], back = (p) => turn(p, -SEATS[s]); st.live = 2; const aside = !pl.p && pl.g < 0; pl.toss = Math.max(0, pl.toss - dt); let tip = null;
     if (who) { const h = this.state.hands.get(who)?.v; if (h) { if (pl.toss <= 0 || h.g >= 0) pl.g = h.g; pl.p = h.p; pl.s = h.s; if (h.c && h.c !== pl.c) { const c = CTRL[h.c]; L.aim(L.L, [c.x, PLATE.y + 0.012, c.z]); L.L.tap = 1; L.L.busy = 0.9; } pl.c = h.c; } else { pl.p = null; pl.c = null; if (pl.toss <= 0) pl.g = -1; } }
-    else { const H = this.hold, m = this.mouse; if (H?.up) pl.g = H.g; else if (pl.toss <= 0) pl.g = -1; pl.s = this.shake; pl.p = H?.up ? m.p : m.in && m.p && this.near < 0.5 && !m.over?.c && Math.hypot(m.p[0], m.p[2]) < 0.48 ? [m.p[0], TOP + (m.over?.cup !== undefined ? 0.13 : 0.10), m.p[2]] : null; if (this.time - (this.touched ?? -9) > 0.8 && H?.kind !== 'turn') pl.c = null; if (H?.kind === 'turn') { L.L.goal = [H.c.x - 0.004, PLATE.y + 0.030, H.c.z + 0.006]; L.L.busy = 0.5; L.quiet = 0; } }
+    else { const H = this.hold, m = this.mouse; if (H?.up) pl.g = H.g; else if (pl.toss <= 0) pl.g = -1; pl.s = this.shake; pl.p = H?.up ? m.p : m.in && m.p && !m.over?.c && !m.over?.plate && Math.hypot(m.p[0], m.p[2]) < 0.48 ? [m.p[0], TOP + (m.over?.cup !== undefined ? 0.13 : 0.10), m.p[2]] : null; if (this.time - (this.touched ?? -9) > 0.8 && H?.kind !== 'turn') pl.c = null; if (H?.kind === 'turn') { L.L.goal = [H.c.x - 0.004, PLATE.y + 0.030, H.c.z + 0.006]; L.L.busy = 0.5; L.quiet = 0; } }
     if (pl.g >= 0 && pl.g < 4) { const c = this.c[pl.g].pos; tip = back([c.x, c.y, c.z]); tip = [tip[0], tip[1] + CUP.h * 0.72, tip[2] + CUP.r + 0.004]; } else if (pl.g >= 4 && (pl.p || this.d[pl.g - 4].mode === 'pole')) { const d = this.d[pl.g - 4].pos; tip = back([d.x, d.y, d.z]); tip[1] += (pl.g - 4 === BIG ? BIG_EDGE : EDGE) / 2 + 0.013; } else tip = pl.p ? back(pl.p) : [0.47, TOP + 0.20, 0.24];
     const k = pl.g >= 0 ? 34 : 12, T_ = st.tip ||= [...tip]; for (let i = 0; i < 3; i++) T_[i] = damp(T_[i], tip[i], k, dt);
     const home = aside ? [0.56, 1.03, 0.64] : [0.215, 1.045, 0.62], d = [0, 1, 2].map((i) => home[i] - T_[i]), l = Math.hypot(...d) || 1, want = [0, 1, 2].map((i) => T_[i] + d[i] / l * Math.min(l, 0.31)), to = [clamp(want[0], -0.12, aside ? 0.56 : 0.40), clamp(want[1], 0.955, 1.08), clamp(want[2], 0.45, 0.68)], H = st.hand ||= [...home]; for (let i = 0; i < 3; i++) H[i] = damp(H[i], to[i], pl.g >= 0 ? 20 : 11, dt);
@@ -202,7 +203,7 @@ export class DiceTable {
   }
   update(dt, { seat, away, seen, taken }) {
     this.idle(dt); this.state.update(dt); for (const w of this.players.keys()) if (w !== 'me' && ![...(taken?.values() || [])].includes(w)) this.players.delete(w);
-    if (seat >= 0) { const m = this.mouse, f = m.over, H = this.hold, on = m.in && f ? (f.c || f.plate ? 1 : 0) : null; if (!H && on !== null && on !== this.goal && this.time - m.since > 0.22) this.goal = on; if (H?.up || this.air.some((t) => t > this.time)) this.goal = 0; this.near = damp(this.near, this.goal || 0, 4.2, dt); const a = VIEWS.dice, b = VIEWS.plate, k = this.near; for (let i = 0; i < 3; i++) { this.view.eye[i] = lerp(a.eye[i], b.eye[i], k); this.view.look[i] = lerp(a.look[i], b.look[i], k); } this.view.fov = lerp(a.fov, b.fov, k); } else this.goal = 0;
+
     const now = this.clock.time(); if (now !== null) while (this.soon.length && this.soon[0].t <= now) { const e = this.soon.shift(); this.c[e.cup].flash = Math.max(this.c[e.cup].flash, e.vel); const d = this.d[e.cup * 3]; d.hop = Math.max(d.hop, 0.25 * e.vel); } this.move(dt); if (seen) this.draw(dt, away);
   }
   /** Which way the pictures on the dice stand: for me the right way round, wherever they lie. */

@@ -23,7 +23,7 @@ export class UI {
     const q = (s) => root.querySelector(s); this.root = root; this.settings = settings; this.act = act;
     this.prompt = q('#prompt'); this.hintEl = q('#hint'); this.panel = q('#panel'); this.wheel = q('#gearwheel'); this.playing = q('#playing'); this.fps = q('#fps'); this.tipEl = q('#tip');
     this.set = new Panel(this.panel, settings, act); this.wheel.onclick = () => this.open(this.panel.hidden); this.loud = q('#loudness'); this.loud.onclick = () => { act.loudness(); document.activeElement?.blur(); };
-    this.play = q('#prompt .play'); this.which = q('#prompt .flip span'); const [before, next] = root.querySelectorAll('#prompt .flip button');
+    this.play = q('#prompt .play'); this.which = q('#prompt .flip span'); const [before, next] = this.flips = root.querySelectorAll('#prompt .flip button');
     this.play.onclick = () => { act.use(); this.play.blur(); }; before.onclick = () => { act.flip(-1); before.blur(); }; next.onclick = () => { act.flip(1); next.blur(); }; q('#stopall').onclick = () => { act.stopAll(); document.activeElement?.blur(); };
     this.caps = [q('#prompt .play kbd'), q('#prompt .flip button:first-child kbd'), q('#prompt .flip button:last-child kbd'), q('#stopall kbd')]; this.chips = new Map(); this.keysChanged();
   }
@@ -34,10 +34,10 @@ export class UI {
   hint(t) { text(this.hintEl, t); }
   /** A word that shows for a moment (the name of the gear that just arrived). */
   say(t) { const e = this.sayEl ??= Object.assign(document.createElement('p'), { id: 'say' }); if (!e.isConnected) this.hintEl.after(e); e.textContent = t; e.getAnimations().forEach((a) => a.cancel()); e.animate([{ opacity: 0, transform: 'translate(-50%, 8px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.7 }, { opacity: 0, transform: 'translate(-50%, -6px)' }], { duration: 1500, fill: 'forwards' }); }
-  /** what: { play, which } or null */
+  /** what: { play, which, taken } or null; taken: a friend plays there, so the gear stays */
   showPrompt(what, x, y) {
     if (this.prompt.hidden !== !what) this.prompt.hidden = !what; if (!what) return;
-    text(this.play.lastElementChild, what.play); text(this.which, what.which); this.which.parentElement.hidden = !what.which;
+    text(this.play.lastElementChild, what.play); text(this.which, what.which); this.which.parentElement.hidden = !what.which; for (const b of this.flips) b.style.display = what.taken ? 'none' : '';
     const words = what.play + what.which; if (words !== this.words || !this.half || this.wide !== innerWidth) { this.words = words; this.wide = innerWidth; this.half = this.prompt.offsetWidth / 2; this.tall = this.prompt.offsetHeight; } // whole on the screen, below the buttons at the top
     x = Math.max(this.half + 14, Math.min(innerWidth - this.half - 14, x)); y = Math.max(this.tall + 66, Math.min(innerHeight - 64, y));
     const at = `translate(-50%,-100%) translate(${Math.round(x)}px,${Math.round(y)}px)`; if (this.at !== at) this.prompt.style.transform = this.at = at;

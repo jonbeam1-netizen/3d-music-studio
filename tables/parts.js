@@ -35,9 +35,3 @@ export function layStick({ grip, rod, head }, i, from, to, short = 0.030) {
   D.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const l = D.length(); Q.setFromUnitVectors(UP, D.multiplyScalar(1 / l)); const at = (m, n, d, r, len) => { m.mesh.setMatrixAt(n, M.compose(P.set(from[0] + D.x * d, from[1] + D.y * d, from[2] + D.z * d), Q, S.set(r, len, r))); m.mesh.instanceMatrix.needsUpdate = true; };
   at(grip, i, 0, 1, 1); const a = 0.072, b = l - short, mid = a + Math.min((b - a) * 0.5, 0.16); at(rod, i * 2, a, 0.0052, Math.max(0.001, mid - a)); at(rod, i * 2 + 1, mid, 0.0038, Math.max(0.001, b - mid)); at(head, i, l, 1, 1);
 }
-/** The view leans towards the plate while the mouse rests there. What the mouse pointed at then stays pointed at until the
- *  hand really moves, so a click never lands beside what one saw. e: { x, y } on the screen; lean: how far the view has leant. */
-export class Rest {
-  constructor() { this.at = null; this.f = null; this.lean = 0; }
-  over(e, f, lean, keeps) { if (e.x === undefined) return f; const moved = !this.at || Math.abs(e.x - this.at[0]) + Math.abs(e.y - this.at[1]) > 0.004; if (!moved && this.f && keeps(this.f) && Math.abs(lean - this.lean) > 0.01) return this.f; this.at = [e.x, e.y]; this.f = f; this.lean = lean; return f; }
-}

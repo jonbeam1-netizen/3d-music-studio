@@ -18,6 +18,9 @@ const STYLE = `
 .desk .who div{display:flex;background:#1b100e;border-radius:10px;padding:3px}
 .desk .who button{background:none;padding:5px 13px;border-radius:8px;color:#cda68e;white-space:nowrap}.desk .who button:hover{color:#fdeedd;background:#ffffff14}
 .desk .who button[aria-checked=true]{background:#3fd0bd;color:#0d2b28}.desk .who.me button[aria-checked=true]{background:#ffc15a;color:#33200a}
+.desk .plays{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;color:#fdeedd;font-weight:600}.desk .plays+.plays,.desk .plays:not([hidden])~.who{margin-left:6px}.desk .plays[hidden]{display:none}
+.desk .plays i{font-style:normal;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.desk .plays button{background:#ffc15a;color:#33200a;padding:5px 14px}.desk .plays button:hover{background:#ffd284}
+.desk .tape::before{content:"";width:11px;height:11px;border-radius:50%;background:#3fd0bd}.desk .tape.on::before,.desk .tape button{background:#ff6f61}.desk .tape button:hover{background:#ff8a7e}
 .desk main{flex:1;position:relative;min-height:0}
 .desk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#14161c;color-scheme:normal}
 .desk .wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;background:#1b100e;padding:24px;font-size:17px;font-weight:500;transition:opacity .2s}
@@ -26,7 +29,7 @@ const STYLE = `
 .desk .wait small{color:#a07f6c;font-size:13px}.desk .wait div{display:flex;gap:10px}
 .desk .bar{width:min(340px,70vw);height:10px;border-radius:5px;background:#3a241e;overflow:hidden}
 .desk .bar i{display:block;height:100%;width:100%;background:#ffc15a;border-radius:5px;transform-origin:0 50%;transform:scaleX(0);transition:transform .2s}
-@media (max-width:700px){.desk header span{display:none}}@media (max-width:560px){.desk .who b{display:none}}`;
+@media (max-width:1000px){.desk header>span{display:none}}@media (max-width:700px){.desk .plays i{max-width:22vw}}@media (max-width:560px){.desk .who b{display:none}}`;
 
 const el = (tag, set = {}, ...kids) => { const n = Object.assign(document.createElement(tag), set); n.append(...kids); return n; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,6 +49,7 @@ export class Desk {
    */
   constructor(o = {}) {
     this.o = o; this.state = 'asleep'; /** Wavehouse from the inside once it stands, else null. */ this.inside = null;
+    /** What the room's machines do, for the strip: { list: () => names of what plays, stop: () => void }. main.js puts it in. */ this.machines = null; this.names = '';
     this.isOpen = false; this.tries = 0; this.part = 0; this.why = { text: '', small: '' }; this.moving = null; this.waiting = null; this.build();
   }
   build() {
@@ -53,10 +57,12 @@ export class Desk {
     this.away = el('button', { type: 'button', title: 'Back into the room. The song plays on.' }, 'Step away', el('kbd', { textContent: 'F9' })); this.away.onclick = () => this.close();
     this.note = el('span'); this.who = el('div', { className: 'who', hidden: true }, el('b', { textContent: 'Play is heard by' })); const pick = el('div'); pick.setAttribute('role', 'radiogroup'); pick.setAttribute('aria-label', 'Who hears Play');
     this.picks = [['all', 'Everyone', 'Play and Stop count for the whole room.'], ['me', 'Only me', 'You play and stop just for yourself. The song at the desk stays the same song for all, and machines in the room are still heard by everyone.']].map(([wish, textContent, title]) => { const b = el('button', { type: 'button', textContent, title }); b.wish = wish; b.setAttribute('role', 'radio'); b.onclick = () => this.inside?.alone.choose(wish); return b; }); pick.append(...this.picks); this.who.append(pick);
+    this.plays = el('div', { className: 'plays', hidden: true }, el('i'), el('button', { type: 'button', textContent: 'Stop' })); this.plays.lastChild.onclick = () => { this.machines?.stop(); this.look(); };
+    this.taped = el('div', { className: 'plays tape', hidden: true }, el('i'), el('button', { type: 'button', textContent: 'Stop', title: 'It records on to the end of this bar, then it is in the song.' })); this.taped.setAttribute('role', 'status');
     this.fill = el('i'); this.head = el('h2'); this.text = el('p'); this.small = el('small'); this.bar = el('div', { className: 'bar' }, this.fill);
     this.again = el('button', { type: 'button', className: 'go', textContent: 'Try again' }); this.again.onclick = () => { this.tries = 0; this.start(); };
     this.wait = el('div', { className: 'wait' }, this.head, this.text, this.bar, el('div', {}, this.again), this.small); this.wait.setAttribute('role', 'status');
-    this.stage = el('main', {}, this.wait); this.el = el('section', { className: 'desk' }, el('header', {}, this.away, this.note, this.who), this.stage);
+    this.stage = el('main', {}, this.wait); this.el = el('section', { className: 'desk' }, el('header', {}, this.away, this.note, this.plays, this.taped, this.who), this.stage);
     this.el.setAttribute('aria-label', 'The desk'); this.el.inert = true; document.body.append(this.el);
     // Clicking the strip must not take the keys away from Wavehouse.
     this.el.querySelector('header').addEventListener('pointerup', () => { setTimeout(() => { if (this.isOpen) this.focus(); }); });
@@ -92,6 +98,16 @@ export class Desk {
     const a = this.inside?.alone, me = a?.on, theirs = me && a.session.playing; this.who.hidden = !a?.role; this.who.classList.toggle('me', a?.wish === 'me'); for (const b of this.picks) b.setAttribute('aria-checked', String(a?.wish === b.wish));
     this.note.textContent = !a?.role ? 'The desk. The song plays on when you step away.' : me ? (theirs ? 'Your friends are playing the song right now. Choose "Everyone" to hear it with them.' : 'Your Play is yours alone. Your friends do not hear it.') : 'When anyone presses Play, everyone hears the song.';
   }
+  /** Machines in the room play on while the desk is open, and its own Stop is only for the song: the strip names them, with a Stop. */
+  look() {
+    const l = this.machines?.list() || [], names = l.join(', '); if (names === this.names) return; this.names = names; this.plays.hidden = !l.length; if (!l.length) return;
+    this.plays.firstChild.textContent = 'Playing in the room: ' + (l.length > 2 ? `${l.length} machines` : l[0] === l[1] ? `${l[0]}, twice` : l.join(' and '));
+    this.plays.firstChild.title = names; const b = this.plays.lastChild; b.title = `Stops ${l.length > 1 ? 'these machines' : 'this machine'} for everyone in the room: ${names}. The song is stopped with its own Stop.`; b.setAttribute('aria-label', 'Stop what plays in the room');
+  }
+  /** A recording that goes on while somebody is at the desk. @param {{text: string, stop?: () => void}|null} t */
+  tape(t) { this.taped.hidden = !t; if (!t) return; this.taped.classList.toggle('on', !!t.stop); this.taped.firstChild.textContent = this.taped.firstChild.title = t.text; const b = this.taped.lastChild; b.hidden = !t.stop; b.style.display = t.stop ? '' : 'none'; b.onclick = t.stop || null; }
+  /** Something new stands in the song: the next Play here plays the song, not only the last clip. Never while somebody works here. */
+  toSong() { if (!this.isOpen) this.inside?.game.act('tabSelect', { group: 'playMode', id: 'song' }); }
   drop() { const f = this.frame; this.frame = null; this.inside = null; if (!f) return; try { f.contentWindow.__desk?.end(); } catch { /* it never got that far */ } f.remove(); }
   done(inside) {
     clearTimeout(this.stuck); this.inside = inside; inside.alone = new Alone(inside, this.o.play); inside.alone.onChange = () => this.strip(); this.tries = 0; inside.show(this.isOpen); this.set('ready'); if (this.isOpen) this.focus();
@@ -115,11 +131,11 @@ export class Desk {
   open(from) {
     if (this.isOpen) return; this.isOpen = true; this.from = from || null; this.el.inert = false; this.el.classList.add('on');
     if (this.state !== 'ready') this.prepare(); else this.inside.show(true);
-    this.move(true); this.focus(); this.o.onOpen?.();
+    this.move(true); this.focus(); this.o.onOpen?.(); this.look(); clearInterval(this.watch); this.watch = setInterval(() => this.look(), 200);
   }
   /** Step away. The song plays on. */
   close() {
-    if (!this.isOpen) return; this.isOpen = false;
+    if (!this.isOpen) return; this.isOpen = false; clearInterval(this.watch);
     try { this.frame?.contentWindow.blur(); } catch { /* fine */ } if (this.el.contains(document.activeElement)) document.activeElement.blur(); // Wavehouse lets go of held notes when it loses the keys
     window.focus(); this.el.inert = true; this.o.onClose?.(); this.move(false);
   }
@@ -132,5 +148,5 @@ export class Desk {
   }
   focus() { if (this.state === 'ready' && this.frame) { this.frame.focus({ preventScroll: true }); this.frame.contentWindow.focus(); } else this.away.focus({ preventScroll: true }); }
   /** Take the desk out of the page for good. */
-  dispose() { clearTimeout(this.stuck); this.drop(); this.isOpen = false; this.state = 'asleep'; this.el.remove(); }
+  dispose() { clearTimeout(this.stuck); clearInterval(this.watch); this.drop(); this.isOpen = false; this.state = 'asleep'; this.el.remove(); }
 }

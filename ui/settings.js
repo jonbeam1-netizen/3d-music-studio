@@ -44,12 +44,14 @@ export class Settings {
     k = read(KEY); const old = read('studio3d.sound'); let color; try { color = localStorage.getItem('studio3d.robotColor'); } catch { /* private window */ } // from the first version
     const first = { volume: old.volume, muted: old.muted, color: OLD[color?.toLowerCase()] !== undefined ? COLORS[OLD[color.toLowerCase()]][1] : color };
     for (const i of ITEMS) { const v = k.v?.[i.id] ?? first[i.id]; this.v[i.id] = good(i, v) ? v : i.start; }
-    for (const [id, , start] of KEYS) this.keys[id] = typeof k.keys?.[id] === 'string' ? k.keys[id] : start; this.kept = k.kept || null; this.on = () => {};
+    for (const [id, , start] of KEYS) this.keys[id] = typeof k.keys?.[id] === 'string' ? k.keys[id] : start; this.kept = k.kept || null; /** the colour was really chosen, also when it is the first one */ this.picked = !!k.picked; this.on = () => {};
   }
   save() { clearTimeout(this.timer); this.timer = setTimeout(() => this.now(), 250); }
-  now() { clearTimeout(this.timer); try { localStorage.setItem(KEY, JSON.stringify({ v: this.v, keys: this.keys, kept: this.kept })); } catch { /* private window: just not remembered */ } }
-  set(id, v) { if (this.v[id] === v) return; this.v[id] = v; this.save(); this.on(id); }
+  now() { clearTimeout(this.timer); try { localStorage.setItem(KEY, JSON.stringify({ v: this.v, keys: this.keys, kept: this.kept, picked: this.picked })); } catch { /* private window: just not remembered */ } }
+  /** Has the player chosen a colour or a name? If not, a room with friends lends one (friends/friends.js). */
+  chose(id) { return id === 'color' ? this.picked || this.v.color !== COLORS[0][1] : !!this.v[id]; }
+  set(id, v) { const now = id === 'color' && !this.picked; if (now) this.picked = true; if (this.v[id] === v && !now) return; this.v[id] = v; this.save(); this.on(id); }
   /** Gives a key a new job; if another job had it, the two change places. */
   bind(id, code) { const other = Object.keys(this.keys).find((k) => k !== id && this.keys[k] === code); if (other) this.keys[other] = this.keys[id]; this.keys[id] = code; this.save(); this.on('keys'); }
-  reset(section) { if (section.id === 'controls') { for (const [id, , start] of KEYS) this.keys[id] = start; this.save(); this.on('keys'); } for (const i of section.items) if ('start' in i) this.set(i.id, i.start); }
+  reset(section) { if (section.id === 'controls') { for (const [id, , start] of KEYS) this.keys[id] = start; this.save(); this.on('keys'); } for (const i of section.items) if ('start' in i) this.set(i.id, i.start); if (section.id === 'robot') { this.picked = false; this.save(); } }
 }

@@ -40,6 +40,8 @@ export async function get(id) {
   if (here.has(id)) return here.get(id); if (!isId(id)) return null;
   try { const r = await asked((await open()).transaction('sound').objectStore('sound').get(id)); if (!r || !(r.x instanceof Int16Array) || !(r.rate > 0)) return null; const t = here.get(id) || { id, name: String(r.name).slice(0, 12), rate: r.rate, x: large(r.x) }; here.set(id, t); return t; } catch { return null; }
 }
+/** Keep a friend's recording in memory, also when the drawer is full */
+export const hold = (t) => { here.set(t.id, t); return t; };
 /** The one in memory, at once, or null */
 export const now = (id) => here.get(id) || null;
 /** The same sound at another speed of the sound card (another loudspeaker since it was recorded) */

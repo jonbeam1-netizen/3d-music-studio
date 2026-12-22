@@ -173,7 +173,7 @@ export function build({ materials, clock }) {
     hint: 'Pads: Z X C V, A S D F, Q W E R and 1 2 3 4, or the mouse. Arrows: pick a pad. L: loud. N: double. M: tune. G: grab. Enter: record. Space: start or stop. Esc: walk away',
     plug(p) { port = p; values.port = beats.port = shelf.port = p; grab = null; }, start() { beats.start(); }, stop() { beats.stop(); letOff(); if (grab) { grab.take.stop(); grab = null; } },
     data: () => ({ params: values.all(), pattern: { ...beats.data(), force, own: refs.slice() } }),
-    load(d) { values.load(d?.params ?? SOUNDS[0].params); beats.load(d?.pattern); const f = d?.pattern?.force; force = Number.isFinite(f) ? clamp(f, 0, 1) : 0.75; fetchTakes(d?.pattern?.own); dirty = true; before = null; grab = null; choose(0); kit.left = 0; },
+    load(d) { values.load(d?.params ?? SOUNDS[0].params); beats.load(d?.pattern); const f = d?.pattern?.force; force = Number.isFinite(f) ? clamp(f, 0, 1) : 0.75; fetchTakes(d?.pattern?.own); dirty = true; before = null; choose(grab ? chosen : 0); kit.left = 0; }, // a friend turns a knob, or a friend's recording arrives: what is being recorded here goes on
     press(c) { if (c === cut) { lines.grabbed = null; cut.held = true; dragLine(); return true; } return undefined; },
     release(c) { if (c === cut) { beats.strike(chosen, 0.25 + 0.75 * force); hit[chosen] = 1; } else if (c.id.startsWith('drum')) off(+c.id.slice(4)); },
     letGo() { letOff(); },

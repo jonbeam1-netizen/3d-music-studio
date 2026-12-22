@@ -12,7 +12,7 @@ export class FriendsPage {
     me.append(label, colors); this.body = el('div', 'room'); this.body.setAttribute('aria-live', 'polite'); root.append(me, live, this.body); for (const t of ['keydown', 'keyup']) root.addEventListener(t, (e) => { if (e.target.tagName === 'INPUT' && e.code !== 'Escape') e.stopPropagation(); }); this.refresh();
   }
   refresh() {
-    const F = this.friends, S = this.settings.v; if (document.activeElement !== this.name) this.name.value = S.name; for (const b of this.colors.children) b.setAttribute('aria-pressed', String(b.val === S.color)); this.hear.checked = S.hear;
+    const F = this.friends, S = this.settings.v; if (document.activeElement !== this.name) this.name.value = S.name; this.name.placeholder = F.name || 'Player'; for (const b of this.colors.children) b.setAttribute('aria-pressed', String(b.val === F.color)); this.hear.checked = S.hear;
     const people = F.people, key = JSON.stringify([F.busy, F.inRoom, F.code, F.note, people.map((p) => [p.name, p.color, p.host, p.me])]); if (key === this.key) return; this.key = key;
     if (F.busy) { const p = el('p', 'wait', 'One moment, opening the door'); this.body.replaceChildren(p); } else if (F.inRoom) this.inside(people); else this.outside();
   }

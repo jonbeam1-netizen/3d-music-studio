@@ -38,3 +38,10 @@ The engine files are compiled as they were downloaded, with two exceptions made 
 
 `tools/engines_build.py` says how. The game only needs the `.wasm` files. `tools/engines_check.py` compares
 them with a native build of the same sources.
+
+## Recordings (not an engine)
+
+The drum set in the amp den plays real hits, `sound/takes/`. Both sets are CC0 1.0; naming them is a thank you, not a duty. Proof and licence texts: `sound/takes/SOURCE.md`.
+
+- Hits with sticks: Virtuosity Drums by Versilian Studios and Karoryfer Samples, played by Austin McMahon.
+- Hits with brushes: Swirly Drums by Karoryfer Samples.

@@ -1,10 +1,10 @@
 // The picture on the big 3D screen, drawn from the song itself: what plays, its name, bar and beat, the instruments
-// lighting up, the level. Second view: the loudness meter (the same picture as meter/). One canvas for any material:
+// lighting up, the level. Second view: the level in dB with the loudness (the same picture as meter/). One canvas for any material:
 //   const screen = new BigScreen({ desk, meter });  texture = new T.CanvasTexture(screen.canvas);
 //   each picture of the game:  if (screen.tick(seconds, seen)) texture.needsUpdate = true;
 // It draws only when something it shows has changed, at most 12 times a second, and nothing while it is not seen.
 // Made to be read from the middle of the room: few things, big letters.
-import { drawMeter } from '../meter/draw.js';
+import { drawMeter, say, zone } from '../meter/draw.js';
 import { loopOf } from './clock.js';
 
 const RATE = 12, ROWS = 6, W = 1024, H = 576, FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
@@ -18,28 +18,28 @@ export class BigScreen {
   constructor({ desk, meter = null, view = 'song' } = {}) {
     this.desk = desk; this.meter = meter; this.view = view; this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H;
     this.g = this.canvas.getContext('2d', { alpha: false }); this.base = document.createElement('canvas'); this.base.width = W; this.base.height = H; this.b = this.base.getContext('2d', { alpha: false });
-    this.last = -1; this.sign = ''; this.baseSign = ''; this.rev = 0; this.inside = null; this.off = []; this.glow = {}; this.drawn = 0; this.now = null; this.loud = 0; this.tick(0);
+    this.last = -1; this.sign = ''; this.baseSign = ''; this.rev = 0; this.inside = null; this.off = []; this.glow = {}; this.drawn = 0; this.now = null; this.loud = 0; this.high = -Infinity; this.highAt = 0; this.tick(0);
   }
   get views() { return this.meter ? ['song', 'loudness'] : ['song']; }
   show(view) { if (this.views.includes(view)) this.view = view; }
-  /** The other view: for a click on the screen. */
-  flip() { const v = this.views; this.view = v[(v.indexOf(this.view) + 1) % v.length]; return this.view; }
+  /** The other view: for a click on the screen. While the red light is on, the click switches that off first. */
+  flip() { if (this.view === 'loudness' && this.meter.calm()) return this.view; const v = this.views; this.view = v[(v.indexOf(this.view) + 1) % v.length]; return this.view; }
 
   /** @param {number} seconds any clock that goes forward  @param {boolean} [seen] is the screen in the picture?  @returns {boolean} true when it was drawn anew */
   tick(seconds, seen = true) {
     if (!seen || (seconds >= this.last && seconds - this.last < 1 / RATE - 0.004 && this.last >= 0)) return false;
     const inside = this.desk?.inside || null; if (inside !== this.inside) this.plug(inside);
-    const sign = this.view === 'loudness' ? this.loudSign() : this.songSign(); if (sign === this.sign) return false;
+    this.time = seconds; const sign = this.view === 'loudness' ? this.loudSign() : this.songSign(); if (sign === this.sign) return false;
     this.sign = sign; this.last = seconds; this.drawn++;
-    if (this.view === 'loudness') { const m = this.meter; this.g.setTransform(1, 0, 0, 1, 0, 0); drawMeter(this.g, W, H, m.now, m.history, m.target); } else this.drawSong();
+    if (this.view === 'loudness') { const m = this.meter; this.g.setTransform(1, 0, 0, 1, 0, 0); drawMeter(this.g, W, H, m); } else this.drawSong();
     return true;
   }
-  plug(inside) { for (const f of this.off) f(); this.off = []; this.inside = inside; this.rev++; if (inside) { const more = () => { this.rev++; }; this.off = [inside.game.store.subscribe(more), inside.game.sessionStore.subscribe(more)]; } }
+  plug(inside) { for (const f of this.off) f(); this.off = []; this.inside = inside; this.rev++; if (inside) { const more = () => { this.rev++; }; this.off = [inside.game.store.subscribe((edit, meta) => { more(); if (meta?.replace) this.meter?.calm(); }), /* another song: the red light goes out */ inside.game.sessionStore.subscribe(more)]; } }
 
   loudSign() {
     const m = this.meter, n = m.now, one = (v) => (isFinite(v) ? v.toFixed(1) : '-'); if (isFinite(n.momentary)) this.loud = m.history.n;
     const moving = m.history.n - this.loud <= m.history.a.length; // silent for a minute: the picture stands still
-    return ['l', m.target.id, one(n.momentary), one(n.short), one(n.integrated), one(n.peak), one(n.left), one(n.right), moving ? m.history.n + ' ' + Math.floor(n.seconds) : ''].join();
+    const p = m.peaks; return ['l', m.target.id, one(p.live), one(p.left), one(p.right), one(p.over), Math.round(p.caught), one(n.momentary), one(n.short), one(n.integrated), one(n.peak), one(n.left), one(n.right), moving ? m.history.n + ' ' + Math.floor(n.seconds) : ''].join();
   }
   /** What the song picture will show, as short text; as long as it stays the same nothing is drawn. */
   songSign() {
@@ -47,9 +47,10 @@ export class BigScreen {
     const g = i.game, song = g.song(), m = g.meter() || {}, ses = g.sessionStore.session, playing = !!m.playing && !(m.countIn > 0), step = playing ? Math.max(0, m.step) : 0;
     const pattern = ses.playing ? ses.mode === 'pattern' : true, phase = pattern && ses.playing && ses.patternId ? ses.patternAt : 0, at = Math.max(0, step - (pattern ? phase : 0));
     const patId = pattern ? (ses.playing && ses.patternId) || g.ui().patternId || g.ui().pattern || song.patternOrder[0] : '', len = pattern ? song.patterns[patId]?.lengthSteps || 16 : 0;
-    const n = (this.now = { song, playing, counting: m.countIn > 0 ? Math.ceil(m.countIn / 4) : 0, pattern, patId, at, bar: Math.floor(at / 16), cell: Math.floor(at) % 16, beat: Math.floor(at / 4) % 4, len, bpm: song.bpm, L: Math.round(level(m.master?.[0] || 0) * 20), R: Math.round(level(m.master?.[1] || 0) * 20), loop: loopOf(ses, song), lit: {} });
+    const dB = 20 * Math.log10(Math.max(1e-6, m.master?.[0] || 0, m.master?.[1] || 0)), n = (this.now = { song, playing, counting: m.countIn > 0 ? Math.ceil(m.countIn / 4) : 0, pattern, patId, at, bar: Math.floor(at / 16), cell: Math.floor(at) % 16, beat: Math.floor(at / 4) % 4, len, bpm: song.bpm, L: Math.round(level(m.master?.[0] || 0) * 20), R: Math.round(level(m.master?.[1] || 0) * 20), loop: loopOf(ses, song), lit: {} });
     for (const id of song.trackOrder) { const v = level(m.tracks?.[id] || 0), was = this.glow[id] || 0; this.glow[id] = Math.max(v, was * 0.6); n.lit[id] = Math.round(this.glow[id] * 8); }
-    return ['s', this.rev, n.playing, n.counting, patId, n.bar, n.cell, n.L, n.R, Object.values(n.lit).join('')].join();
+    if (dB >= this.high || this.time - this.highAt > 1 || this.time < this.highAt) { this.high = dB; this.highAt = this.time; } n.dB = this.high > -60 ? Math.round(this.high) : -Infinity; // the highest of a second
+    return ['s', n.dB, this.rev, n.playing, n.counting, patId, n.bar, n.cell, n.L, n.R, Object.values(n.lit).join('')].join();
   }
 
   text(g, t, x, y, size, col = C.ink, align = 'left', weight = 600, most = 0) {
@@ -68,7 +69,8 @@ export class BigScreen {
     const x = LEFT.x; this.text(g, n.counting ? 'Get ready' : n.playing ? 'Bar' : 'Stopped', x, 150, 34, C.soft); this.text(g, n.counting ? String(n.counting) : n.playing ? String(n.bar + 1) : '\u2013', x - 4, 262, 124, n.playing ? C.ink : C.soft);
     for (let i = 0; i < 4; i++) { const on = n.playing && i === n.beat; this.box(g, x + i * 66, 290, 54, 30, 9, on ? (i ? C.near : C.over) : C.cell); }
     // level, left over right
-    for (const [i, v] of [n.L, n.R].entries()) { this.box(g, x, 432 + i * 20, LEFT.w - 10, 14, 5, C.well); if (v) this.box(g, x, 432 + i * 20, (LEFT.w - 10) * v / 20, 14, 5, v >= 20 ? C.over : v >= 17 ? C.near : C.good); }
+    this.text(g, (n.dB > 0 ? '+' : '') + say(n.dB, 0) + ' dB', x + LEFT.w - 10, 416, 32, zone(n.dB) === 'soft' ? C.soft : C[zone(n.dB)], 'right');
+    for (const [i, v] of [n.L, n.R].entries()) { this.box(g, x, 432 + i * 20, LEFT.w - 10, 14, 5, C.well); if (v) this.box(g, x, 432 + i * 20, (LEFT.w - 10) * v / 20, 14, 5, v >= 20 ? C.over : v >= 18 ? C.near : C.good); }
     // instruments light up while they sound; the step that plays is bright
     for (const [r, t] of this.rows.entries()) {
       const y = GRID.y + r * GRID.row, k = (n.lit[t.id] || 0) / 8; if (k) { g.globalAlpha = 0.25 + 0.75 * k; this.box(g, GRID.x, y + 7, 14, GRID.row - 18, 6, '#ffffff'); g.globalAlpha = 0.16 * k; this.box(g, GRID.x + 20, y + 3, GRID.name - 24, GRID.row - 10, 9, t.color); g.globalAlpha = 1; }

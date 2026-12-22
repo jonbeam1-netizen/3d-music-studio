@@ -152,6 +152,8 @@ export const DRUM_PIECES = Object.freeze([
   { id: 'crash', name: 'CRASH', note: 49, more: {}, grab: 28 },
   { id: 'ride', name: 'RIDE', note: 51, more: { bell: 53, edge: 59 }, grab: 29 },
 ].map((d) => Object.freeze({ ...d, more: Object.freeze(d.more) })));
+/** Notes ordinary drum patterns use for things this set does not have (clap, second crash, bongos, shaker, wood): they land on what is nearest. */
+export const DRUM_ALSO = Object.freeze({ 35: 36, 39: 40, 41: 43, 45: 47, 48: 50, 52: 59, 54: 42, 55: 49, 56: 53, 57: 49, 60: 50, 61: 47, 62: 37, 63: 50, 64: 43, 69: 42, 70: 42, 75: 37, 76: 37, 77: 37 });
 export const DRUM_ROOMS = Object.freeze(['COZY ROOM', 'DRY AND TIGHT', 'BIG HALL', 'SOFT BRUSHES']);
 const drumSet = {
   knobs: [

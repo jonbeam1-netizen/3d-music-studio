@@ -13,7 +13,7 @@ export const SECTIONS = [
     { id: 'level', type: 'loud', label: 'Coming out now' },
     { id: 'sound', type: 'choice', label: 'Sound quality', start: 'auto', of: [['auto', 'Auto'], ['light', 'Light'], ['full', 'Full']], note: '' },
     on('away', 'Keep playing in the background', true, 'When you look at another tab or window'),
-    { id: 'loudness', type: 'button', icon: 'loudness', label: 'Loudness meter', text: 'How loud your music is, and whether it fits streaming, clubs or TV' },
+    { id: 'loudness', type: 'button', icon: 'loudness', label: 'Level meter', text: 'How loud it is right now in dB, a red light when it is too loud, and whether the song fits streaming, clubs or TV' },
     { id: 'stopAll', type: 'button', label: 'Stop everything', text: 'Stops all machines and notes' }] },
   { id: 'picture', name: 'Picture', items: [
     { id: 'quality', type: 'choice', label: 'Quality', start: 'auto', of: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: '' },

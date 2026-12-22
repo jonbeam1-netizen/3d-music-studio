@@ -17,7 +17,7 @@ export class UI {
       <div id="playing" hidden aria-label="Playing now"><div class="list"></div><button id="stopall" type="button">${icon.stop}<span>Stop everything</span><em></em><kbd></kbd></button></div>
       <p id="fps" hidden></p>
       <div id="tip" hidden role="status"><b></b><output></output><p></p><i><u></u></i></div>
-      <button id="loudness" type="button" aria-pressed="false">${icon.loudness}<span>Loudness</span></button>
+      <button id="loudness" type="button" aria-pressed="false">${icon.loudness}<span>Level</span></button>
       <button id="gearwheel" type="button" aria-expanded="false" aria-controls="panel">Settings</button>
       <section id="panel" hidden aria-label="Settings"></section>`;
     const q = (s) => root.querySelector(s); this.root = root; this.settings = settings; this.act = act;
@@ -27,7 +27,7 @@ export class UI {
     this.play.onclick = () => { act.use(); this.play.blur(); }; before.onclick = () => { act.flip(-1); before.blur(); }; next.onclick = () => { act.flip(1); next.blur(); }; q('#stopall').onclick = () => { act.stopAll(); document.activeElement?.blur(); };
     this.caps = [q('#prompt .play kbd'), q('#prompt .flip button:first-child kbd'), q('#prompt .flip button:last-child kbd'), q('#stopall kbd')]; this.chips = new Map(); this.keysChanged();
   }
-  keysChanged() { const k = this.settings.keys; ['use', 'before', 'next', 'stop'].forEach((id, i) => text(this.caps[i], keyName(k[id]))); this.loud.title = `Loudness meter (${keyName(k.meter)})`; }
+  keysChanged() { const k = this.settings.keys; ['use', 'before', 'next', 'stop'].forEach((id, i) => text(this.caps[i], keyName(k[id]))); this.loud.title = `Level in dB and loudness (${keyName(k.meter)})`; }
   open(v, tab) { if (v) { this.act.opened(); if (tab) this.set.go(tab); this.tip(null); } this.panel.hidden = !v; this.root.classList.toggle('settings', v); text(this.wheel, v ? 'Close' : 'Settings'); this.wheel.setAttribute('aria-expanded', String(v)); if (!v) { this.set.listen = null; if (this.root.contains(document.activeElement)) document.activeElement.blur(); } this.act.tab(v ? this.set.tab : null); }
   /** Standing at a machine: the corners of the picture make room for it. */
   atGear(v, own = false) { this.root.classList.toggle('atgear', v); this.root.classList.toggle('ownscreen', own); }

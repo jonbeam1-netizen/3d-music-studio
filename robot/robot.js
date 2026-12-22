@@ -2,11 +2,15 @@
 import * as T from '../lib/three.module.min.js';
 import { V } from '../core/geo.js';
 import { TAU, clamp, lerp, smooth, damp, wrapAngle, frac, rng, Spring } from '../core/util.js';
-import { buildBody, headPoint, HAIR, DIM } from './body.js';
+import { buildBody, DIM } from './body.js';
+import { headOf, moveFace } from './face.js';
+import { hairOf } from './hair.js';
+import { USUAL, GLOW, PARTS, clean } from './look.js';
 import { Cables } from './cables.js';
 import { Gait } from './gait.js';
 import { Veil } from './clear.js';
 import { makeSticks } from './sticks.js';
+import { sit } from './seat.js';
 
 const SPEED = 1.62, UP = V(0, 1, 0);
 const LEG = DIM.thigh + DIM.shin;
@@ -29,18 +33,18 @@ function bend(from, to, pole, l1, l2, outMid) {
 }
 
 export class Robot {
-  constructor(seed = 1) {
-    const body = buildBody(); Object.assign(this, body);
+  constructor(seed = 1, look = USUAL) {
+    this.wear = clean(look); this.head = headOf(this.wear.head); const body = buildBody(this.wear); Object.assign(this, body);
     this.object = new T.Group(); this.object.add(this.root); this.root.rotation.order = 'YXZ';
     for (const b of Object.values(this.bones)) b.rotation.order = 'YXZ';
     this.cables = new Cables(this.bones);
-    for (const h of HAIR) { const p = headPoint(h.yaw, h.pitch, 1.1), d = headPoint(h.yaw, h.pitch, 1).normalize(); d.y += 0.25; this.cables.addFree('face', p, d, h.len, h.c); }
+    this.grow(this.cables);
     const L = (...a) => this.cables.addLink(...a);
     L('chest', [0.055, 0.03, -0.045], [0.3, -1, -0.3], 'pelvis', [0.062, 0.05, -0.03], [-0.5, -1, 0.2], '#e2743a', { k: 0.42 });
     L('chest', [-0.055, 0.035, -0.04], [-0.35, -1, -0.2], 'pelvis', [-0.06, 0.05, -0.025], [0.5, -1, 0.1], '#efe2c6', { k: 0.42 });
     L('chest', [0.03, 0.03, 0.045], [0.25, -1, 0.35], 'pelvis', [0.035, 0.055, 0.04], [-0.1, -1, -0.3], '#2b2a30', { k: 0.40 });
     L('chest', [-0.03, 0.03, -0.055], [-0.1, -1, -0.5], 'pelvis', [0.02, 0.055, -0.045], [0, -1, 0.3], '#c9463a', { k: 0.40, r: 0.0036 });
-    L('face', [0.108, -0.062, -0.004], [0.25, -1, 0.05], 'chest', [0.0625, 0.158, 0.069], [-0.1, 0.35, -1], '#f0e2c4', { coil: 13, r: 0.0027, coilR: 0.0085, k: 0.36 });
+    L('face', this.head.jack(this.wear).toArray(), [0.25, -1, 0.05], 'chest', [0.0625, 0.158, 0.069], [-0.1, 0.35, -1], '#f0e2c4', { coil: 13, r: 0.0027, coilR: 0.0085, k: 0.36 });
     for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
       L('chest', [s * 0.03, 0.18, -0.098], [s * 0.7, 0.3, -1], 'arm' + n, [s * 0.004, -0.075, -0.021], [-s * 0.1, -1, 0.35], s > 0 ? '#2b2a30' : '#e2743a', { k: 0.45 });
       L('arm' + n, [0, -0.2, -0.02], [0, -1, -0.6], 'fore' + n, [0, -0.13, -0.012], [0, -1, 0.7], s > 0 ? '#e2743a' : '#2b2a30', { k: 0.42 });
@@ -57,8 +61,22 @@ export class Robot {
     this.sp = { pose: new Spring(0, 0.95, 0.95), shift: new Spring(0, 0.7, 0.95), hip: new Spring(0.89, 4.2, 0.62), sway: new Spring(0, 2.4, 0.7), lean: new Spring(0, 2.2, 0.55), roll: new Spring(0, 2.0, 0.55), yaw: new Spring(0, 3, 0.7), armL: new Spring(0, 2.6, 0.55), armR: new Spring(0, 2.6, 0.55), elL: new Spring(0.3, 2.8, 0.5), elR: new Spring(0.3, 2.8, 0.5), headY: new Spring(0, 1.7, 0.62), headP: new Spring(0, 2.1, 0.5), headR: new Spring(0, 1.8, 0.45), ant: new Spring(0, 3.6, 0.13), antS: new Spring(0, 3.3, 0.13), walk: new Spring(0, 1.6, 0.9), phones: new Spring(0, 0.62, 0.95) };
     this.look = { yaw: 0, pitch: 0, next: 1.5, ex: 0, ey: 0 }; this.blink = 2; this.shift = { v: 0, next: 3 }; this.gesture = { on: 0, next: 9 };
     this.color = new T.Color(); this.glow = new T.Color(); this.last = { x: 0, z: 0, v: 0, py: 0 };
-    this.setColor('#2fa79b'); this.place(0, 0, 0);
+    this.fit(); this.setColor('#2fa79b'); this.place(0, 0, 0);
   }
+  /** Cables on the head */
+  grow(cables) { for (const h of hairOf(this.wear, this.head)) cables.addFree('face', h.p, h.d, h.len, h.c, h.r, h); }
+  /** Another face, head or hair (look.js). The meshes stay the same ones, only their shapes are exchanged. */
+  setLook(look) {
+    const was = this.wear, now = this.wear = clean(look), other = PARTS.filter((k) => was[k] !== now[k]); if (!other.length) return; this.head = headOf(now.head);
+    if (other.some((k) => k !== 'glow')) {
+      const fresh = this.make(now); for (const [n, m] of Object.entries(this.meshes)) { const f = fresh[n]; m.geometry.dispose(); m.geometry = f.geometry; m.userData.lod = f.userData.lod; m.onBeforeShadow = f.onBeforeShadow; m.onAfterShadow = f.onAfterShadow; }
+      this.cables.links.find((l) => l.A.name === 'face').pa.copy(this.head.jack(now)); this.cables.change((c) => this.grow(c)); this.veil.swap();
+    }
+    this.fit(); this.shine();
+  }
+  /** Bones that sit elsewhere on another head */
+  fit() { for (const [n, s] of [['ant1', -1], ['ant3', 1]]) this.bones[n].position.copy(this.head.foot(s, this.wear)); }
+  shine() { const [h, s, l, power] = GLOW[this.wear.glow]; this.glow.setHSL(h, s, l); this.mats.glow.color.copy(this.glow).multiplyScalar(power); }
   useEnv(tex) { for (const m of [...Object.values(this.mats), this.cables.mesh.material, this.sticks.L.material]) if (m.isMeshStandardMaterial) { m.envMap = tex; m.envMapIntensity = m === this.mats.visor ? 1.5 : 1.0; } this.veil.useEnv(); }
   /** Goes see-through softly, or solid again. amount: 0 solid .. 1 see-through; part: 'all', or only 'armL', 'armR', 'head'. seconds: 0 = at once */
   clear(amount, part = 'all', seconds) { this.veil.want(part, amount, seconds); }
@@ -67,7 +85,7 @@ export class Robot {
     const h = {}; this.color.getHSL(h);
     this.mats.cloth.color.copy(this.color).multiplyScalar(0.82);
     // eyes stay warm white, leaning gently to the far side of the colour wheel
-    this.glow.setHSL(0.105, 0.95, 0.70); this.mats.glow.color.copy(this.glow).multiplyScalar(3.0);
+    this.shine();
   }
   place(x, z, heading = this.heading) {
     this.x = x; this.z = z; this.heading = heading; this.speed = 0; this.turn = 0; this.goal = null; this.room = 0.27; this.gait.place(x, z, heading); this.last = { x, z, v: 0, py: 0 }; this.cables.reset();
@@ -151,11 +169,9 @@ export class Robot {
     l.ex = damp(l.ex, clamp((ly - hy) * 0.9, -0.24, 0.24) + 0.05 * Math.sin(this.time * 0.9), 16, dt); l.ey = damp(l.ey, clamp((lp - hp) * -0.6, -0.16, 0.16), 16, dt);
     this.blink -= dt; if (this.blink < -0.15) this.blink = this.R() < 0.2 ? 0.12 : this.R.range(1.8, 5);
     const shut = this.blink < 0 ? Math.abs(-this.blink / 0.075 - 1) : 1, soft = env.beat != null ? 0.80 - 0.12 * pulse : 1;
-    for (const [s, n] of [[1, 'eyeL'], [-1, 'eyeR']]) { const p = headPoint(s * 0.37 + l.ex, 0.075 + l.ey, 1.062); B[n].position.copy(p); B[n].rotation.set(-0.06 - l.ey * 0.6, s * 0.30 + l.ex, env.beat != null ? -s * 0.10 : 0); B[n].scale.set(1 + 0.12 * (1 - shut), Math.max(0.05, shut) * soft, 1); }
-    for (let i = 0; i < 5; i++) { const q = (i - 2) * 0.125, p = headPoint(q, -0.43, 1.06); B['mouth' + i].position.copy(p); B['mouth' + i].rotation.set(0.3, q * 0.8, 0); const level = env.beat != null ? 0.55 + 1.5 * pulse * (0.5 + 0.5 * Math.sin(this.beat * 5.1 + i * 1.9)) : 0.55 + 0.25 * Math.sin(this.time * 2.2 + i * 0.9); B['mouth' + i].scale.set(1, Math.max(0.42, level), 1); }
     const tilt = (this.turn * 0.12 - this.sp.headY.v * 0.10), bob = clamp(-acc * 0.03 - S.headP.v * 0.12 + (hipY - this.last.py) / dt * 0.12 * w, -0.5, 0.5); this.last.py = hipY;
     const an = S.ant.step(bob, dt), as = S.antS.step(clamp(tilt, -0.5, 0.5), dt);
-    B.ant1.rotation.set(an * 0.6 - 0.12, 0, 0.14 + as * 0.6); B.ant2.rotation.set(an * 0.9 - 0.06, 0, as * 0.9);
+    moveFace(B, this.head, this.wear, { l, shut, soft, beat: this.beat, pulse, time: this.time, music: env.beat != null, an, as });
 
     // ---- legs ----
     this.root.updateWorldMatrix(false, false); B.pelvis.updateWorldMatrix(false, true);
@@ -170,9 +186,10 @@ export class Robot {
       foot.parent.getWorldQuaternion(q1).invert(); foot.quaternion.copy(q1).multiply(q2); B['toe' + n].rotation.set(-Math.max(0, pitch) * (f.air ? 0.45 : 1), 0, 0);
     }
 
+    if (P?.seat || this.seatK) sit(this, P?.seat, dt);
     // ---- arms ----
     const g = this.gesture; g.next -= dt; if (w > 0.3 || P) { g.on = 0; g.next = Math.max(g.next, 4); } else if (g.next < 0) { g.on = 4.2; g.next = this.R.range(9, 16); } g.on = Math.max(0, g.on - dt);
-    const phones = S.phones.step(g.on > 0 ? 1 : 0, dt);
+    const phones = S.phones.step(g.on > 0 && this.wear.ears === 'phones' ? 1 : 0, dt);
     const swing = 0.45 * stride * w, eb = 0.26 + 0.22 * w;
     const aL = S.armL.step(swing + lean * 0.5, dt), aR = S.armR.step(-swing + lean * 0.5, dt), eL = S.elL.step(eb - 0.42 * swing, dt), eR = S.elR.step(eb + 0.42 * swing, dt);
     const idle = still * 0.05;
@@ -186,7 +203,7 @@ export class Robot {
     B.chest.updateWorldMatrix(true, true);
     if (phones > 0.002) { // hand to the headphones
       // the hand travels up in front of the shoulder with the elbow out, never past the chin
-      const cup = B.face.localToWorld(V(0.150, -0.012 + 0.006 * pulse, 0.030)), inw = V(-1, 0, 0).transformDirection(B.face.matrixWorld), up = V(-0.05, 0.96, -0.12).transformDirection(B.face.matrixWorld);
+      const cup = B.face.localToWorld(V(this.head.a + 0.065, this.head.y - 0.012 + 0.006 * pulse, 0.030)), inw = V(-1, 0, 0).transformDirection(B.face.matrixWorld), up = V(-0.05, 0.96, -0.12).transformDirection(B.face.matrixWorld);
 this.guide('L', cup, up, inw, clamp(phones, 0, 1), V(1, -0.6, -0.15), V(0.35, 0, 1), 0.15); this.curl('L', 0.32, phones);
     }
     for (const n of ['L', 'R']) if (Q && Q[n] && pk > 0.002) {
@@ -229,7 +246,7 @@ this.guide('L', cup, up, inw, clamp(phones, 0, 1), V(1, -0.6, -0.15), V(0.35, 0,
   finish(dt) {
     this.root.updateMatrixWorld(true); this.veil.update(dt);
     const B = this.bones, ball = (b, x, y, z, r) => ({ p: V(x, y, z).applyMatrix4(b.matrixWorld), r });
-    this.cables.update(dt, [ball(B.face, 0, 0.012, 0, 0.102), ball(B.face, 0, -0.045, 0, 0.098), ball(B.chest, 0, 0.17, -0.03, 0.098), ball(B.chest, 0.07, 0.19, 0, 0.066), ball(B.chest, -0.07, 0.19, 0, 0.066), ball(B.chest, 0, 0.13, -0.05, 0.08)]);
+    this.cables.update(dt, [...this.head.balls(this.wear).map((q) => ball(B.face, ...q)), ball(B.chest, 0, 0.17, -0.03, 0.098), ball(B.chest, 0.07, 0.19, 0, 0.066), ball(B.chest, -0.07, 0.19, 0, 0.066), ball(B.chest, 0, 0.13, -0.05, 0.08)]);
   }
 }
 const E = new T.Euler();

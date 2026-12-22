@@ -8,7 +8,7 @@ import { clamp, damp } from '../core/util.js';
 import { CREAM, Many, Screen, face, knobGeo, once, printed } from '../gear/parts.js';
 import { Kit, cap, faderCap } from '../gear/kit.js';
 import { screw, tail } from '../scope/case.js';
-import { TARGETS, drawMeter, say as number, verdict } from '../meter/draw.js';
+import { TARGETS, advice, drawMeter, lamp, level as decibel, levelBar, say as number, verdict, zone } from '../meter/draw.js';
 import { MIXES, mixOf } from './mixes.js';
 import { Book } from './book.js';
 import { wholeStrip } from './strips.js';
@@ -36,10 +36,11 @@ function lights(spots) { // [[x, z, w, h], ...]
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setAttribute('aI', new T.BufferAttribute(C, 1)); g.setIndex(I);
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uL: { value: new Float32Array(LEVELS) }, uP: { value: new Float32Array(LEVELS) } },
     vertexShader: `attribute float aI; uniform float uL[${LEVELS}]; uniform float uP[${LEVELS}]; varying vec2 vUv; varying float vL; varying float vP; void main(){ vUv = uv; int i = int(aI + 0.5); vL = uL[i]; vP = uP[i]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    // yellow from -6 dB, red from -1 dB, as everywhere (meter/peaks.js); the bar is 42 dB long
     fragmentShader: `varying vec2 vUv; varying float vL; varying float vP; void main(){
       float n = 22.0, y = vUv.y * n, s = floor(y), at = (s + 0.5) / n, f = fract(y), e = fwidth(y);
       float shape = smoothstep(0.0, e + 0.02, f - 0.12) * smoothstep(0.0, e + 0.02, 0.88 - f); shape = mix(shape, 0.76, clamp(e * 1.5 - 0.3, 0.0, 1.0));
-      vec3 c = at > 0.86 ? vec3(1.0, 0.16, 0.07) : at > 0.66 ? vec3(1.0, 0.55, 0.10) : vec3(0.12, 0.80, 0.55);
+      vec3 c = at > 0.976 ? vec3(1.0, 0.16, 0.07) : at > 0.857 ? vec3(1.0, 0.55, 0.10) : vec3(0.12, 0.80, 0.55);
       float on = clamp((vL - s / n) * n, 0.0, 1.0); on = max(on, (vP > 0.02 && abs(at - vP) < 0.55 / n) ? 0.9 : 0.0);
       gl_FragColor = vec4(mix(vec3(0.010, 0.007, 0.008), c * (0.05 + 1.65 * on), shape), 1.0); }` })); m.frustumCulled = false; return m;
 }
@@ -92,7 +93,7 @@ export function build(o) {
       // the fader's scale: three quarters up is as it was made
       const fx = x - 0.022, zOf = (u) => FADE.z + FADE.travel * (0.5 - u); p.field(fx, FADE.z, 0.0052, FADE.travel + 0.012, 0.0026, '#050406');
       for (let k = 0; k <= 8; k++) { const z = zOf(k / 8), m = k === 6; p.line(fx - 0.020 - (k % 2 ? 0 : 0.003) - (m ? 0.003 : 0), z, fx - 0.013, z, m ? '#ffd98a' : 'rgba(250,232,205,.65)', m ? 0.0022 : 0.0011); p.line(fx + 0.013, z, fx + 0.020 + (m ? 0.002 : 0), z, m ? '#ffd98a' : 'rgba(250,232,205,.4)', m ? 0.0022 : 0.0010); }
-      p.text('LOUD', fx - 0.036, zOf(1) + 0.001, 0.0068, CREAM, { sp: 0, w: 600 }); p.text('OFF', fx - 0.036, zOf(0), 0.0068, CREAM, { sp: 0, w: 600 }); p.field(x + 0.036, FADE.z, 0.022, FADE.travel + 0.012, 0.004, '#0a0709');
+      p.text('LOUD', fx - 0.036, zOf(1) + 0.001, 0.0068, CREAM, { sp: 0, w: 600 }); p.text('OFF', fx - 0.036, zOf(0), 0.0068, CREAM, { sp: 0, w: 600 }); p.field(x + 0.036, FADE.z, 0.022, FADE.travel + 0.012, 0.004, '#0a0709'); scaleOf(p, x + 0.0235, FADE);
     });
     // the studio's own part
     const L = MX - MW / 2 + 0.012; p.field(MX + 0.002, 0, MW - 0.006, D - 0.012, 0.008, '#3a2430'); p.frame(MX + 0.002, 0, MW - 0.006, D - 0.012, 0.008, '#c9a86a99', 0.0011);
@@ -101,7 +102,7 @@ export function build(o) {
     p.text('STARTING MIXES', L + 0.150, 0.0175, 0.0098, '#ffd98a', { sp: 0.8 }); p.line(L, 0.0175, L + 0.072, 0.0175, '#c9a86a88', 0.001); p.line(L + 0.228, 0.0175, L + 0.300, 0.0175, '#c9a86a88', 0.001);
     const fx = MX + MF.x, zOf = (u) => MF.z + MF.travel * (0.5 - u); p.field(MX + 0.172, 0.168, 0.118, 0.318, 0.007, '#241620'); p.text('STUDIO', MX + 0.172, 0.0265, 0.0124, CREAM, { sp: 0.3 }); p.text('only for you', MX + 0.172, 0.0435, 0.0086, '#dcc3a4', { sp: 0, w: 600 });
     p.field(fx, MF.z, 0.0062, MF.travel + 0.014, 0.003, '#050406'); for (let k = 0; k <= 10; k++) { const z = zOf(k / 10), m = k === 8; p.line(fx - 0.026 - (k % 2 ? 0 : 0.003), z, fx - 0.016, z, m ? '#ffd98a' : 'rgba(250,232,205,.65)', m ? 0.0022 : 0.0011); p.line(fx + 0.016, z, fx + 0.024, z, m ? '#ffd98a' : 'rgba(250,232,205,.4)', m ? 0.0022 : 0.001); }
-    for (const s of [0, 1]) p.field(MX + ML.x + s * 0.017, MF.z, 0.0165, MF.travel + 0.014, 0.004, '#0a0709');
+    scaleOf(p, MX + ML.x - 0.0095, MF); for (const s of [0, 1]) p.field(MX + ML.x + s * 0.017, MF.z, 0.0165, MF.travel + 0.014, 0.004, '#0a0709');
   }, 1900));
   panel.add(face(paper, W, D, 0.52));
   // the upright part: lit gauges behind glass, one per strip
@@ -132,7 +133,7 @@ export function build(o) {
   const caps = [], blanks = [], extra = [];
   strips.forEach((s, i) => {
     const x = stripX(i);
-    CELLS.forEach(([id, job], k) => { if (!s.controls.has(id)) { if (!s.art) blanks.push([x + cellX(k), cellZ(k)]); return; } caps.push(kit.add('small', turned(s, id, { x: x + cellX(k), z: cellZ(k), w: 0.036, d: 0.036, h: 0.018, color: HUE[job] }))); });
+    CELLS.forEach(([id, job], k) => { if (!s.controls.has(id)) { if (!s.art) blanks.push([x + cellX(k), cellZ(k)]); return; } caps.push(kit.add('small', turned(s, id, { x: x + cellX(k), z: cellZ(k), w: 0.054, d: 0.050, h: 0.018, color: HUE[job] }))); });
     if (s.looks && !s.oneLook) kit.add('look', { id: s.id + '.look', who: s.id, what: 'look', s, label: 'LOOK', tip: 'Goes through the ready-made sounds for this gear', x: x + cellX(11), z: cellZ(11), w: 0.040, d: 0.024, h: 0.012, color: s.color, act: () => { const n = book.nextLook(s.id); say(s.name(), n ? n.toUpperCase() : 'NO GEAR HERE'); } });
     else if (!s.art) blanks.push([x + cellX(11), cellZ(11)]);
     kit.add('key', press(s, 'mute', { x: x - 0.0505, z: KEYS, w: 0.0475, d: 0.0215, h: 0.012, text: 'MUTE', tint: () => (s.get('mute') ? '#ff5a3a' : PALE) }));
@@ -143,8 +144,8 @@ export function build(o) {
   });
   MAIN.forEach(([id, , job], i) => { const [x, z] = mainAt(i, MX); kit.add('large', turned(whole, id, { x, z, w: 0.052, d: 0.052, h: 0.025, color: HUE[job] })); });
   const row = -0.0785; kit.add('wide', press(whole, 'level', { x: MX - 0.176, z: row, w: 0.096, d: 0.025, h: 0.013, text: 'AUTO LEVEL', tint: () => (whole.get('level') ? '#67d6a4' : PALE) })); kit.add('wide', press(whole, 'limiter', { x: MX - 0.074, z: row, w: 0.096, d: 0.025, h: 0.013, text: 'SAFETY', tint: () => (whole.get('limiter') ? '#67d6a4' : PALE) }));
-  const goal = () => meter?.target || TARGETS[0]; kit.add('wide', { id: 'target', label: 'MEASURE FOR', tip: 'What the loudness screen should aim for: streaming, a loud club, a podcast or TV', x: MX + 0.028, z: row, w: 0.096, d: 0.025, h: 0.013, texts: TARGETS.map((t) => t.name.toUpperCase()), says: () => goal().name.toUpperCase(), color: '#f0cf93', act: () => { if (!meter) return; const i = TARGETS.indexOf(goal()); meter.setTarget(TARGETS[(i + 1) % TARGETS.length].id); say('MEASURE FOR', `${goal().name.toUpperCase()} ${number(goal().lufs, 0)}`); drawn = null; } });
-  kit.add('wide', { id: 'again', label: 'NEW SONG', tip: 'Forgets the loudness so far and measures from here', x: MX + 0.130, z: row, w: 0.096, d: 0.025, h: 0.013, text: 'NEW SONG', color: '#f0cf93', act: () => { meter?.reset(); drawn = null; say('LOUDNESS', 'MEASURES FROM HERE'); } });
+  const goal = () => meter?.target || TARGETS[0]; kit.add('wide', { id: 'target', label: 'MEASURE FOR', tip: 'How loud the whole song should be, in LUFS: streaming, a loud club, a podcast or TV', x: MX + 0.028, z: row, w: 0.096, d: 0.025, h: 0.013, texts: TARGETS.map((t) => t.name.toUpperCase()), says: () => goal().name.toUpperCase(), color: '#f0cf93', act: () => { if (!meter) return; const i = TARGETS.indexOf(goal()); meter.setTarget(TARGETS[(i + 1) % TARGETS.length].id); say('MEASURE FOR', `${goal().name.toUpperCase()} ${number(goal().lufs, 0)}`); drawn = null; } });
+  kit.add('wide', { id: 'again', label: 'NEW SONG', tip: 'Forgets the level and loudness so far, switches the red light off and measures from here', x: MX + 0.130, z: row, w: 0.096, d: 0.025, h: 0.013, text: 'NEW SONG', color: '#f0cf93', act: () => { meter?.reset(); drawn = null; say('LOUDNESS', 'MEASURES FROM HERE'); } });
   MIXES.forEach((m, i) => { kit.add('mix', { id: 'mix.' + m.id, label: m.name, tip: m.tip, x: MX - MW / 2 + 0.012 + 0.0735 + (i % 2) * 0.1525, z: 0.0420 + Math.floor(i / 2) * 0.0292, w: 0.147, d: 0.0232, h: 0.013, text: m.name, tint: () => (book.mix === m.id ? '#ffb347' : PALE), lit: () => (book.mix === m.id ? (book.touched ? 0.30 : 0.95) : 0), act: () => { book.choose(m.id); say('STARTING MIX', m.name); } }); });
   const zb1 = 0.2155, zb2 = 0.2540, Lx = MX - MW / 2 + 0.012;
   kit.add('mix', { id: 'before', label: 'BEFORE', tip: 'Hear the studio without any mixing. Press AFTER, or turn anything, and your mix is back', x: Lx + 0.0735, z: zb1, w: 0.147, d: 0.0232, h: 0.013, text: 'BEFORE', tint: () => (book.before ? '#ff8a5c' : PALE), lit: () => (book.before ? 0.95 : 0), act: () => { book.compare(true); say('BEFORE', 'WITHOUT MIXING'); } });
@@ -154,7 +155,7 @@ export function build(o) {
   kit.add('wide', { id: 'redo', label: 'REDO', tip: 'Makes the change again that you took back. Key Y', x: Lx + 0.1498, z: zb2, w: 0.096, d: 0.025, h: 0.013, text: 'REDO', tint: () => (book.forth.length ? PALE : OFF), act: () => steps(book.redo(), 'REDO') });
   kit.add('wide', { id: 'hear', label: 'HEAR ALL', tip: 'Turns off every MUTE and every SOLO', x: Lx + 0.2515, z: zb2, w: 0.096, d: 0.025, h: 0.013, text: 'HEAR ALL', tint: () => (strips.some((s) => s.get('mute') || s.get('solo')) ? '#ffc53d' : OFF), lit: () => (strips.some((s) => s.get('mute') || s.get('solo')) ? 0.6 : 0), act: () => { const n = book.many(strips.flatMap((s) => ['mute', 'solo'].filter((c) => s.controls.has(c)).map((id) => ({ who: s.id, id, value: 0 })))); say('HEAR ALL', n ? 'EVERYTHING IS ON' : 'ALL ON ALREADY'); } });
   kit.add('main', turned(whole, 'volume', { x: MX + MF.x, z: MF.z, w: 0.060, d: MF.travel + 0.026, h: 0.018, travel: MF.travel, color: '#fff0cf' }));
-  extra.push({ id: 'loudness', kind: 'button', label: 'LOUDNESS', get tip() { return lean?.who === 'loudness' ? 'Step back and see the whole desk' : 'Come closer to the loudness screen'; }, x: MX, z: 0, w: 0.386, d: 0.2172, h: 0.002, on: bridge, act: () => closer('loudness') }, { id: 'info', kind: 'button', label: 'STUDIO', get tip() { return lean?.who === 'whole' ? 'Step back and see the whole desk' : 'Come closer to the studio part'; }, x: MX, z: -0.0265, w: 0.446, d: 0.060, h: 0.002, on: panel, act: () => closer('whole') });
+  extra.push({ id: 'loudness', kind: 'button', label: 'LEVEL', get tip() { return meter?.peaks.over ? 'It got too loud. Press to switch the red light off' : lean?.who === 'loudness' ? 'Step back and see the whole desk' : 'Come closer to the level screen'; }, x: MX, z: 0, w: 0.386, d: 0.2172, h: 0.002, on: bridge, act: () => { if (!meter?.calm()) closer('loudness'); } }, { id: 'info', kind: 'button', label: 'STUDIO', get tip() { return lean?.who === 'whole' ? 'Step back and see the whole desk' : 'Come closer to the studio part'; }, x: MX, z: -0.0265, w: 0.446, d: 0.060, h: 0.002, on: panel, act: () => closer('whole') });
   kit.done().more(extra); const { by, controls } = kit;
   // plain covers where a strip has nothing to turn; a small light on each knob's ring where the gear likes it best
   if (blanks.length) { const m = new Many(panel, once('harbourBlank', () => lathe([[0.0102, 0], [0.0102, 0.0016], [0.0086, 0.0030], [0, 0.0032]], 24)), blanks.length, { roughness: 0.6 }); blanks.forEach(([x, z], i) => m.color(i, '#2c2329').put(i, x, 0.0002, z)); }
@@ -203,18 +204,19 @@ export function build(o) {
   };
 
   // ---- the screens ----
-  const paintNames = () => { let k = sel + '|'; for (const s of strips) k += s.name() + (s.get('mute') ? '-' : '') + '|'; names.paint(k, (x, w, h) => { const cw = w / N; strips.forEach((s, i) => { const quiet = s.get('mute'); x.fillStyle = quiet ? '#4a3d3c' : s.color; x.beginPath(); x.roundRect(i * cw + cw * 0.030, h * 0.07, cw * 0.94, h * 0.86, h * 0.16); x.fill(); if (i === sel) { x.strokeStyle = '#fff6e0'; x.lineWidth = h * 0.07; x.stroke(); } const t = s.name().toUpperCase(), fits = (l, z) => { x.font = `700 ${z}px ${FONT}`; return l.every((q) => x.measureText(q).width < cw * 0.88); }; x.fillStyle = quiet ? '#cdb9a4' : INK; x.textAlign = 'center'; x.textBaseline = 'middle';
-    let l = [t], z = h * 0.50; if (!fits(l, h * 0.40) && t.includes(' ')) { const at = [...t.matchAll(/ /g)].map((m) => m.index).sort((p, q) => Math.abs(p - t.length / 2) - Math.abs(q - t.length / 2))[0]; l = [t.slice(0, at), t.slice(at + 1)]; z = h * 0.40; } while (!fits(l, z) && z > 6) z *= 0.96; l.forEach((q, k) => x.fillText(q, (i + 0.5) * cw, h * (l.length === 1 ? 0.535 : 0.315 + k * 0.41))); }); }); };
+  const paintNames = () => { let k = sel + '|'; for (const s of strips) k += s.name() + (s.get('mute') ? '-' : '') + '|'; names.paint(k, (x, w, h) => { const cw = w / N; strips.forEach((s, i) => { const quiet = s.get('mute'); x.fillStyle = quiet ? '#4a3d3c' : s.color; x.beginPath(); x.roundRect(i * cw + cw * 0.030, h * 0.07, cw * 0.94, h * 0.86, h * 0.16); x.fill(); if (i === sel) { x.strokeStyle = '#fff6e0'; x.lineWidth = h * 0.07; x.stroke(); } const t = s.name().toUpperCase(), fits = (l, z) => { x.font = `700 ${z}px ${FONT}`; return l.every((q) => x.measureText(q).width < cw * 0.90); }; x.fillStyle = quiet ? '#cdb9a4' : INK; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let l = [t], z = h * 0.50; if (!fits(l, h * 0.44) && t.includes(' ')) { const at = [...t.matchAll(/ /g)].map((m) => m.index).sort((p, q) => Math.abs(p - t.length / 2) - Math.abs(q - t.length / 2))[0]; l = [t.slice(0, at), t.slice(at + 1)]; z = h * 0.455; } while (!fits(l, z) && z > 6) z *= 0.96; l.forEach((q, k) => x.fillText(q, (i + 0.5) * cw, h * (l.length === 1 ? 0.535 : 0.315 + k * 0.41))); }); }); };
   const paintSmall = () => { const m = mixOf(book.mix); if (told && left > 0) small.show([[told.label.toUpperCase(), 0.5, told.unit === null ? 0.27 : 0.23, 0.30, 'center', '#e6b98a'], [told.text, 0.5, told.unit === null ? 0.68 : 0.57, 0.40, 'center', '#ffe9cc']], told.unit); else small.show([[book.before ? 'BEFORE: WITHOUT MIXING' : 'STARTING MIX', 0.5, 0.27, 0.27, 'center', '#e6b98a'], [book.before ? 'PRESS AFTER FOR YOUR MIX' : m.name + (book.touched ? ' + YOURS' : ''), 0.5, 0.68, 0.38, 'center']]); };
   // far away: a few big words. Close: the whole loudness meter
-  const QUIET = -90; // dB: under this it is silence, and there is no peak to show
   const paintBig = () => {
-    const now = meter?.now, close = lean?.who === 'loudness'; const k = meter ? now : 'none'; if (drawn === k && big.close === close) return; const wait = level === 'low' ? 0.25 : 0.095; if (big.close === close && drawn && time - drawnAt < wait) return; drawn = k; drawnAt = time; big.close = close;
-    const x = big.c.getContext('2d'), w = big.c.width, h = big.c.height; big.t.needsUpdate = true; if (close && meter) { drawMeter(x, w, h, now.peak < QUIET ? { ...now, peak: -Infinity } : now, meter.history, meter.target); return; }
-    const u = h / 540, t = (s, a, b, z, c, al = 'left', fw = 700) => { x.font = `${fw} ${z * u}px ${FONT}`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillText(s, a * u, b * u); }, v = meter ? verdict(now, meter.target) : { text: 'No sound yet', tone: 'soft' }, C = { good: '#3fd0bd', near: '#ffc15a', over: '#ff7359', soft: '#e0bfa6' };
-    x.fillStyle = '#1b100e'; x.fillRect(0, 0, w, h); t('HOW LOUD', 40, 78, 44, '#e0bfa6'); const n = meter ? number(now.integrated) : '\u2013'; t(n, 34, 268, 200, v.tone === 'soft' ? '#fdeedd' : C[v.tone]); x.font = `700 ${200 * u}px ${FONT}`; const nw = x.measureText(n).width / u; t('LUFS', 34 + nw + 18, 268, 50, '#e0bfa6');
-    const words = v.text.split(': '), one = words.length > 1 ? [words[0] + ':', words[1]] : wrap(x, v.text, 780 * u, `600 ${52 * u}px ${FONT}`); one.forEach((s, i) => t(s, 40, 356 + i * 58, 52, '#fdeedd', 'left', 600)); const peak = meter && now.peak >= QUIET; t('Peak ' + (peak ? number(now.peak) : '\u2013'), 40, 500, 42, peak && now.peak > -1 ? C.near : '#e0bfa6', 'left', 600); t('Aim ' + number(goal().lufs, 0), 330, 500, 42, C.good, 'left', 600);
-    const bx = 836, by1 = 46, bh = 448, part = (q) => clamp((q + 42) / 42, 0, 1), m = meter ? now.short : -Infinity; x.fillStyle = '#2b1a16'; x.fillRect(bx * u, by1 * u, 84 * u, bh * u); const f = part(m) * bh, d = m - goal().lufs; x.fillStyle = d > 3 ? C.over : d > 1 ? C.near : C.good; x.fillRect(bx * u, (by1 + bh - f) * u, 84 * u, f * u); x.fillStyle = '#fdeedd'; x.fillRect((bx - 12) * u, (by1 + bh * (1 - part(goal().lufs)) - 3) * u, 108 * u, 6 * u);
+    const close = lean?.who === 'loudness', k = meter ? meter.now : 'none'; if (drawn === k && big.close === close) return; const wait = level === 'low' ? 0.25 : 0.095; if (big.close === close && drawn && time - drawnAt < wait) return; drawn = k; drawnAt = time; big.close = close;
+    const x = big.c.getContext('2d'), w = big.c.width, h = big.c.height; big.t.needsUpdate = true; if (close && meter) { drawMeter(x, w, h, meter); return; }
+    const u = h / 540, SOFT = '#e0bfa6', C = { good: '#3fd0bd', near: '#ffc15a', over: '#ff7359', soft: '#fdeedd' }, t = (s, a, b, z, c, al = 'left', fw = 700) => { x.font = `${fw} ${z * u}px ${FONT}`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillText(s, a * u, b * u); };
+    const p = meter?.peaks, a = meter ? advice(meter) : { text: 'No sound yet', tone: 'soft' }, v = meter ? verdict(meter.now, meter.target) : a, live = p ? p.live : -Infinity;
+    x.fillStyle = '#1b100e'; x.fillRect(0, 0, w, h); t('LEVEL NOW', 40, 82, 44, SOFT); x.textBaseline = 'alphabetic'; lamp(x, 414 * u, 34 * u, 286 * u, 64 * u, p?.over > 0, FONT);
+    t(decibel(live), 540, 272, 200, C[zone(live)], 'right'); t('dB', 560, 272, 64, SOFT); wrap(x, a.text, 740 * u, `600 ${50 * u}px ${FONT}`).forEach((s, i) => t(s, 40, 352 + i * 56, 50, a.tone === 'over' ? C.over : '#fdeedd', 'left', 600));
+    t('Whole song ' + (meter ? number(meter.now.integrated, 0) : '\u2013') + ' LUFS', 40, 498, 40, C[v.tone], 'left', 600); t('Aim ' + number(goal().lufs, 0), 500, 498, 40, SOFT, 'left', 600);
+    for (const i of [0, 1]) { const bx = 760 + i * 92; levelBar(x, bx * u, 34 * u, 76 * u, 420 * u, p ? (i ? p.right : p.left) : -Infinity, p ? (i ? p.topRight : p.topLeft) : -Infinity, { upright: true, r: 8 * u }); t('LR'[i], bx + 38, 500, 38, SOFT, 'center'); }
   };
 
   const desk = {
@@ -258,6 +260,8 @@ export function build(o) {
   const idOf = (who) => (who === 'loudness' ? 'loudness' : who === 'whole' ? 'info' : who + '.name');
   desk.update(1); return desk;
 }
+/** Small dB numbers beside a light bar; 0 is the ceiling. */
+function scaleOf(p, x, F) { for (const v of [0, -6, -12, -24, -36]) p.text(number(v, 0), x, F.z + F.travel * (0.5 - (v + 42) / 42) + (v ? 0 : 0.003), 0.0062, '#cbb294', { sp: 0, w: 600, align: 'right' }); }
 const P3 = new T.Vector3(), MF = { x: 0.152, z: 0.1930, travel: 0.248 }, ML = { x: 0.200 };
 const mainAt = (i, MX) => (i < 3 ? [MX - 0.150 + i * 0.150, -0.2930] : [MX - 0.078 + (i - 3) * 0.156, -0.1930]);
 function wrap(x, text, w, font) { x.font = font; const out = ['']; for (const s of text.split(' ')) { const t = out.at(-1) ? out.at(-1) + ' ' + s : s; if (x.measureText(t).width > w && out.at(-1)) out.push(s); else out[out.length - 1] = t; } return out; }

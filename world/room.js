@@ -119,8 +119,8 @@ export async function buildRoom(scene, { pace = async () => {}, small = false } 
   B = zone('desk'); B.within([8.6, 0, 6.35], NORTH, 1, () => { P.sofa(B, '#48646a', '#527079'); P.pillow(B, 0.42, '#c4703a', { p: [-0.84, 0.72, 0.02], r: [-0.35, 0.35, 0.12] }); P.pillow(B, 0.40, '#d8a64f', { p: [0.82, 0.71, 0.03], r: [-0.35, -0.4, -0.15] }); }); S.box(8.6, 6.35, 2.36, 1.0, 0, 0, 0.85);
   B.within([10.18, 0, 6.25], NORTH, 1, () => { P.roundTable(B, 0.24, 0.50, W.walnut); B.within([0, 0.516, 0], NORTH, 1, () => P.tableLamp(B, { body: '#c8683a' })); }); S.post(10.18, 6.25, 0.26, 0, 0.9);
   B.within([11.75, 0, 10.2], NORTH, 1, () => P.bigPlant(B, 91, { h: 2.0, n: 12, size: 0.54, r: 0.24, potC: '#c9b48c' })); S.post(11.75, 10.2, 0.28, 0, 1.2, { cam: false });
-  // drum kit in the corner of the den
-  B = zone('den'); B.within([11.15, gy(11.15, -3.25), -3.35], [0, -0.75, 0], 1, () => P.drumKit(B)); S.box(11.15, -3.45, 1.7, 1.1, -0.75, 0, 1.0); S.post(11.0, -3.7, 0.7, 0, 1.0);
+  // the drum set in the corner of the den is a station: drums/station.js
+  B = zone('den');
   B.within([5.15, 0, -4.4], [0, 0.35, 0], 1, () => { P.guitarStand(B); B.within([0, 0.47, 0.06], [-0.12, 0, 0], 1, () => P.guitar(B, 'round', '#b5653a')); }); S.post(5.15, -4.4, 0.26, 0, 1.2, { cam: false });
   // open shelves part the places without closing them
   const part = (name, x, z, w, rot, seed) => { B = zone(name); B.within([x, 0, z], [0, rot, 0], 1, () => N.divider(B, w, seed)); S.box(x, z, w, 0.34, rot, 0, 2.2); };

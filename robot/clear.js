@@ -41,9 +41,11 @@ export class Veil {
     depth.onBeforeCompile = (s) => { s.uniforms.uClear = clear; s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WHERE); s.fragmentShader = 'varying float vClear;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vClear <= 0.002) discard;'); };
     depth.customProgramCacheKey = () => 'thin depth';
     const twin = (m, material) => { const t = m.isSkinnedMesh ? new T.SkinnedMesh(m.geometry, material) : new T.Mesh(m.geometry, material); if (m.isSkinnedMesh) t.bind(m.skeleton, m.bindMatrix); t.frustumCulled = false; t.castShadow = false; t.receiveShadow = m.receiveShadow; t.visible = false; m.parent.add(t); return t; };
-    this.list = meshes.map((m) => { const solid = m.material, ghost = thin(solid, clear, false), rest = thin(solid, clear, true), q = { m, solid, ghost, rest, first: twin(m, depth), keep: twin(m, rest) }; twin(m, ghost); return q; }); // the last twin never shows: it lets the graphics card prepare the ghost at the start
+    this.list = meshes.map((m) => { const solid = m.material, ghost = thin(solid, clear, false), rest = thin(solid, clear, true), q = { m, solid, ghost, rest, first: twin(m, depth), keep: twin(m, rest) }; q.spare = twin(m, ghost); return q; }); // the last twin never shows: it lets the graphics card prepare the ghost at the start
   }
   useEnv() { for (const { solid, ghost, rest } of this.list) if (solid.isMeshStandardMaterial) for (const m of [ghost, rest]) { m.envMap = solid.envMap; m.envMapIntensity = solid.envMapIntensity; } }
+  /** The robot looks different now: the copies take the new shapes. */
+  swap() { for (const q of this.list) for (const t of [q.first, q.keep, q.spare]) t.geometry = q.m.geometry; }
   want(part, amount, seconds = 0.22) { const i = PARTS.indexOf(part); this.goal[i] = clamp(amount, 0, 1); this.time[i] = seconds; if (!seconds) { this.now[i] = this.goal[i]; this.update(0); } }
   get amount() { return Math.max(...this.now); }
   update(dt) {

@@ -39,6 +39,7 @@ import { TalkBox } from './gear/talkbox.js';
 import { SingingBowls } from './gear/singingBowls.js';
 import { DiceOrchestra } from './gear/diceOrchestra.js';
 import { FloorLights } from './gear/floorLights.js';
+import { DrumSet } from './gear/drumSet.js';
 export { deskOf, kitOf };
 export { looksOf, lookOf } from './live/looks.js';
 
@@ -67,6 +68,7 @@ export const KINDS = Object.freeze({
   bowls: kind('', SingingBowls, SingingBowls, 36),
   dice: kind('', DiceOrchestra, DiceOrchestra, 64, [64, 20, 44, 0, 97, 67, 2]), // tune, bass, chords, beat, a landing die
   floor: kind('', FloorLights, FloorLights, 40, [40, 74, 88, 104, 47, 106]), // tiles, bass, chords, drums of the band
+  drumSet: kind('', DrumSet, DrumSet, 36, [36, 38, 42]), // its recordings come later, with setParam('takes', ...): gear/drumPlay.js
 });
 export const KIND_NAMES = Object.freeze(Object.keys(KINDS));
 /** Could this kind play with its engine now? */

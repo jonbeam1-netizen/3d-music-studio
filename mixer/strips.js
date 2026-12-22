@@ -12,7 +12,7 @@ export const WALL_COLOUR = '#ef7f4d', BESIDE_COLOUR = '#7fd0de', BOARD_COLOUR = 
 /** A name that fits on a strip: 'Talking box', 'Home keyboard'. (info.short is a whole sentence for some gear.) */
 export function nameOf(info) { let n = info.name.replace(/ with .*/, ''); while (n.length > 20 && n.includes(' ')) n = n.slice(0, n.lastIndexOf(' ')); return n[0].toUpperCase() + n.slice(1); }
 
-const ROLE = { wall: 'giant', board: 'board', boomyDrums: 'drums', punchyDrums: 'drums', acidBox: 'bass', fatSynth: 'bass', chordSynth: 'chords', glowSynth: 'chords', stringWall: 'chords', homeKeys: 'chords', glassKeys: 'lead', tinyCalc: 'lead' };
+const ROLE = { wall: 'giant', board: 'board', boomyDrums: 'drums', punchyDrums: 'drums', acidBox: 'bass', fatSynth: 'bass', chordSynth: 'chords', glowSynth: 'chords', stringWall: 'chords', homeKeys: 'chords', glassKeys: 'lead', tinyCalc: 'lead', drumSet: 'drums' };
 /** What a kind of sound usually does in a song; something new is a lead. */
 export const roleOf = (kind) => ROLE[kind] || 'lead';
 
@@ -47,6 +47,20 @@ export function besideStrip(mixer, levelAt, members = ['bowls', 'dice', 'floor']
   const spread = (c, v) => { const k = controls.get(c), s = starts[lead[c]][c]; return members.map((m) => { const own = starts[m][c]; return [m, m === lead[c] || k.steps || own === s ? v : Math.round((v <= s ? (s > k.min ? k.min + (v - k.min) / (s - k.min) * (own - k.min) : own) : own + (v - s) / (k.max - s) * (k.max - own)) * 1000) / 1000]; }); };
   return { id: 'beside', color: BESIDE_COLOUR, name: () => 'Bowls, dice + floor', members, channels: members.map((m) => (levelAt(m) - 4) / 2), inMixes: true, role: () => 'beside', here: () => true, controls, spread,
     get: (c) => mixer.get(lead[c], c), set: (c, v) => { for (const [m, x] of spread(c, v)) mixer.set(m, c, x); }, start: (c) => starts[lead[c]][c] };
+}
+
+/** Big things with a strip of their own. A strip is there as soon as its id is in PLACES of sound/live/places.js, before that nobody sees it.
+ *  Something new is one more line here. */
+const BIG = [
+  { id: 'drumSet', name: 'Drums', color: '#e0655c', what: 'the drum set' },
+  { id: 'deck', name: 'DJ deck', color: '#8f8cf0', what: 'the DJ deck', role: 'beside' }, // whole songs: the starting mixes leave it in the middle
+  { id: 'tubes', name: 'Tube drums', color: '#5fce8a', what: 'the tube drums', role: 'drums' },
+];
+/** All strips of the studio's desk in their order: the tables, then everything that stands by itself. tables = the strips of the gear spots. */
+export function studioStrips(mixer, levelAt, tables) {
+  const big = BIG.filter((b) => levelAt(b.id) >= 0).map((b) => ({ ...spotStrip(mixer, b.id, { name: () => b.name, color: b.color, channel: (levelAt(b.id) - 4) / 2, without: ['pedals'], oneLook: true,
+    tips: { volume: `How loud ${b.what} is. Three quarters up is as it was made`, mute: `Silences ${b.what}`, solo: `Only ${b.what} and other strips with SOLO on are heard` } }), ...(b.role ? { role: () => b.role } : {}) }));
+  return [...tables, wallStrip(mixer, levelAt), ...big, besideStrip(mixer, levelAt), boardStrip(mixer, levelAt)];
 }
 
 const LIKE = new Map();

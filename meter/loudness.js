@@ -104,7 +104,7 @@ export class Loudness {
         for (let p = 0; p < OVER; p++) {
           let x = 0, y = 0;
           for (let k = 0; k < TAPS; k++) { const c = PEAK[p * TAPS + k]; x += line[from + TAPS - 1 - k] * c; y += line[off + from + TAPS - 1 - k] * c; }
-          x = Math.abs(x); y = Math.abs(y); if (y > x) x = y; if (x > this.peak) this.peak = x;
+          x = Math.abs(x); y = Math.abs(y); if (x > this.pl) this.pl = x; if (y > this.pr) this.pr = y; if (y > x) x = y; if (x > this.peak) this.peak = x;
         }
       }
       if (++this.at === this.hop) { this.tenth(); fresh = true; }

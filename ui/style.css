@@ -114,9 +114,11 @@ svg { display: block; }
 #loudstrip { right: 16px; bottom: 14px; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 13px; background: var(--glass); overflow: hidden; --tone: var(--soft); }
 #loudstrip.good { --tone: #3fd0bd; } #loudstrip.near { --tone: #ffc15a; } #loudstrip.over { --tone: #ff8f78; }
 #loudstrip button { border: 0; background: none; } #loudstrip button:hover { background: rgba(255, 198, 120, .16); } #loudstrip .more { display: flex; align-items: center; gap: 12px; padding: 5px 6px 5px 13px; text-align: left; }
-#loudstrip b { min-width: 66px; font-size: 25px; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; } #loudstrip i { display: block; font-style: normal; font-weight: 700; font-size: 13.5px; } #loudstrip small { display: block; font-size: 12px; color: var(--soft); }
+#loudstrip b { width: 74px; text-align: right; font-size: 30px; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; } #loudstrip i { display: block; font-style: normal; font-weight: 700; font-size: 13.5px; } #loudstrip small { display: block; font-size: 12px; color: var(--soft); }
+#loudstrip em { font-style: normal; font-weight: 700; font-size: 13px; color: var(--soft); margin: 9px 0 0 -7px; } #loudstrip span { width: 252px; } #loudstrip canvas { display: block; width: 246px; height: 22px; margin: 1px 0 3px; } #loudstrip i, #loudstrip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#loudstrip .red { align-self: center; padding: 7px 9px; border-radius: 9px; background: #33201b; color: #8d6857; font-weight: 700; font-size: 12px; } #loudstrip .red.on, #loudstrip .red.on:hover { background: #ff4a2e; color: #fff6ea; cursor: pointer; } #loudstrip .red:disabled { cursor: default; }
 #loudstrip .shut { width: 34px; font-size: 20px; color: var(--soft); }
-#ui:has(#loudstrip:not([hidden])) #hint { max-width: calc(100vw - 380px); }
+#ui:has(#loudstrip:not([hidden])) #hint { max-width: calc(100vw - 540px); }
 /* playing with friends: the same page in the settings and on the first screen */
 .friends { font-size: 15px; } .friends .me { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; padding: 6px 0 14px; } .friends label { display: grid; gap: 5px; font-size: 13.5px; color: var(--soft); }
 .friends input { height: 42px; width: 190px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(0, 0, 0, .28); color: var(--ink); font: inherit; font-size: 16px; user-select: text; } .friends .code { width: 104px; text-align: center; font-weight: 700; letter-spacing: .16em; }

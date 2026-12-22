@@ -11,16 +11,19 @@ const FEW = [0, 2, 3, 5, 6], ALL = [0, 1, 2, 3, 4, 5, 6];
 const a = V(), b = V(), c = V(), d = V(), m = V();
 // All sums work on these numbers over and over, so a picture leaves nothing behind for the browser to clean up.
 const COS = new Float64Array(RAD + 1), SIN = new Float64Array(RAD + 1); for (let j = 0; j <= RAD; j++) { COS[j] = Math.cos(j / RAD * TAU); SIN[j] = Math.sin(j / RAD * TAU); }
-const MIX = new Float64Array(FR * 8), AT = new Int32Array(FR); // the curve of a free cable: how much of its four nearest points goes into every ring, and into its direction
-const K = new Float64Array(3 * 10), TIP = [[0, 0.0092], [0.026, 0.0092], [0.0275, 0.0062], [0.0275, 0.0042], [0.047, 0.0042], [0.052, 0.0008]];
+const K = new Float64Array(3 * 18), TIP = [[0, 0.0092], [0.026, 0.0092], [0.0275, 0.0062], [0.0275, 0.0042], [0.047, 0.0042], [0.052, 0.0008]];
+const ENDS = { plug: TIP, big: [[0, 0.0125], [0.026, 0.0125], [0.028, 0.0088], [0.028, 0.0056], [0.050, 0.0056], [0.057, 0.0010]], bead: [[-0.004, 0.0128], [0.012, 0.0128], [0.0135, 0.0105], [0.019, 0.0095], [0.024, 0.0070], [0.027, 0.0008]] }; // bead: a brass ring round the end of a thick strand
 
 export class Cables {
   constructor(bones) { this.bones = bones; this.free = []; this.links = []; this.rings = 0; this.left = 0; }
   // Free cable: starts in a socket (pos, dir in the bone's space) and ends in a plug.
-  addFree(bone, pos, dir, len, color, r = 0.0058) {
-    const n = 8; this.free.push({ bone: this.bones[bone], pos, dir: dir.clone().normalize(), n, seg: len / (n - 1), p: new Float64Array(n * 3), q: new Float64Array(n * 3), root: V(), rd: V(), live: false, color: new T.Color(color), r, at: this.rings });
-    this.rings += FR + 6; curve(n);
+  // stiff: 0 hangs, 1 stands up like a brush; tip: which end it has; knob: how knotty it is; coil: number of curls, coilR wide
+  addFree(bone, pos, dir, len, color, r = 0.0058, { stiff = 0, tip = 'plug', knob = 0, coil = 0, coilR = 0.012, n = 8 } = {}) { // n: points that swing
+    const fr = coil ? coil * 9 : n > 8 ? 34 : FR; this.free.push({ bone: this.bones[bone], pos, dir: dir.clone().normalize(), n, seg: len / (n - 1), p: new Float64Array(n * 3), q: new Float64Array(n * 3), root: V(), rd: V(), live: false, color: new T.Color(color), r, at: this.rings, stiff, tip: ENDS[tip], bead: tip === 'bead', knob, coil, coilR, fr, way: curve(n, fr) });
+    this.rings += fr + 6;
   }
+  /** Other hair: the free cables are taken off, add() puts new ones on, and the links stay. */
+  change(add) { this.free = []; this.rings = 0; add(this); for (const l of this.links) { l.at = this.rings; this.rings += l.n; } this.shape(); }
   // Link: from bone A to bone B; k = how far it bulges out. coil = number of curls.
   addLink(A, pa, da, Bn, pb, db, color, { r = 0.0045, k = 0.5, coil = 0, coilR = 0.011 } = {}) {
     const n = coil ? coil * 9 : 14;
@@ -28,22 +31,25 @@ export class Cables {
     this.rings += n;
   }
   finish(material) {
+    this.mesh = new T.Mesh(new T.BufferGeometry(), material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'robot cables'; this.shape(); return this.mesh;
+  }
+  /** The list of triangles for the cables there are. */
+  shape() {
     const nv = this.rings * (RAD + 1);
     this.P = new Float32Array(nv * 3); this.N = new Float32Array(nv * 3); const C = new Float32Array(nv * 3), I = [];
     const paint = (at, n, col) => { for (let i = 0; i < n; i++) for (let j = 0; j <= RAD; j++) { const k = ((at + i) * (RAD + 1) + j) * 3, q = col(i); C[k] = q.r; C[k + 1] = q.g; C[k + 2] = q.b; } for (let i = 0; i < n - 1; i++) for (let j = 0; j < RAD; j++) { const k = (at + i) * (RAD + 1) + j; I.push(k, k + 1, k + RAD + 1, k + 1, k + RAD + 2, k + RAD + 1); } };
     const gold = new T.Color('#d9a84e'), ink = new T.Color('#1d1b20');
-    for (const f of this.free) paint(f.at, FR + 6, (i) => (i < FR ? f.color : i < FR + 3 ? ink : gold));
+    for (const f of this.free) paint(f.at, f.fr + 6, f.bead ? (i) => (i < f.fr || i > f.fr + 1 ? f.color : gold) : (i) => (i < f.fr ? f.color : i < f.fr + 3 ? ink : gold));
     for (const l of this.links) paint(l.at, l.n, () => l.color);
     const g = new T.BufferGeometry(), near = I.length, link = (at, n, by, few = FEW) => { for (let i = 0; i < n - 1; i += by) for (let j = 0; j < few.length - 1; j++) { const o = (at + i) * (RAD + 1), u = (at + Math.min(n - 1, i + by)) * (RAD + 1), x = few[j], y = few[j + 1]; I.push(o + x, o + y, u + x, o + y, u + y, u + x); } };
-    for (const f of this.free) { link(f.at, FR, 2, ALL); link(f.at + FR, 6, 1); } for (const l of this.links) link(l.at, l.n, l.coil ? 1 : 2, l.coil ? FEW : ALL); // far away: every second ring, thin ones with four corners
+    for (const f of this.free) { link(f.at, f.fr, f.coil ? 1 : 2, f.coil ? FEW : ALL); link(f.at + f.fr, 6, 1); } for (const l of this.links) link(l.at, l.n, l.coil ? 1 : 2, l.coil ? FEW : ALL); // far away: every second ring, thin ones with four corners
     g.setAttribute('position', new T.BufferAttribute(this.P, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(this.N, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setIndex(I);
     // which part of the robot every ring belongs to (see clear.js)
     const Q = new Float32Array(nv * 2), part = (at, n, from, to) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), z = from[1] >= to[1] ? from[0] : to[0]; for (let j = 0; j <= RAD; j++) { const k = ((at + i) * (RAD + 1) + j) * 2; Q[k] = z; Q[k + 1] = lerp(from[1], to[1], t); } } };
-    for (const f of this.free) part(f.at, FR + 6, [3, 1], [3, 1]);
+    for (const f of this.free) part(f.at, f.fr + 6, [3, 1], [3, 1]);
     for (const l of this.links) part(l.at, l.n, partOf(l.A.name, l.pa.y), partOf(l.B.name, l.pb.y));
     g.setAttribute('aPart', new T.BufferAttribute(Q, 2));
-    this.mesh = new T.Mesh(g, material); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'robot cables'; this.mesh.userData.lod = { near, far: false, sizes: new Float32Array([9]), nearEnd: new Uint32Array([near]), farEnd: new Uint32Array([I.length]) }; g.setDrawRange(0, near); shadowFar(this.mesh);
-    return this.mesh;
+    this.mesh.geometry.dispose(); this.mesh.geometry = g; this.mesh.userData.lod = { near, far: false, sizes: new Float32Array([9]), nearEnd: new Uint32Array([near]), farEnd: new Uint32Array([I.length]) }; g.setDrawRange(0, near); shadowFar(this.mesh);
   }
   /** One circle of points around (px, py, pz), across the direction (tx, ty, tz), which has length 1. */
   ring(i, px, py, pz, tx, ty, tz, r) {
@@ -79,13 +85,23 @@ export class Cables {
     K[3] += mx; K[4] += my; K[5] += mz; K[6] += mx; K[7] += my; K[8] += mz; // the first two
     for (let k = 0; k < 3; k++) { K[k] = 2 * p[k] - p[k + 3] + (k === 0 ? mx : k === 1 ? my : mz); K[z + k] = 2 * p[e + k] - p[e - 3 + k]; }
     let x = 0, y = 0, w = 0, tx = 0, ty = 0, tz = 1;
+    const { MIX, AT } = f.way, FR = f.fr, TIP = f.tip;
     for (let i = 0; i < FR; i++) {
       const k = AT[i] * 3, o = i * 8, m0 = MIX[o], m1 = MIX[o + 1], m2 = MIX[o + 2], m3 = MIX[o + 3], d0 = MIX[o + 4], d1 = MIX[o + 5], d2 = MIX[o + 6], d3 = MIX[o + 7];
       x = K[k] * m0 + K[k + 3] * m1 + K[k + 6] * m2 + K[k + 9] * m3; y = K[k + 1] * m0 + K[k + 4] * m1 + K[k + 7] * m2 + K[k + 10] * m3; w = K[k + 2] * m0 + K[k + 5] * m1 + K[k + 8] * m2 + K[k + 11] * m3;
       tx = K[k] * d0 + K[k + 3] * d1 + K[k + 6] * d2 + K[k + 9] * d3; ty = K[k + 1] * d0 + K[k + 4] * d1 + K[k + 7] * d2 + K[k + 10] * d3; tz = K[k + 2] * d0 + K[k + 5] * d1 + K[k + 8] * d2 + K[k + 11] * d3;
-      const l = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1); tx *= l; ty *= l; tz *= l; this.ring(f.at + i, x, y, w, tx, ty, tz, f.r);
+      const l = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1); tx *= l; ty *= l; tz *= l;
+      if (f.coil) this.curl(f, i, x, y, w, tx, ty, tz); else this.ring(f.at + i, x, y, w, tx, ty, tz, f.knob ? f.r * (1 + f.knob * (i % 2 ? 1 : -1)) : f.r);
     }
     for (let i = 0; i < 6; i++) { const o = TIP[i][0]; this.ring(f.at + FR + i, x + tx * o, y + ty * o, w + tz * o, tx, ty, tz, TIP[i][1]); } // the plug
+  }
+  /** One ring of a curly cord round the way the free cable takes. */
+  curl(f, i, x, y, w, tx, ty, tz) {
+    const t = i / (f.fr - 1), at = t * f.coil * TAU, k = f.coilR * Math.min(1, Math.min(t, 1 - t) * 9), co = Math.cos(at), si = Math.sin(at), s = k * f.coil * TAU / (f.seg * (f.n - 1));
+    let ux = ty * 0.95 - tz * 0.05, uy = tz * 0.31 - tx * 0.95, uz = tx * 0.05 - ty * 0.31, q = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q;
+    const vx = uy * tz - uz * ty, vy = uz * tx - ux * tz, vz = ux * ty - uy * tx;
+    x += (vx * co + ux * si) * k; y += (vy * co + uy * si) * k; w += (vz * co + uz * si) * k; tx += (ux * co - vx * si) * s; ty += (uy * co - vy * si) * s; tz += (uz * co - vz * si) * s; q = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);
+    this.ring(f.at + i, x, y, w, tx * q, ty * q, tz * q, f.r);
   }
   link(l, dt) {
     const A = l.A.matrixWorld, B = l.B.matrixWorld; a.copy(l.pa).applyMatrix4(A); c.copy(l.da).transformDirection(A); b.copy(l.pb).applyMatrix4(B); d.copy(l.db).transformDirection(B);
@@ -114,6 +130,7 @@ export class Cables {
     const { p, q, n, seg } = f, g = 14 * h * h, e3 = n * 3, S = this.S, nb = this.nb;
     for (let i = 6; i < e3; i++) { const v = (p[i] - q[i]) * 0.98; q[i] = p[i]; p[i] += v; } for (let i = 7; i < e3; i += 3) p[i] -= g;
     p[0] = root.x; p[1] = root.y; p[2] = root.z; p[3] = root.x + dir.x * seg; p[4] = root.y + dir.y * seg; p[5] = root.z + dir.z * seg;
+    if (f.stiff) for (let i = 2; i < n; i++) { const k = f.stiff * (1 - 0.6 * i / n), j = i * 3; p[j] += (root.x + dir.x * seg * i - p[j]) * k; p[j + 1] += (root.y + dir.y * seg * i - p[j + 1]) * k; p[j + 2] += (root.z + dir.z * seg * i - p[j + 2]) * k; }
     for (let it = 0; it < 5; it++) {
       for (let i = 6; i < e3; i += 3) { // the length of every piece
         const dx = p[i] - p[i - 3], dy = p[i + 1] - p[i - 2], dz = p[i + 2] - p[i - 1], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, w = i === 6 ? 1 : 0.5, e = (l - seg) / l * w; p[i] -= dx * e; p[i + 1] -= dy * e; p[i + 2] -= dz * e;
@@ -124,10 +141,13 @@ export class Cables {
     }
   }
 }
-/** The curve runs near the points (cubic B-spline). Worked out once: all free cables have the same number of points. */
-function curve(n) {
+/** The curve runs near the points (cubic B-spline). Worked out once for each number of points and rings. */
+const CURVES = {}; // by number of points and rings
+function curve(n, FR) {
+  const key = n + ' ' + FR; if (CURVES[key]) return CURVES[key]; const MIX = new Float64Array(FR * 8), AT = new Int32Array(FR); // how much of its four nearest points goes into every ring, and into its direction
   for (let i = 0; i < FR; i++) {
     const u = i / (FR - 1) * (n - 1), k = Math.min(Math.floor(u), n - 2), t = u - k, t2 = t * t, t3 = t2 * t; AT[i] = k;
     MIX.set([(1 - 3 * t + 3 * t2 - t3) / 6, (4 - 6 * t2 + 3 * t3) / 6, (1 + 3 * t + 3 * t2 - 3 * t3) / 6, t3 / 6, (-1 + 2 * t - t2) / 2, (-4 * t + 3 * t2) / 2, (1 + 2 * t - 3 * t2) / 2, t2 / 2], i * 8);
   }
+  return (CURVES[key] = { MIX, AT });
 }

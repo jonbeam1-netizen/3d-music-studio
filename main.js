@@ -28,6 +28,7 @@ import { deskStation } from './stations/desk.js';
 import { mixerStation } from './stations/mixer.js';
 import { wallStation } from './wall/station.js';
 import { diceStation } from './dice/station.js';
+import { drumStation } from './drums/station.js';
 import { floorStation } from './floor/station.js';
 import { bowlStation } from './bowls/station.js';
 import { Meter } from './meter/meter.js';
@@ -82,6 +83,7 @@ const cableWall = stations.add(wallStation({ scene, room, clock, color: () => cr
 stations.add(bowlStation({ scene, room, friends: () => crew }), room.solids); // the singing bowls, four seats, all at once
 const lightFloor = stations.add(floorStation({ scene, room, clock, robot, color: () => crew?.color ?? P.color, friends: () => crew }), room.solids); // the floor of lights: walk onto it and it plays
 stations.add(diceStation({ scene, room, clock, friends: () => crew }), room.solids); // the dice orchestra, four seats, all at once
+stations.add(drumStation({ scene, room, clock, robot, friends: () => crew }), room.solids); // the drum set in the amp den, one player at a time
 const meter = new Meter();
 function loudnessPanel(on = !loud.open) { if (on) { wake(); ui.open(false); } loud.show(on); }
 const bigDesk = stations.add(deskStation({ scene: room.group, camera, sound, clock, meter, mute: forceMute, wake, time: () => time,
@@ -106,7 +108,7 @@ function use(s) {
 }
 // How long the robot still needs until its hands are on the gear, so the view and the robot arrive together.
 function untilThere() { const g = robot.goal; if (!g) return 0; const d = Math.hypot(g.x - robot.x, g.z - robot.z), turn = Math.abs(wrapAngle(g.heading - robot.heading)); return robot.pose || (g.done && !using.hands) ? 0.40 : 0.62 + Math.max(0, d - 0.4) / 1.35 + Math.min(d, 0.4) * 1.5 + 0.22 * turn; }
-function pose(at = spot) { const h = at.gear.hands; if (!h) return null; const hand = (q) => ({ ...q, p: world(at, q.p), dir: turned(at, q.dir), palm: turned(at, q.palm) }); return { L: hand(h.L), R: hand(h.R), look: world(at, h.look) }; }
+function pose(at = spot) { const h = at.gear.hands; if (!h) return null; const hand = (q) => ({ ...q, p: world(at, q.p), dir: turned(at, q.dir), palm: turned(at, q.palm) }); return { L: hand(h.L), R: hand(h.R), look: world(at, h.look), seat: h.seat }; }
 /** What must stay visible at a machine: its middle and four corners. Worked out once for each piece. */
 function free(s) {
   if (s.seenFor === s.gear) return s.seen; s.seenFor = s.gear; if (s.gear.see) return s.seen = s.gear.see; const b = new T.Box3().setFromObject(s.gear.group), c = b.getCenter(new T.Vector3());
@@ -144,12 +146,12 @@ picture.onLevel = () => { tellLevel(); DO.sound(); stations.quality(picture.leve
 
 // ---- into the song ----
 /** The giant synth is no notes, only sound. */
-const song = (s) => { const wall = s.id.startsWith('wall'), table = /^(bowls|dice)\d$/.test(s.id) ? s.id.slice(0, -1) : ''; if (!s.fixed || wall || table || s.id === 'floor') into?.at({ id: table || s.id, name: s.gear.info.name, notes: !s.fixed, pattern: !s.fixed }); };
+const song = (s) => { const wall = s.id.startsWith('wall'), table = /^(bowls|dice|drumSet)\d$/.test(s.id) ? s.id.slice(0, -1) : ''; if (!s.fixed || wall || table || s.id === 'floor') into?.at({ id: table || s.id, name: s.gear.info.name, notes: !s.fixed, pattern: !s.fixed }); };
 /** The panel beside the machines. It comes after the first picture; without it everything else works on. */
 async function songPanel() {
   const [{ Recorder }, { SoundTake }, { RecordPanel }] = await patient(() => Promise.all([import('./desk/record.js'), import('./desk/take.js'), import('./desk/recordPanel.js')]), { what: 'The panel for the song' }), inside = () => bigDesk.desk.inside;
   const recorder = new Recorder({ desk: inside, clock, sound, gear: (id) => spots.list.find((s) => s.id === id)?.gear, materials: room.materials }), soundTake = new SoundTake({ desk: inside, clock, context: () => sound.context });
-  into = new RecordPanel({ recorder, soundTake, openDesk, big: bigDesk.desk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || ['floor', 'bowls', 'dice'].includes(p.id)) ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
+  into = new RecordPanel({ recorder, soundTake, openDesk, big: bigDesk.desk, parent: ui.root, sources: (p, only) => [[sound.node, only && (p.notes !== false || ['floor', 'bowls', 'dice', 'drumSet'].includes(p.id)) ? sound.outputOf(p.id) : 0]], onOpen: (on) => { if (on) bigDesk.desk.prepare().then(() => bigDesk.settle()); } }); if (using) song(spot);
 }
 
 // ---- friends ----

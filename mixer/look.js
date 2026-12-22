@@ -15,7 +15,7 @@ import { Robot } from '../robot/robot.js';
 import { GearSound } from '../sound/GearSound.js';
 import { Meter } from '../meter/meter.js';
 import { PLACE, build } from './console.js';
-import { SPOT_COLOURS, besideStrip, boardStrip, nameOf, spotStrip, wallStrip } from './strips.js';
+import { SPOT_COLOURS, nameOf, spotStrip, studioStrips } from './strips.js';
 
 const q = new URLSearchParams(location.search), view = document.getElementById('view'), renderer = new T.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.info.autoReset = false; setAnisotropy(8);
@@ -25,9 +25,8 @@ const sound = new GearSound({ muted: true, volume: 0.8 }), clock = new Clock(), 
 const spots = new Spots({ scene, places: room.spots, materials: room.materials, clock, sound, live, moved() {} }); spots.changed = spots.save = () => {}; // this page never touches what the game remembers
 
 // ---- the strips: six gear spots, and the giant synth and the effects board, which stand in the game but not on this page ----
-const count = +(q.get('strips') || 9), meter = new Meter(), sent = [];
-const strips = spots.list.map((s, i) => spotStrip(sound.mixer, s.id, { name: () => nameOf(s.gear.info), color: SPOT_COLOURS[i] }));
-strips.push(wallStrip(sound.mixer, (id) => sound.levelAt(id)), besideStrip(sound.mixer, (id) => sound.levelAt(id)), boardStrip(sound.mixer, (id) => sound.levelAt(id))); while (strips.length > count) strips.pop();
+const count = +(q.get('strips') || 10), meter = new Meter(), sent = [];
+const strips = studioStrips(sound.mixer, (id) => sound.levelAt(id), spots.list.map((s, i) => spotStrip(sound.mixer, s.id, { name: () => nameOf(s.gear.info), color: SPOT_COLOURS[i] }))); for (let i = 0; strips.length < Math.min(count, 12); i++) strips.push({ ...strips[7], id: 'try' + i, name: () => ['DJ deck', 'Tube drums', 'More'][i] }); while (strips.length > count) strips.pop();
 const desk = build({ mixer: sound.mixer, strips, meter, materials: room.materials, outputOf: (id) => sound.outputOf(id), send: (list) => { sent.push(...list); } });
 const holder = new T.Group(); holder.position.set(PLACE.x, room.groundY(PLACE.x, PLACE.z), PLACE.z); holder.rotation.y = PLACE.rot; holder.add(desk.group); scene.add(holder); holder.updateMatrixWorld(true); desk.solids(room.solids);
 const robot = new Robot(3); scene.add(robot.object); robot.useEnv(scene.environment); const want = { quality: q.get('quality') || 'high', sharp: 1, corner: true, walkers: true, glow: 1, bright: 1, warm: 1, detail: 1 }, picture = new Picture({ renderer, scene, camera, room, robots: [robot], want }), { shadows, post } = picture, follow = new FollowCamera(camera, room.solids);

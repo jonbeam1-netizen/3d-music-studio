@@ -5,17 +5,11 @@ import { Batch, rbox, cyl, lathe, tube, rod, blob, V } from '../core/geo.js';
 import { TAU, clamp, lerp } from '../core/util.js';
 import { markParts } from './clear.js';
 import { makeFar } from './far.js';
+import { faceParts } from './face.js';
+import { clean } from './look.js';
 
 export const DIM = { thigh: 0.42, shin: 0.42, ankle: 0.075, ball: 0.108, heel: 0.055, upper: 0.27, fore: 0.25, hip: 0.075, hipDrop: 0.02 };
 const CHEST = { w: 0.215, h: 0.235, d: 0.128, e: 0.54, t: 0.26 };
-const HEAD = { w: 0.17, h: 0.225, d: 0.19, e: 0.74 };
-
-// A point on the head's skin. k > 1 lifts it off the skin.
-const sp = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
-export function headPoint(yaw, pitch, k = 1) {
-  const c = Math.cos(pitch), e = HEAD.e;
-  return V(sp(Math.sin(yaw) * c, e) * HEAD.w / 2 * k, sp(Math.sin(pitch), 1) * HEAD.h / 2 * k, sp(Math.cos(yaw) * c, e) * HEAD.d / 2 * k);
-}
 
 // The chest's front skin at (x, y) measured from the middle of the chest, lifted by off.
 export function chestPoint(x, y, off = 0) {
@@ -35,23 +29,35 @@ function boneList() {
     L.push(['tha' + n, 'hand' + n, -s * 0.006, -0.026, 0.026], ['thb' + n, 'tha' + n, 0, -0.03, 0.012]);
     L.push(['thigh' + n, 'pelvis', s * D.hip, -D.hipDrop, 0], ['shin' + n, 'thigh' + n, 0, -D.thigh, 0], ['foot' + n, 'shin' + n, 0, -D.shin, 0], ['toe' + n, 'foot' + n, 0, -0.058, D.ball - 0.012]);
   }
+  L.push(['ant3', 'face', 0.104, 0.045, -0.005], ['ant4', 'ant3', 0, 0.09, 0]); // the second antenna, at the end: the numbers of the others stay as they are
   return L;
 }
 
-export function buildBody() {
-  const B = new Batch({ skin: true }), root = new T.Group(), bones = {}, list = [], rest = {};
+/** look: what was chosen for the head (look.js) */
+export function buildBody(look) {
+  const root = new T.Group(), bones = {}, list = [], rest = {};
   for (const [name, parent, x, y, z] of boneList()) {
     const b = new T.Bone(); b.name = name; b.position.set(x, y, z); b.userData.index = list.length;
     (parent ? bones[parent] : root).add(b); bones[name] = b; list.push(b);
     rest[name] = parent ? rest[parent].clone().add(b.position) : b.position.clone();
   }
-  let cur = 0;
-  const on = (name, fn) => { cur = bones[name].userData.index; B.push(rest[name]); fn(); B.pop(); };
-  const a = (mat, geo, o = {}) => B.add(mat, geo, { ...o, bone: cur });
-  const IRON = '#3b3a3f', STEEL = '#a9adb3', BRASS = '#d0a052', CREAM = '#e0d0b0', INK = '#1c1a1d', ORANGE = '#e2743a';
-  const X = [0, 0, Math.PI / 2]; // turn a cylinder to lie along x
-  const F = [Math.PI / 2, 0, 0]; // turn a cylinder to point at +z
+  const mats = materials(), skel = new T.Skeleton(list); root.updateMatrixWorld(true); skel.calculateInverses();
+  /** All meshes for a look. The body is the same for every robot and made only once. */
+  const make = (look) => {
+    const B = new Batch({ skin: true }), index = (n) => bones[n].userData.index, kit = (fn) => { const Q = new Batch({ skin: true }); let cur = 0; fn((name, f) => { cur = index(name); Q.push(rest[name]); f(); Q.pop(); }, (mat, geo, o = {}) => Q.add(mat, geo, { ...o, bone: cur }), Q); return Q; };
+    BODY ??= [kit(trunk), kit(limbs)]; for (const Q of [BODY[0], kit((on, a, Q) => faceParts(clean(look), on, a, Q)), BODY[1]]) for (const [mat, parts] of Q.parts) { if (!B.parts.has(mat)) B.parts.set(mat, []); B.parts.get(mat).push(...parts); }
+    const meshes = B.build(mats, new T.Group()); meshes.visor.castShadow = meshes.glow.castShadow = false; makeFar(B, meshes);
+    for (const m of Object.values(meshes)) markParts(m.geometry, list, rest); return meshes;
+  };
+  const meshes = make(look); for (const m of Object.values(meshes)) { root.add(m); m.bind(skel, new T.Matrix4()); }
+  return { root, bones, mats, meshes, skeleton: skel, make };
+}
+let BODY = null; // [hips to neck, arms and legs]
+const IRON = '#3b3a3f', STEEL = '#a9adb3', BRASS = '#d0a052', CREAM = '#e0d0b0', INK = '#1c1a1d', ORANGE = '#e2743a';
+const X = [0, 0, Math.PI / 2]; // turn a cylinder to lie along x
+const F = [Math.PI / 2, 0, 0]; // turn a cylinder to point at +z
 
+function trunk(on, a, B) {
   // ---- hips and open spine ----
   on('pelvis', () => {
     a('shell', blob(0.17, 0.098, 0.115, 0.62, 28, 16, 0.12), { p: [0, 0.012, 0], c: '#ffffff' });
@@ -92,42 +98,9 @@ export function buildBody() {
   // ---- neck and head ----
   on('neck', () => { a('metal', cyl(0.0125, 0.0125, 0.1, 10), { p: [0, 0.045, 0.004], c: STEEL }); for (let i = 0; i < 4; i++) a('matte', new T.TorusGeometry(0.019, 0.0055, 8, 20), { p: [0, 0.012 + i * 0.018, 0.002 + i * 0.001], r: F, c: i % 2 ? IRON : INK }); });
   on('head', () => { a('metal', cyl(0.034, 0.026, 0.022, 20), { p: [0, 0.006, 0.004], c: STEEL }); });
-  on('face', () => {
-    a('shell', blob(HEAD.w, HEAD.h, HEAD.d, HEAD.e, 40, 28), { c: '#ffffff', p: [0, 0, 0] });
-    // dark glass face with rounded corners
-    const n = 26, P = [], U = [], I = [];
-    const spot = (u, v, k) => { const q = 1 - 0.11 * u * u * v * v; return headPoint(u * 1.12 * q, lerp(-0.66, 0.66, (v * q + 1) / 2) + 0.02, k); };
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, v = j / n * 2 - 1, m = Math.max(Math.abs(u), Math.abs(v)); const p = spot(u, v, m > 0.999 ? 0.97 : m > 0.92 ? 1.032 : 1.045); P.push(p.x, p.y, p.z); U.push(0, 0); }
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.parameters = { grid: [n, n], far: [n, n / 2], at: (x, y) => y * (n + 1) + x };
-    a('visor', g, { c: '#ffffff' });
-    const rim = []; for (let i = 0; i < 72; i++) { const t = i / 72 * TAU, c = Math.cos(t), s = Math.sin(t), m = Math.max(Math.abs(c), Math.abs(s)); rim.push(spot(c / m * 0.99, s / m * 0.99, 1.02)); }
-    a('matte', tube(rim, 0.0034, 110, 6, true), { c: INK });
-    // headphones
-    const band = []; for (let i = 0; i <= 16; i++) { const t = -0.06 + (i / 16) * (Math.PI + 0.12); band.push(V(Math.cos(t) * 0.112, 0.012 + Math.sin(t) * 0.128, -0.008)); }
-    const bg = tube(band, 0.0075, 40, 8); a('matte', bg, { c: INK, s: [1, 1, 1] });
-    a('satin', tube(band.slice(4, 13).map((v) => V(v.x * 0.965, v.y * 0.972, v.z)), 0.0125, 24, 10), { c: ORANGE });
-    for (const s of [-1, 1]) {
-      a('matte', new T.TorusGeometry(0.036, 0.014, 12, 28), { p: [s * 0.092, 0, -0.004], r: [0, Math.PI / 2, 0], c: INK });
-      a('satin', lathe([[0, 0.034], [0.024, 0.034], [0.038, 0.027], [0.046, 0.012], [0.046, 0], [0, 0]], 32), { p: [s * 0.098, 0, -0.004], r: [0, 0, -s * Math.PI / 2], c: ORANGE });
-      a('metal', new T.TorusGeometry(0.027, 0.0028, 8, 30), { p: [s * 0.1315, 0, -0.004], r: [0, Math.PI / 2, 0], c: BRASS }); a('satin', cyl(0.022, 0.024, 0.006, 26), { p: [s * 0.133, 0, -0.004], r: X, c: CREAM });
-    }
-    a('metal', cyl(0.009, 0.011, 0.03, 14), { p: [-0.104, 0.042, -0.005], c: IRON });
-    a('metal', cyl(0.006, 0.007, 0.022, 10), { p: [0.108, -0.052, -0.004], c: BRASS });
-    // sockets the cable hair plugs into
-    for (const h of HAIR) a('metal', cyl(0.0105, 0.0125, 0.02, 14), { p: headPoint(h.yaw, h.pitch, 1.03), r: eulerTo(headPoint(h.yaw, h.pitch, 1)), c: h.i % 2 ? BRASS : IRON });
-  });
-  on('ant1', () => { a('metal', cyl(0.0024, 0.0036, 0.1, 8), { p: [0, 0.048, 0], c: STEEL }); for (let i = 0; i < 5; i++) a('metal', new T.TorusGeometry(0.0055, 0.0018, 5, 14), { p: [0, 0.018 + i * 0.006, 0], r: F, c: BRASS }); });
-  on('ant2', () => { a('metal', cyl(0.0017, 0.0024, 0.1, 8), { p: [0, 0.046, 0], c: STEEL }); a('glow', new T.SphereGeometry(0.0115, 16, 12), { p: [0, 0.1, 0] }); });
-  const pill = (w, h) => { // rounded bar that follows the curve of the glass
-    const P = [0, 0, 0], I = [], n = 40, rings = 5, r = w / 2, y = h / 2 - r;
-    for (let k = 1; k <= rings; k++) for (let i = 0; i < n; i++) { const t = i / n * TAU, q = k / rings, px = Math.cos(t) * r * q, py = (Math.sin(t) * r + (i < n / 2 ? y : -y)) * q; P.push(px, py, -(px * px + py * py) / 0.22); }
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(0, 1 + i, 1 + j); for (let k = 0; k < rings - 1; k++) { const a0 = 1 + k * n, b0 = a0 + n; I.push(a0 + i, b0 + i, a0 + j, a0 + j, b0 + i, b0 + j); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.parameters = { grid: [n, rings], far: [16, 2], at: (x, y) => (y ? 1 + (y - 1) * n + x % n : 0) }; return g;
-  };
-  for (const s of ['L', 'R']) on('eye' + s, () => a('glow', pill(0.027, 0.054)));
-  for (let i = 0; i < 5; i++) on('mouth' + i, () => a('glow', pill(0.0052, 0.013), { tint: () => 0.55 }));
+}
 
+function limbs(on, a, B) {
   // ---- thin arms and hands ----
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     on('clav' + n, () => { a('metal', rod([0, 0, -0.004], [s * 0.105, 0, 0], 0.0115, 10), { c: STEEL }); });
@@ -177,7 +150,9 @@ export function buildBody() {
       a('matte', soleGeo(-0.006, 0.078, 0.0425, 0.0215, true), { p: [0, -0.017, 0], c: CREAM });
     });
   }
+}
 
+function materials() {
   const cloth = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   const mats = {
     shell: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.0 }), cloth,
@@ -186,19 +161,8 @@ export function buildBody() {
   };
   // a soft edge light so the thin shapes stand out from the dim room
   for (const m of [mats.shell, mats.cloth, mats.satin, mats.matte]) m.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0); totalEmissiveRadiance += (diffuseColor.rgb * 0.8 + 0.08) * vec3(1.0, 0.82, 0.62) * rim * 0.55; }'); };
-  root.updateMatrixWorld(true);
-  const skel = new T.Skeleton(list), meshes = B.build(mats, root);
-  for (const m of Object.values(meshes)) m.bind(skel, new T.Matrix4());
-  meshes.visor.castShadow = meshes.glow.castShadow = false;
-  makeFar(B, meshes);
-  for (const m of Object.values(meshes)) markParts(m.geometry, list, rest);
-  return { root, bones, mats, meshes, skeleton: skel };
+  return mats;
 }
-
-// Where the cable hair plugs in: over the top and down the back of the head.
-export const HAIR = [[3.14, 1.12, 0.40, '#e2743a'], [2.45, 0.86, 0.36, '#efe2c6'], [-2.45, 0.86, 0.38, '#2b2a30'], [2.75, 0.48, 0.42, '#d9a441'], [-2.75, 0.48, 0.40, '#c9463a'], [3.14, 0.70, 0.46, '#2b2a30'], [3.14, 0.18, 0.38, '#5f8fa0'], [1.9, 1.08, 0.33, '#2b2a30'], [-1.9, 1.08, 0.31, '#e2743a']]
-  .map(([yaw, pitch, len, c], i) => ({ yaw, pitch, len, c, i }));
-function eulerTo(dir) { const e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize())); return [e.x, e.y, e.z]; }
 
 function soleGeo(z0, z1, hw, h, toe) {
   const s = new T.Shape(), z = (v) => -v; // drawn flat, then laid down

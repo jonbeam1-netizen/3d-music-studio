@@ -4,7 +4,7 @@
 import { BEATS, CHANNELS, EFFECTS, KNOBS, PLATES, TURN, fit, starts } from './controls.js';
 import { Library } from './library.js';
 import { READY, decode, deskSong, readySong } from './songs.js';
-import { COLUMNS, SMALL } from './analyse.js';
+import { COLUMNS, SMALL } from './beatfinder.js';
 
 export const ONLY_YOU = 'Only you hear this file. Songs made here are heard by everybody.';
 export const PRESSES = Object.freeze(['play', 'cue', 'loop', 'half', 'double', 'back', 'on', 'top', 'loopIn', 'loopOut', ...Array.from({ length: 8 }, (_, i) => `pad${i + 1}`), ...Array.from({ length: 8 }, (_, i) => `wipe${i + 1}`)]);

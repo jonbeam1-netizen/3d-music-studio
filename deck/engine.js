@@ -2,7 +2,7 @@
 // like the others (sound/kinds.js): load, setParam, render. Knobs are those of controls.js. Everything a hand does comes by
 // tell(message), at once or at a time of the sound clock; what the page must know goes back through the same line.
 //   songs    { L, R: Int16Array, frames, rate, bpm, first (second of beat 0), gain, lead, round: seconds | 0 }
-//            lead: samples in the lists before second 0; round: the song goes round after so long, and the lists go on over the seam (deck/analyse.js pack)
+//            lead: samples in the lists before second 0; round: the song goes round after so long, and the lists go on over the seam (deck/beatfinder.js pack)
 import { BEATS, CHANNELS, KNOBS, RANGE, TURN, fit, starts } from './controls.js';
 import { Stretch, needle } from './reader.js';
 import { Calm, Effect, Limit, Sweep, Tone } from './mixer.js';
